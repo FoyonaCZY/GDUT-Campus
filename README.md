@@ -2,13 +2,19 @@
 
 [进入校园](https://gdut.czy.ee/)　[低负载模式](https://gdut.czy.ee/#eco)　[社区讨论](https://github.com/FoyonaCZY/GDUT-Campus/discussions)　[地图纠错](https://github.com/FoyonaCZY/GDUT-Campus/issues/new/choose)　[路线图](docs/roadmap.md)　[场景校对](docs/visuals.md)　[构建和部署](docs/build.md)
 
-从南门出发，沿着共享平台往北走，到图书馆看湖边的落日。这个非官方项目用同一份校园几何数据生成网页版、Windows 轻量版和虚幻引擎场景。
+从[西生活区东门](https://gdut.czy.ee/#view=生活西区东门&walk)往里走，左边是西三食堂。路口右转，过限高牌下的连廊，再向右进[西三宿舍](https://gdut.czy.ee/#view=西三宿舍&night&walk)旁的健身区。这个非官方项目用同一份校园模型生成网页版、Windows 轻量版和虚幻引擎场景。
 
-[![从团结湖东岸看向图书馆，Windows 轻量版实机画面](docs/img/lake.jpg)](https://gdut.czy.ee/#view=团结湖)
+[![从图书馆方向看教三、教五和工大创谷，虚幻引擎实机画面](docs/img/maker.jpg)](https://gdut.czy.ee/#view=工大创谷&walk)
 
-本轮更新了团结湖步道、跨水步桥、教学楼外梯和食堂入口。可以从[团结湖](https://gdut.czy.ee/#view=团结湖)进入漫游体验倒影，或沿[教六](https://gdut.czy.ee/#view=教学六号楼)旁的过街天桥走到道路另一侧。校外建筑仅供远眺。
+从[工大创谷](https://gdut.czy.ee/#view=工大创谷&walk)登上平台，沿两列[白色拱棚](https://gdut.czy.ee/#view=中轴白棚&walk)往北走，可以穿过教三、教四与教五、教六之间的露天中轴。也可以从[图书馆](https://gdut.czy.ee/#view=图书馆&walk)拾级而上，进入采光顶下的中庭。
 
-| [图书馆 · 傍晚](https://gdut.czy.ee/#view=图书馆) | [文化活动中心](https://gdut.czy.ee/#view=文化活动中心) |
+| [教学楼露天中轴](https://gdut.czy.ee/#view=中轴白棚) | [教六花径](https://gdut.czy.ee/#view=教六花径&walk) |
+| --- | --- |
+| ![楼间连廊与两列独立白棚](docs/img/quads.jpg) | ![花期的紫风铃木](docs/img/flowers.jpg) |
+| [东一食堂正门](https://gdut.czy.ee/#view=东一正门&walk) | [广工通道南口](https://gdut.czy.ee/#view=广工通道南口) |
+| ![东一食堂门廊](docs/img/food.jpg) | ![从教六天桥西望](docs/img/junction.jpg) |
+
+| [图书馆 · 傍晚](https://gdut.czy.ee/#view=图书馆&sunset) | [文化活动中心](https://gdut.czy.ee/#view=文化活动中心) |
 | --- | --- |
 | ![图书馆傍晚，UE 场景](docs/img/dusk.jpg) | ![文化活动中心，UE 场景](docs/img/culture.jpg) |
 | [南门 · 晴天](https://gdut.czy.ee/#view=南门) | [全校 · 街区背景](https://gdut.czy.ee/#view=全校) |
@@ -16,9 +22,11 @@
 
 ## 现在能玩什么
 
-- **浏览器**　搜索 93 个校园地点，旋转、缩放、俯瞰校区。点击「漫游」进入第一人称，按住鼠标左键环顾。WASD 移动，Shift 加速，T 切换光照，M 返回地图。
-- **Windows 轻量版**　Godot 4.7，16 个起点，支持地图跳转、步行碰撞、脚步声和画质切换。
-- **虚幻版**　UE 5.9 第一人称原型，包含白天和傍晚两个关卡、校园材质、实例化植被、灯光、湖岸边界和 Windows 启动器。当前是单机漫游，联机校园生活仍在构想中。
+- **浏览器**　搜索 105 个校园地点，旋转、缩放、俯瞰校区。点击「漫游」进入第一人称，按住鼠标左键环顾。WASD 移动，Shift 加速，T 依次切换晴天、傍晚和夜景，M 返回地图。支持触屏移动和环顾。
+- **Windows 轻量版**　Godot 4.7，20 个起点，支持地图跳转、步行碰撞、脚步声和画质切换。
+- **虚幻版**　UE 5.9 第一人称原型，包含晴天、傍晚和夜景三个关卡、校园材质、实例化植被、灯光、湖岸边界和 Windows 启动器。当前是单机漫游，联机校园生活仍在构想中。
+
+网页版按位置加载近景、步行碰撞及高清地表。[分区规则、性能预算和复测方法](docs/web.md)可以帮助定位加载与画质问题。
 
 ## 从源码开始
 

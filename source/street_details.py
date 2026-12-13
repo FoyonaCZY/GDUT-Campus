@@ -57,7 +57,7 @@ def crossing(m,x,y,scale=1):
                 cycle_symbol(m,x+25,y+i*5.1,a)
 
 def marking(m,g):
-    for x,y in [(95.8,67.1),(95.8,-155.6)]:crossing(m,x,y)
+    crossing(m,95.8,67.1)
     for yy in (-126,-69,-27,9,46):
         for side in (-1,1):cycle_symbol(m,95.8+side*6.25,yy,-pi/2*side)
     for x in (148,195,240,286,327,395,477,553,674,729):
@@ -93,7 +93,7 @@ def planted_medians(sc):
             curb(p)
             for j in [-4.1,4.1]:tree(tx,sy+j,'palm',.94,.21)
             for j in [-3,-1.2,1.2,3]:hedge(tx,sy+j,.49,.27)
-        for y in [-180,-132]:
+        for y in [-132]:
             x=95.8+s*15.27
             for i in range(3):
                 u=x+s*1.31*i
@@ -115,8 +115,8 @@ def wayfinding(sc):
     for i,(x,y,text,ang) in enumerate([
         (260.3,55.9,'知行大道',0.),(79.3,-143.1,'挑战路',pi/2),
         (373.4,54.3,'创新大道',pi/2),(344.3,80.8,'知行大道',0.),
-        (375,330,'创新大道',pi/2),(-597,-398,'西苑一路',pi),
-        (-564.3,-415.5,'西苑二路',-pi/2),(167,-398,'东苑二横路',pi),
+        (375,330,'创新大道',pi/2),(-597,-398,'西苑横路',pi),
+        (-588.7,-417.1,'西苑一路',-pi/2),(167,-398,'东苑二横路',pi),
         (113,-396,'挑战路',pi/2),(-495,-48,'环教路',-.5*pi),
         (750,77,'知行大道',0),(624,80,'明德路',pi/2)]):
         if land.roadway.intersects(Point(x,y)):continue
@@ -149,7 +149,7 @@ def bay(m,center,angle,span=7.6):
         m.rod((*p(x-.17,-.6),.76),(*p(x+.17,-.6),.76),.029,'96a4a4',6)
 def cycle_parking(sc):
     m=Mesh('08 道路桥梁','单车架与棚')
-    for x,y,w,d in [(219,46,15.2,0),(288,46,16,0),(191,-270,9,0),(-662,-415,19,0),
+    for x,y,w,d in [(288,46,16,0),(191,-270,9,0),(-662,-415,19,0),
                     (-825,-415,10,0),(537,379,11,0),(675,380,11,0),(-336,-183,26,0)]:
         safe=rect(x-w*.5-.3,y-1.54,x+w*.5+.3,y+1.54)
         if land.hard.intersects(safe) or land.roadway.intersects(safe):continue

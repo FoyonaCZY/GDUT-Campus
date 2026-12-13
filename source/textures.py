@@ -15,7 +15,7 @@ for key,title,rough in [
  ('asphalt','细粒沥青',.92),('grass','草地',.97),('stone','广场花岗岩',.86),('pavers','步道砖',.83),
  ('concrete','混凝土',.89),('copper','金属格栅',.55),('water','湖水',.25),('glazing','玻璃幕墙',.28),
  ('dorm','宿舍窗及空调机',.78),('office','教室窗',.55),('roof','屋面板',.88),('pool','泳池',.29),
- ('screen','图书馆穿孔遮阳屏',.44),('clad','浅石材挂板',.82),('balcony','金属横栏',.52),('net','球场围网',.8),
+ ('screen','图书馆穿孔遮阳屏',.184),('clad','浅石材挂板',.82),('balcony','金属横栏',.52),('net','球场围网',.8),
  ('bark','树皮',.97),('hedge','灌木',.92)]:
     cut=key in ('net','balcony')
     materials[key]={'name':title,'rough':rough,'tex':key+('.png' if cut else '.jpg'),'cut':cut,'double':cut}
@@ -111,11 +111,11 @@ def generate():
                     u=(i//3)+5*(j//3)+int(x/384)
                     shade=(u*31+11)%17-9
                     sky=[11,3,-8][j%3]
-                    if k=='screen':shade=shade*.45-13;sky*=.4
+                    if k=='screen':shade=shade*.73-2;sky*=.27
                     if k=='dorm':shade-=12
                     if k=='office':shade-=7
                     v=int(shade+sky+r.uniform(-3.,3.))
-                    base=(64,87,99) if k!='screen' else (71,94,109)
+                    base=(64,87,99) if k!='screen' else (88,113,135)
                     col=tuple(max(24,min(148,n+v)) for n in base)
                     darkcol=tuple(int(t*.53)for t in col)
                     rec(x1+2,y1+2,x2-3,y2-3,col)
@@ -138,10 +138,10 @@ def generate():
             glass(0,0,w,h,12,6)
             if k=='screen':
                 for x in range(0,w,128):
-                    rec(x,0,x+2,h,'#889597')
+                    rec(x,0,x+2,h,'#344553')
                     for y in range(0,h,256):
-                        rec(x+1,y+1,x+126,y+19,'#475354')
-                for y in range(0,h,5):d.line((0,y,w,y),'#667375',1)
+                        rec(x+1,y+1,x+126,y+8,'#495a6b')
+                for y in range(0,h,5):d.line((0,y,w,y),'#5f7487',1)
         if k=='office':
             glass(0,42,w,293,16,3)
             rec(0,293,w,302,'#989792')

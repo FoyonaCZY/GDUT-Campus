@@ -41,12 +41,15 @@ async function run(){
   }
   let previousFrame=-1
   const shots={}
+  const phase=i=>p.waitForFunction(i=>document.body.dataset.period===String(i),i,{timeout:135000})
   const shot=async key=>{
     // CPU-only runners exercise a real WebGL frame without the 16-pass still-image filter.
     if(software){
       await p.waitForFunction(frame=>Number(document.body.dataset.frame)>frame,previousFrame,{timeout:135000})
       previousFrame=Number(await p.locator('body').getAttribute('data-frame'))
     }else await p.waitForSelector('body[data-refined=true]',{timeout:90000})
+    await p.waitForFunction(()=>document.body.dataset.streaming==='false',null,{timeout:135000})
+    if(await p.locator('body').getAttribute('data-stream-errors')!=='0')throw Error('Scene streaming error: '+key)
     const bytes=await p.screenshot({path:'output/playwright/walk-'+key+'.png',timeout:135000})
     if(bytes.length<5000)throw Error('Empty render: '+key)
     if(key==='after'&&bytes.equals(shots.gate))throw Error('Walking did not move the view')
@@ -69,6 +72,7 @@ async function run(){
   await shot("after")
   await p.keyboard.press("t")
   await p.waitForTimeout(500)
+  await phase(1)
   await shot("evening")
   await p.keyboard.press("m")
   await p.waitForSelector('#walk-ui[hidden]',{state:'attached'})
@@ -81,6 +85,15 @@ async function run(){
   await shot("restored")
   if(process.argv.includes('--recent')){
     await p.locator('#light').click()
+    await phase(2)
+    await shot('library-night-map')
+    await p.keyboard.press('m')
+    await p.waitForSelector('#walk-ui:not([hidden])')
+    await shot('library-night')
+    await p.keyboard.press('m')
+    await p.waitForSelector('#walk-ui[hidden]',{state:'attached'})
+    await p.locator('#light').click()
+    await phase(0)
     for(const [name,key] of [['求是科技楼A座','qiushi'],['东二食堂','dining'],['文化活动中心','culture'],['教学六号楼','building6'],['勤奋广场','square'],['东一食堂','canteen1'],['团结湖','water']]){
       await p.locator('#query').fill(name)
       const result=p.locator('#results button').filter({hasText:name}).first()
@@ -95,6 +108,7 @@ async function run(){
         if(key==='water'){
           await p.keyboard.press('t')
           await p.waitForTimeout(520)
+          await phase(1)
           await shot('water-dusk')
         }
         await p.keyboard.press('m')
@@ -102,7 +116,33 @@ async function run(){
       }
     }
   }
-  if(errors.length)throw new Error("JS errors")
+  if(process.argv.includes('--survey')){
+    const rows=[['西三食堂','west-dining'],['西三宿舍','west-court'],['生活西区东门','west-gate'],
+      ['教六天桥','junction'],['东一一楼入口','east-door'],['工大创谷','maker'],
+      ['中轴白棚','canopy'],['教学楼中央庭院','north-yard'],['教六紫风铃花径','blossom'],
+      ['体育馆北侧天桥','arena-bridge'],['湖西足球场','pitch'],['南门共享平台','palm-terrace']]
+    for(const [name,key] of rows){
+      await p.locator('#query').fill(name)
+      await p.locator('#results button').filter({hasText:name}).first().click()
+      await p.waitForTimeout(220)
+      await shot(key+'-map')
+      await p.keyboard.press('m')
+      await p.waitForSelector('#walk-ui:not([hidden])')
+      await p.waitForTimeout(320)
+      await shot(key)
+      await p.keyboard.press('t')
+      await phase(2)
+      await shot(key+'-night')
+      await p.keyboard.press('t')
+      await phase(0)
+      await shot(key+'-day')
+      await p.keyboard.press('t')
+      await phase(1)
+      await p.keyboard.press('m')
+      await p.waitForSelector('#walk-ui[hidden]',{state:'attached'})
+    }
+  }
+  if(errors.length)throw new Error('JS errors: '+errors[0])
  }finally{await ctx.close();if(server)server.close()}
 }
 run().catch(e=>{console.error(e);process.exitCode=1})

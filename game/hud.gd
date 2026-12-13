@@ -111,18 +111,22 @@ func _draw():
             var dest=game.PLACES[key]
             var pos=a+Vector2(dest[0],dest[1])*s
             var original=pos
-            for pt in used:
-                if pos.distance_to(pt)<37.:pos.y+=39.
+            for k in 64:
+                var empty=true
+                for pt in used:
+                    if pos.distance_to(pt)<38.:empty=false
+                if empty:break
+                pos=original+Vector2.from_angle(k*PI/4.)*(1.+floor(k/8.))*14.
             used.append(pos)
             draw_line(original,pos,ink,2)
             var box=Rect2(pos-Vector2(16,16),Vector2(32,32))
-            var btn=Rect2(w-381+(i%2)*174,175.+floor(i/2.)*61,163,49)
+            var btn=Rect2(w-381+(i%2)*174,163.+floor(i/2.)*52,163,44)
             var hover=btn.has_point(get_local_mouse_position()) or box.has_point(get_local_mouse_position())
             draw_circle(pos,16,accent if hover else ink)
             label(pos+Vector2(0,6),str(i+1),16,ink if hover else white,true,true)
             panel(btn,accent if hover else Color(.12,.21,.23,.9),7)
-            label(btn.position+Vector2(11,31),"%02d"%(i+1),15,ink if hover else accent,true)
-            label(btn.position+Vector2(43,31),key,18,ink if hover else white)
+            label(btn.position+Vector2(11,28),"%02d"%(i+1),15,ink if hover else accent,true)
+            label(btn.position+Vector2(43,28),key,18,ink if hover else white)
             hits.append([box,key]);hits.append([btn,key])
             i+=1
         marker(a+Vector2(game.walker.global_position.x,game.walker.global_position.z)*s,6)
@@ -145,7 +149,7 @@ func _draw():
     button(Rect2(x+204,gy+189,174,60),"选择起点","map")
     button(Rect2(x+391,gy+189,165,60),"画质   "+game.daylight.MODES[game.daylight.preset],"quality")
     button(Rect2(x+569,gy+189,159,60),"脚步声   "+("开" if game.walker.sound else "关"),"audio")
-    button(Rect2(x+741,gy+189,151,60),"光照   "+("傍晚" if game.daylight.evening else "晴天"),"light")
+    button(Rect2(x+741,gy+189,151,60),"光照   "+game.daylight.TIMES[game.daylight.period()],"light")
     button(Rect2(w-173,gy+189,117,60),"退出","quit")
     label(Vector2(x,h-23),"实景参考  广东工业大学图库    ·    材质  Poly Haven    ·    校外轮廓  © OpenStreetMap contributors · Overture · Q. Shi et al.",13,Color(.78,.84,.85,.87))
 
@@ -166,7 +170,7 @@ func _gui_input(event):
                 "map":game.set_mode("map")
                 "back":game.set_mode(game.previous)
                 "quality":game.daylight.set_quality((game.daylight.preset+1)%3)
-                "light":game.daylight.set_sunset(not game.daylight.evening)
+                "light":game.daylight.cycle()
                 "audio":game.walker.sound=not game.walker.sound
                 _:game.travel(k)
             queue_redraw()

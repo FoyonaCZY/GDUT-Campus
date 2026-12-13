@@ -1,4 +1,4 @@
-"""Commit the checked lighting variant to the two generated campus maps."""
+"""Commit the checked lighting variant to the three generated campus maps."""
 import sys,json,traceback
 from pathlib import Path
 import unreal as u
@@ -45,9 +45,9 @@ def save_usage():
     if not asset.save_directory('/Game/GDUT/Surfaces',False,False):
         raise RuntimeError('Cannot save the surface library')
 try:
-    for level in ('Campus','CampusEvening'):
+    for level in ('Campus','CampusEvening','CampusNight'):
         if not levels.load_level('/Game/GDUT/'+level):raise RuntimeError(level)
-        status['levels'][level]=World.balance(level.endswith('Evening'))
+        status['levels'][level]=World.balance(level!='Campus',level.endswith('Night'))
         if level=='Campus':save_usage()
         actors.clear_actor_selection_set()
         if not levels.save_current_level():raise RuntimeError('Cannot save '+level)

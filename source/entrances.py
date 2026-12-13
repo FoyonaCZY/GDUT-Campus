@@ -107,18 +107,22 @@ def east_one(m,g):
     porch=union([rect(155,-536.88,178.5,-532.84),rect(173.8,-534.45,178.3,-515.95)])
     m.prism(porch,4.86,.49,cream,'c2c6bd',bottom=True)
     for sx in [161.25,167.95]:
-        rail(m,(sx-2.89,-532.77),(sx+2.89,-532.77),5.35,1.15,'6b7374',True)
+        # The rail terminates at the west edge of the flight, leaving the landing open.
+        rail(m,(sx-2.89,-532.77),(min(169.253,sx+2.89),-532.77),5.35,1.15,'6b7374',True)
     rail(m,(173.84,-530.64),(173.84,-516.08),5.35,1.15,'686f70',True)
     slim_stair(m,(171.16,-517.29),(171.16,-532.91),3.7,.15,5.35,'c1bdae','717779')
     doorway(m,'food62','东一食堂',(164.12,-536.21),(-1,0),10.45,.145,'c8bda7','eeeee1')
     m.box(164.12,-535.89,6.76,12.7,.16,1.39,'8e3526')
     sign(m,'eastone2','东一食堂',164.12,-535.76,6.84,6.7,1.24,(-1,0),'f2d092')
+    from east_dining import entrance
+    entrance(m)
     for a,b,d,n in edges(g.simplify(1.)):
+        if d>43 and n[1]>.88:continue
         if d<12 or b[0]<=156 or a[0]<=156:continue
         m.beam(offset(a,n,.43),offset(b,n,.43),4.85,1.29,.54,cream)
         rail(m,offset(a,n,.97),offset(b,n,.97),5.39,1.1,'657273')
         column_grid(m,offset(a,n,.33),offset(b,n,.33),round(d/8.8),.15,10.74,.415,cream)
-    for sx in [160.74,191.3,210.76]:
+    for sx in [160.74]:
         m.box(sx,-515.78,.18,7.9,1.73,.64,'bdb7a8','798453')
         for xx in seq(sx-3.4,sx+3.4,7):hedge(xx,-515.8,.85,.79)
     # Parking sign close to the edge of the canopy in 079.

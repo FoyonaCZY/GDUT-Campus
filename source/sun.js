@@ -1,14 +1,15 @@
 import * as T from "three"
 import {HDRLoader} from 'three/addons/loaders/HDRLoader.js'
-export function daylight(scene,dome,ambient,light,sunDir,refresh){
+export async function daylight(scene,dome,ambient,light,sunDir,refresh){
  const skies=[]
  const darkSky=new T.Color(0xd89572),coldSky=new T.Color(0xc9dde4)
  const mat=dome.material
- mat.uniforms={env:{value:null},offset:{value:0},evening:{value:0}}
+ mat.uniforms={env:{value:null},offset:{value:0},evening:{value:0},night:{value:0}}
  mat.fragmentShader=`
  uniform sampler2D env;
  uniform float offset;
  uniform float evening;
+ uniform float night;
  varying vec3 v;
  void main(){
    vec3 d=normalize(v);
@@ -20,49 +21,95 @@ export function daylight(scene,dome,ambient,light,sunDir,refresh){
    vec3 below=mix(vec3(.77,.84,.88),vec3(.55,.414,.37),evening);
    vec3 fog=mix(vec3(.91,.92,.93),vec3(.97,.71,.53),evening);
    c=mix(mix(below,fog,smoothstep(-.26,.01,d.y)),c,smoothstep(-.023,.11,d.y));
+   c=mix(c,c*vec3(.079,.117,.213),night);
    gl_FragColor=vec4(c,1.);
    #include <colorspace_fragment>
  }`
  mat.needsUpdate=true
  const button=document.getElementById('light')
- let after=false
- function setTime(evening){
-    after=evening
-    const i=evening?1:0
-    if(!skies[i]){
-        const elem=document.getElementById(i?'evening':'day')
-        const bytes=elem.bytes?elem.bytes:Uint8Array.fromBase64?Uint8Array.fromBase64(elem.textContent):Uint8Array.from(atob(elem.textContent),c=>c.charCodeAt(0))
-        const t=new HDRLoader().parse(bytes.buffer)
-        const tex=new T.DataTexture(t.data,t.width,t.height,T.RGBAFormat,t.type)
-        tex.flipY=true;tex.colorSpace=T.LinearSRGBColorSpace
-        tex.mapping=T.EquirectangularReflectionMapping
-        tex.minFilter=tex.magFilter=T.LinearFilter;tex.needsUpdate=true
-        skies[i]=tex;elem.remove()
-    }
-    scene.environment=skies[i]
-    scene.environmentIntensity=evening?.18:.21
-    mat.uniforms.env.value=skies[i]
-    mat.uniforms.evening.value=i
-    const az=(i?-119:133)*Math.PI/180,el=(i?8:47.8)*Math.PI/180
-    mat.uniforms.offset.value=(i?.59961:.59473)-az/(Math.PI*2)
-    sunDir.set(Math.sin(az)*Math.cos(el),Math.sin(el),-Math.cos(az)*Math.cos(el))
-    light.color.set(i?0xffb573:0xfff2d6)
-    light.intensity=i?2.87:2.89
-    ambient.color.set(i?0xbcc5ea:0xe1efff)
-    ambient.groundColor.set(i?0xc6a68e:0xdcd6cc)
-    ambient.intensity=i?1.06:1.2
-    scene.fog.color.copy(i?darkSky:coldSky)
-    scene.traverse(o=>{
-      if(o.isMesh&&['玻璃幕墙','图书馆穿孔遮阳屏','教室窗','宿舍窗及空调机'].includes(o.material.name)){
-        o.material.emissive.set(i?0xffbf6a:0x000000)
-        o.material.emissiveIntensity=i?.21:0
-        o.material.emissiveMap=o.material.map
-        o.material.needsUpdate=true
-      }
-    })
-    document.getElementById('time').textContent=i?'傍晚':'晴天'
-    if(refresh)refresh()
+ const options=new URLSearchParams(location.hash.slice(1))
+ const periods=['晴天','傍晚','夜景']
+ const glow={
+   '西区廊灯':[0xc9e9ff,0,.97,1.71],'西区暖光':[0xffb75b,0,.94,1.43],
+   '庭院灯罩':[0xffe9ba,0,.96,1.89],'西区橱窗':[0xffead1,0,.48,1.17],
+   '西三落地窗':[0xfff3db,0,.41,.86],
+   '图书馆采光顶':[0xdce9ff,1.3,.92,.43],'馆内灯带':[0xe7f3ff,1.12,1.63,1.92],
+   '门厅暖光':[0xffdfa0,1.16,1.78,2.2],
+   '图书馆穿孔遮阳屏':[0xd9edff,0,.12,1.72],
+   '图书馆内窗':[0xfaf4e8,0,.19,2.34],
+   '玻璃幕墙':[0xffbf6a,0,.17,.135],'教室窗':[0xffbf6a,0,.096,.07],
+   '宿舍窗及空调机':[0xffbf6a,0,.087,.058]
  }
- button.onclick=()=>setTime(!after)
- setTime(location.hash.includes('sunset'))
+ for(const name of ['便利店','营业厅','图文服务','生活服务','社区服务','快递服务'])
+    glow[name]=[0xfff1da,0,1.1,1.44]
+ const emit=new Map()
+ scene.traverse(o=>{
+    if(!o.isMesh||emit.has(o.material))return
+    const m=o.material,spec=glow[m.name]
+    if(!spec)return
+    m.emissiveMap=m.emissiveMap||m.map
+    m.emissive.set(spec[0])
+    emit.set(m,spec)
+ })
+ const pending=[]
+ async function sky(i){
+   const elem=document.getElementById(i?'evening':'day')
+   const bytes=elem.load&&!elem.bytes?await elem.load():elem.bytes?elem.bytes:Uint8Array.fromBase64?Uint8Array.fromBase64(elem.textContent):Uint8Array.from(atob(elem.textContent),c=>c.charCodeAt(0))
+   const t=new HDRLoader().parse(bytes.buffer)
+   const tex=new T.DataTexture(t.data,t.width,t.height,T.RGBAFormat,t.type)
+   tex.flipY=true;tex.colorSpace=T.LinearSRGBColorSpace
+   tex.mapping=T.EquirectangularReflectionMapping
+   tex.minFilter=tex.magFilter=T.LinearFilter;tex.needsUpdate=true
+   elem.bytes=null;elem.textContent='';elem.remove()
+   skies[i]=tex
+   return tex
+ }
+ let current=0,wanted=0,epoch=0
+ async function setTime(period){
+   const token=++epoch
+   wanted=period
+   const i=period===1?1:0,night=period===2
+   if(!skies[i]){
+     if(!pending[i])pending[i]=sky(i).finally(()=>{pending[i]=null})
+     button.setAttribute('aria-busy','true')
+     document.getElementById('walksun').textContent='正在切换'
+     try{await pending[i]}
+     catch(error){
+       if(epoch!==token)return
+       if(!skies[0]&&!skies[1])throw error
+       wanted=current
+       button.removeAttribute('aria-busy')
+       document.getElementById('walksun').textContent='重试光照'
+       button.title='光照加载失败，点击重试'
+       console.warn('天空暂不可用',error.message)
+       return
+     }
+   }
+   if(token!==epoch)return
+   current=period
+   scene.environment=skies[i]
+   scene.environmentIntensity=[.21,.18,.036][period]
+   mat.uniforms.env.value=skies[i]
+   mat.uniforms.evening.value=i
+   mat.uniforms.night.value=Number(night)
+   const az=(i?-119:133)*Math.PI/180,el=(i?8:47.8)*Math.PI/180
+   mat.uniforms.offset.value=(i?.59961:.59473)-az/(Math.PI*2)
+   sunDir.set(Math.sin(az)*Math.cos(el),Math.sin(el),-Math.cos(az)*Math.cos(el))
+   light.color.set([0xfff2d6,0xffb573,0xadcaff][period])
+   light.intensity=[2.89,2.87,.193][period]
+   ambient.color.set([0xe1efff,0xbcc5ea,0xc3d7ff][period])
+   ambient.groundColor.set([0xdcd6cc,0xc6a68e,0xb0aace][period])
+   ambient.intensity=[1.2,1.06,.235][period]
+   scene.fog.color.copy(night?new T.Color(0x364765):i?darkSky:coldSky)
+   for(const [m,spec] of emit)m.emissiveIntensity=spec[period+1]
+   document.getElementById('time').textContent=periods[period]
+   document.getElementById('walksun').textContent='切换光照'
+   button.title='切换至'+periods[(period+1)%3]
+   button.removeAttribute('aria-busy')
+   document.body.dataset.period=String(period)
+   document.dispatchEvent(new Event('daylightchange'))
+   if(refresh)refresh()
+ }
+ button.onclick=()=>setTime((wanted+1)%3)
+ await setTime(options.has('sunset')?1:options.has('night')?2:0)
 }

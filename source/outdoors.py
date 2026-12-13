@@ -45,6 +45,8 @@ def furniture(sc):
                 d=perp(v,v2)
                 xy=offset(v,d,side*(w/2+(.55 if kind=='walk' else .83)))
                 x,y=xy
+                if -595<x<-483 and -533<y<-388:continue
+                if 51.<x<137.5 and -195.<y< -139.:continue
                 if abs(x-96)<180 and abs(y+213)<23:continue
                 if not land.clear.intersects(Point(x,y)) or land.roadway.contains(Point(x,y)):continue
                 a=atan2(-d[1]*side,-d[0]*side)
@@ -59,10 +61,10 @@ def furniture(sc):
                     sc.place(trash,'10 校园设施','分类垃圾箱',xt,yt,.13,a-pi*.5)
     for y in [103,113,123,160,170,180]:
         sc.place(bench,'10 校园设施','广场长椅',338,y,.217,pi*.5)
-        sc.place(bench,'10 校园设施','广场长椅',305,y,.217,-pi*.5)
+        if y not in [123,160]:sc.place(bench,'10 校园设施','广场长椅',305,y,.217,-pi*.5)
     # Grounded free-standing wayfinding signs
     for i,(txt,x,y,ang) in enumerate([('图书馆',347,129,pi/2),('教学区',159,52,pi),('工学一号馆',425,414,-pi/2),
-              ('东区',110,-264,pi),('西区',-568,-263,pi),('体育馆',-477,-68,pi),('文化活动中心',73,-65,pi/2),
+              ('东区',110,-264,pi),('体育馆',-477,-68,pi),('文化活动中心',73,-65,pi/2),
               ('行政楼',381,616,pi),('创新大道',348,99,pi),('团结湖',347,278,pi/2)]):
         # Angle follows wall tangent, so signs face the approaching path.
         v=(cos(ang),sin(ang));n=(v[1],-v[0])
@@ -78,13 +80,19 @@ def vehicles(sc):
     rng=random.Random(257)
     from transport import bicycle,car
     cycles=[bicycle(sc,c,i)for i,c in enumerate(['f5b942','55aaaf','42515a','e4e0db','478dc2'])]
+    from west_quarter import parked_bikes
+    parked_bikes(sc,cycles)
+    from bellflowers import bicycles
+    bicycles(sc,cycles[0])
     park=[car(sc,c,i)for i,c in enumerate(['d2d5d0','536579','e5e4dd','565960','a2524b','eef2ef'])]
+    from aerial import parked
+    parked(sc,park)
     m=Mesh('11 单车与停车','单车泊位')
-    for x,y,n,d in [(239,92,31,0),(177,95,25,0),(158,173,14,0),(317,99,22,0),(179,46,24,0),(211,46,21,0),(276,46,35,0),
+    for x,y,n,d in [(239,92,31,0),(177,95,25,0),(158,173,14,0),(317,99,22,0),(179,46,24,0),(276,46,35,0),
                      (540,37,39,0),(473,37,24,0),(-118,-414,18,0),(-89,-414,30,0),(-71,-271,20,0),
-                     (185,-270,21,0),(216,-270,16,0),(-673,-415,34,0),(-837,-415,24,0),(-549,-415,28,0),
-                     (177,-511,28,0),(198,-511,28,0),(-575.3,-355,18,pi/2),(-929,-346,14,pi/2),
-                     (-24.4,-374,18,pi/2),(-27.4,-374.5,18,pi/2),(-24.4,-350.7,18,pi/2),(-27.4,-351.5,19,pi/2),(119,-127,27,pi/2),(284,112,15,pi/2),(284,160,16,pi/2),
+                     (185,-270,21,0),(216,-270,16,0),(-673,-415,34,0),(-837,-415,24,0),(-703,-416,15,0),
+                     (177,-509.1,23,0),(221.11,-508.97,18,0),(-575.3,-355,18,pi/2),(-929,-346,14,pi/2),
+                     (-24.4,-374,18,pi/2),(-27.4,-374.5,18,pi/2),(-24.4,-350.7,18,pi/2),(-27.4,-351.5,19,pi/2),(119,-127,27,pi/2),
                      (285,-311,24,0),(21,-366,31,0),(-574,-354,23,pi/2),(291,-365,22,0),(-113,-326,14,0),
                      (485,216,34,0),(494,299,29,0),(520,379,25,0),(655,380,19,0),(461,478,22,0),
                      (-350,-183,47,0),(-445,32,15,0),(-107,-50,17,pi/2),(27,-34,27,0)]:
@@ -166,6 +174,7 @@ def populate(sc):
         (-477,-45,-477,24,6,'palm',.87),(353,266,353,384,10,'broad',1.1)]:
         for t in seq(0,1,n):
             sx,sy=at((x,y),(X,Y),t)
+            if 184<sx<252 and 36<sy<58:continue
             if not treeBarrier.contains(Point(sx,sy)) and not land.roadway.contains(Point(sx,sy)):
                 scatter(sx,sy,k,s*rng.uniform(.9,1.09),max(zAt(sx,sy),.09),5.25)
     for name,w,l,k in roads:

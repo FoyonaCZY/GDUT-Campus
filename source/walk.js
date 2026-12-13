@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {MeshBVH} from 'three-mesh-bvh'
+import {LocalGround} from './ground_stream.js'
 
 const R=.28, STEP=.335, DROP=.505, HEIGHT=1.66
 const $=id=>document.getElementById(id)
@@ -9,21 +9,10 @@ const lookCodes=['KeyA','KeyW','KeyS','KeyD','ArrowUp','ArrowLeft','ArrowRight',
 const delta=new T.Vector3(),normal=new T.Vector3(),tn=new T.Vector3()
 const cap=new T.Line3(),box=new T.Box3(),t0=new T.Vector3(),t1=new T.Vector3()
 const ray=new T.Ray(new T.Vector3(),new T.Vector3(0,-1,0))
-class Ground {
- async init(){
-  const node=$('walkdata')
-  const b=node.bytes?node.bytes:Uint8Array.fromBase64?Uint8Array.fromBase64(node.textContent):Uint8Array.from(atob(node.textContent),a=>a.charCodeAt(0))
-  const data=new Int32Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())
-  const pos=new Float32Array(data.length),n=data.length/3
-  for(let j=0;j<3;j++)for(let i=0;i<n;i++)pos[i*3+j]=data[i+n*j]/1000
-  const g=new T.BufferGeometry()
-  g.setAttribute('position',new T.BufferAttribute(pos,3))
-  this.bvh=new MeshBVH(g,{maxLeafTris:12,maxDepth:36})
-  node.remove()
- }
+export class Ground extends LocalGround {
  floor(x,y,z,down=DROP,up=STEP){
   ray.origin.set(x,y+up,z)
-  const hit=this.bvh.raycastFirst(ray,T.DoubleSide,0,down+up)
+  const hit=this.raycast(ray,down+up)
   return hit&&hit.point.y>=-.16&&Math.abs(hit.face.normal.y)>.6?hit.point.y:-9999
  }
  resolve(p){
@@ -31,7 +20,7 @@ class Ground {
   cap.start.set(p.x,y+STEP+R,p.z)
   cap.end.set(p.x,y+1.79-R,p.z)
   box.makeEmpty().expandByPoint(cap.start).expandByPoint(cap.end).expandByScalar(R+.021)
-  this.bvh.shapecast({
+  this.touch(p.x,p.z,{
    intersectsBounds:b=>b.intersectsBox(box),
    intersectsTriangle:tri=>{
     if(Math.max(tri.a.y,tri.b.y,tri.c.y)<y+STEP-.001)return false
@@ -52,6 +41,7 @@ class Ground {
  }
  step(foot,dx,dz){
   delta.copy(foot);delta.x+=dx;delta.z+=dz
+  if(!this.ready(delta.x,delta.z))return 0
   this.resolve(delta)
   const dist=foot.distanceTo(delta)
   if(dist<.00005||dist>.21)return 0
@@ -62,19 +52,22 @@ class Ground {
  }
 }
 
-export function setupWalking({camera,canvas,control,scene,groups,focus,exit,enter,draw,updateAnchor,starts,lamps}){
- const geo=new Ground()
+export function setupWalking({camera,canvas,control,scene,groups,focus,exit,enter,draw,updateAnchor,starts,lamps,eco,provider}){
+ const geo=new Ground(provider)
  const p=new T.Vector3(),vel=new T.Vector2(),heading=new T.Vector3()
  let playing=false,busy=false,yaw=0,pitch=0,eyeY=HEIGHT,previous=0,phase=0,spawn,drag=null,touch=null
  let joystick=new T.Vector2(),lastView=new T.Vector3(0,-999,0)
  const map=$('ui'),hud=$('walk-ui'),hint=$('walkhint')
  const isTouch=matchMedia('(pointer:coarse)').matches
- const sources=Array.from({length:6},()=>{const lamp=new T.PointLight(0xffd097,0,16,2);scene.add(lamp);return lamp})
- let visibleLamps=false
+ const lampPoints=lamps.map(([x,y,z])=>({p:new T.Vector3(x,y,z),hall:x>199&&x<259&&z>125&&z<160}))
+ const sources=Array.from({length:eco?4:8},()=>{const lamp=new T.PointLight(0xffd097,0,16,2);scene.add(lamp);return lamp})
+ let visibleLamps=-1,unloadTimer=0
+ function reading(p){return Math.abs(p.x-224)<46&&Math.abs(p.z-142)<32}
  function refreshProps(force,mapMode=false){
-    const evening=$('time').textContent==='傍晚'
-    if(!force&&lastView.distanceToSquared(p)<18**2&&evening===visibleLamps)return
-    lastView.copy(p);visibleLamps=evening
+    const period=+document.body.dataset.period||0
+    const inside=reading(p),distance=lastView.distanceToSquared(p)
+    if(!force&&distance<(inside||period>0?3.5:15)**2&&period===visibleLamps)return
+    lastView.copy(p);visibleLamps=period
     const trs=new T.Vector3()
     for(const [ins,orig,max] of groups){
       let n=0
@@ -85,9 +78,21 @@ export function setupWalking({camera,canvas,control,scene,groups,focus,exit,ente
       ins.count=n;ins.instanceMatrix.needsUpdate=true
       ins.boundingSphere=null
     }
-    const closest=evening&&!mapMode?lamps.map(q=>new T.Vector3(...q)).filter(a=>a.distanceToSquared(p)<2500)
-      .sort((a,b)=>a.distanceToSquared(p)-b.distanceToSquared(p)):[]
-    sources.forEach((o,i)=>{o.intensity=closest[i]?93:0;if(closest[i])o.position.copy(closest[i])})
+    const closest=(inside||period>0)&&!mapMode?lampPoints.filter(a=>(period>0||a.hall)&&a.p.distanceToSquared(p)<2500)
+      .sort((a,b)=>a.p.distanceToSquared(p)-b.p.distanceToSquared(p)):[]
+    sources.forEach((o,i)=>{
+      const q=closest[i]
+      if(!q){o.intensity=0;return}
+      const y=q.p.y
+      o.position.copy(q.p)
+      o.position.y-=q.hall?.12:y<4.65?.385:.29
+      const style=q.hall?(q.p.x>237?[0xffdfa9,9.1,9.25]:[0xe5f3ff,12.2,11.8])
+        :y<2.35?[0xffefba,5.44,3.6]:y<2.46?[0xffd695,7.1,6.7]
+        :y<3?[0xe8fff6,7.5,6.14]:y<3.61?[0xffe8bf,9.4,9.7]
+        :y<4.65?[0xe6f8ff,10,11.2]:[0xffda9d,17.7,59.7]
+      o.color.set(style[0]);o.distance=style[1]
+      o.intensity=style[2]*(period===1&&!q.hall?.73:1)
+    })
     updateAnchor()
  }
  function place(s){
@@ -100,10 +105,17 @@ export function setupWalking({camera,canvas,control,scene,groups,focus,exit,ente
    refreshProps(true)
    dirty=true
  }
- function choose(v){
+ function fixedStart(v){
    if(starts[v.name])return starts[v.name]
-   const alias={'全校':'南门','工大广场':'南门','体育区':'中心田径场','教学区':'教学楼','南门广场':'南门','创新大道':'图书馆'}
+   if(v.name==='中轴白棚')return [219.25,10.91,3.324,0.,3.]
+   if(v.name==='教学楼中央庭院')return [219.25,-88.11,.17,0.,7.4]
+   if(v.name==='体育馆北侧天桥')return [-313.83,-218.32,6.401,0.,1.]
+   if(v.name==='湖西足球场')return [16.4,99.75,.16,180.,1.]
+   if(v.name==='南门共享平台')return [399.1,361.51,5.55,171.34,7.74]
+   const alias={'工大创谷':'教学楼','生活西区东门':'生活西区','西区3栋':'西三宿舍','教六紫风铃花径':'教六花径','东一一楼入口':'东一正门','广工通道南口':'教六天桥','全校':'南门','工大广场':'南门','体育区':'中心田径场','教学区':'教学楼','南门广场':'南门','创新大道':'图书馆'}
    if(alias[v.name])return starts[alias[v.name]]
+ }
+ function choose(v){
    // Pick a standing point clear of walls. A distant facade can still be
    // selected in the map even when its centroid is inside an atrium.
    for(const d of [Math.max(17,v.r*.32),v.r*.45,22,14,9]){
@@ -117,7 +129,7 @@ export function setupWalking({camera,canvas,control,scene,groups,focus,exit,ente
        if(test.distanceTo(zero)>.01)continue
        // Reject roofed-over or interior positions.
        ray.origin.set(x,65,z)
-       const hit=geo.bvh.raycastFirst(ray,T.DoubleSide,0,63.2)
+       const hit=geo.raycast(ray,63.2)
        if(hit)continue
        return [x,z,y,-a*180/Math.PI,Math.min(14,Math.atan2(v.h,d)*35)]
      }
@@ -134,6 +146,11 @@ export function setupWalking({camera,canvas,control,scene,groups,focus,exit,ente
    hud.hidden=true;map.hidden=false;control.enabled=true
    refreshProps(true,true)
    camera.fov=40;camera.near=.3;camera.updateProjectionMatrix()
+   if($('walkdata')?.load){
+      clearTimeout(unloadTimer)
+      geo.retain(new Set())
+      unloadTimer=setTimeout(()=>{if(!playing&&!busy){geo.clear();document.body.dataset.collider='idle'}},eco?30000:90000)
+   }
    exit()
  }
  function capture(){
@@ -144,20 +161,25 @@ export function setupWalking({camera,canvas,control,scene,groups,focus,exit,ente
  async function walk(){
    if(playing||busy)return
    busy=true
+   clearTimeout(unloadTimer)
    const msg=$('loading')
    try{
-     if(!geo.bvh){
+     const chosen=focus(),fixed=fixedStart(chosen)
+     if(!geo.bvh||provider){
        msg.querySelector('span').textContent='正在准备步行路线'
        msg.hidden=false
        await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
        await geo.init()
+       await geo.prepare(fixed?fixed[0]:chosen.x,fixed?fixed[1]:chosen.y)
+       document.body.dataset.collider='ready'
      }
-     const dest=choose(focus())
+     const dest=fixed||choose(chosen)
+     if(!geo.ready(dest[0],dest[1]))await geo.prepare(dest[0],dest[1])
      enter()
      map.hidden=true;hud.hidden=false;msg.hidden=true
      control.enabled=false
      playing=true
-     $('walkname').textContent=focus().name==='全校'?'南门':focus().name
+     $('walkname').textContent=chosen.name==='全校'?'南门':chosen.name
      document.body.dataset.walk='true'
      camera.fov=67;camera.near=.045;camera.updateProjectionMatrix()
      camera.clearViewOffset()
@@ -168,11 +190,23 @@ export function setupWalking({camera,canvas,control,scene,groups,focus,exit,ente
      capture()
    }catch(err){
      console.error(err);msg.hidden=true;unlock()
-     $('walk').textContent='请使用新版浏览器'
+     $('walk').textContent='重试漫游'
    }finally{busy=false}
+ }
+ async function resetPosition(){
+   if(!playing||busy)return
+   busy=true
+   keys.clear()
+   try{
+     if(!geo.ready(spawn[0],spawn[1]))await geo.prepare(spawn[0],spawn[1])
+     if(playing)place(spawn)
+   }catch(e){if(playing)hint.textContent='起点载入失败，请重试'}
+   finally{busy=false;geo.last.y=1e7;dirty=true}
  }
  function loop(now){
    if(!playing)return
+   if(busy){previous=now;requestAnimationFrame(loop);return}
+   geo.update(p)
    let dt=T.MathUtils.clamp((now-previous)*.001,.001,.085)
    previous=now
    const down=k=>Number(keys.has(k))
@@ -210,8 +244,8 @@ export function setupWalking({camera,canvas,control,scene,groups,focus,exit,ente
    }
    if(lookCodes.includes(e.code)){keys.add(e.code);e.preventDefault()}
    if(e.code==='Escape'||e.code==='KeyM'){if(!e.repeat)unlock();return}
-   if(e.code==='KeyR')place(spawn)
-   if(e.code==='KeyT'){setTimeout(()=>{if(playing){refreshProps(true);dirty=true}},0)}
+   if(e.code==='KeyR')resetPosition()
+
  })
  document.addEventListener('keyup',e=>keys.delete(e.code))
  window.addEventListener('blur',()=>{keys.clear();vel.set(0,0);drag=null;touch=null;joystick.set(0,0)})
@@ -246,7 +280,8 @@ export function setupWalking({camera,canvas,control,scene,groups,focus,exit,ente
  canvas.addEventListener('pointerup',up);canvas.addEventListener('pointercancel',up)
  $('walk').onclick=walk
  $('walkexit').onclick=unlock
- $('walkreset').onclick=()=>place(spawn)
- $('walksun').onclick=()=>{$('light').click();refreshProps(true);dirty=true}
+ $('walkreset').onclick=resetPosition
+ $('walksun').onclick=()=>$('light').click()
+ document.addEventListener('daylightchange',()=>{if(playing){refreshProps(true);dirty=true}})
  return {get active(){return playing}}
 }

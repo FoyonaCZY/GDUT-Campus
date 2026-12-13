@@ -1,6 +1,9 @@
 // Public build: copy only the static runtime and content-addressed assets.
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto'),zlib=require('node:zlib')
 const {buildSync}=require('esbuild')
+const {execFileSync}=require('node:child_process')
+const python=process.env.PYTHON||'python'
+execFileSync(python,['source/web_pack.py'],{stdio:'inherit'})
 const out='site'
 const sha=b=>crypto.createHash('sha256').update(b).digest('hex')
 fs.mkdirSync(path.join(out,'assets'),{recursive:true})
@@ -10,9 +13,14 @@ function writeAsset(data,ext){
  return file
 }
 const manifest={}
-for(const [key,file] of Object.entries({data:'model/GDUT.glb',walkdata:'data/Walking.bin.gz',day:'data/pbr/sky.hdr',evening:'data/pbr/sunset.hdr'})){
+const web='.work/browser/'
+const catalog=JSON.parse(fs.readFileSync(web+'catalog.json','utf8'))
+const files={data:web+'base.glb',day:'data/pbr/sky.hdr',evening:'data/pbr/sunset.hdr'}
+for(const key of Object.keys(catalog.assets))files[key]=web+key+'.bin'
+for(const [key,file] of Object.entries(files)){
  const raw=fs.readFileSync(file)
- const asset=manifest[key]={size:raw.length,chunks:[],digest:sha(raw)}
+ const {bytes,...meta}=catalog.assets[key]||{}
+ const asset=manifest[key]={...meta,size:raw.length,chunks:[],digest:sha(raw)}
  let offset=0
  while(offset<raw.length){
   const input=raw.subarray(offset,Math.min(raw.length,offset+3*1024*1024))
@@ -45,4 +53,5 @@ html=html.replace('</head>','<link rel="icon" href="'+icon+'"><link rel="license
 if(/<script(?:\s+[^>]*)?>\s*[^\s<]/i.test(html))throw new Error('Executable inline script in public page')
 fs.writeFileSync(path.join(out,'index.html'),html)
 fs.writeFileSync('.work/site-index.json',JSON.stringify({manifest,entry,icon},null,2))
-console.log('Release',sha(html).slice(0,12),Object.entries(manifest).map(([key,a])=>[key,a.chunks.length,a.chunks.reduce((n,b)=>n+b.len,0)]))
+execFileSync(python,['source/web_budget.py'],{stdio:'inherit'})
+console.log('Release',sha(html).slice(0,12),Object.keys(manifest).length,'asset groups')

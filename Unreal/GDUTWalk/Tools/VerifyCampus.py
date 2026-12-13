@@ -25,6 +25,7 @@ def audit(name):
     objects=actors.get_all_level_actors()
     world=editor.get_editor_world()
     actual={};missing=[];checkpoints=[];sun=[];nanite=0;collisions=0;lamps=0;boundaries=0;assigned=0
+    glows=set()
     note={'map':name,'actors':len(objects),'missing_materials':missing,'spawn':checkpoints,'sun':sun}
     summary['native'].append(note)
     for actor in objects:
@@ -59,7 +60,9 @@ def audit(name):
                 for j in range(comp.get_num_materials()):
                     mat=comp.get_material(j)
                     if not mat or '/Game/GDUT/Surfaces/' not in mat.get_path_name():missing.append([idx,j])
-                    else:assigned+=1
+                    else:
+                        assigned+=1
+                        if mat.get_name().startswith(('MI_Night_','MI_Dusk_')):glows.add(mat.get_name())
                 try:
                     if u.get_editor_subsystem(u.StaticMeshEditorSubsystem).get_nanite_settings(mesh).get_editor_property('enabled'):nanite+=1
                 except Exception:pass
@@ -73,11 +76,17 @@ def audit(name):
     if collisions!=len(wanted):summary['errors'].append([name,'missing mesh collision',collisions])
     if actual!=wanted:
         summary['errors'].append([name,'counts',[(k,n,actual.get(k,0)) for k,n in wanted.items() if actual.get(k,0)!=n][:25]])
-    if {p['id'] for p in checkpoints}!={'Gate',*['Spot%02d'%i for i in range(2,17)]}:
+    if {p['id'] for p in checkpoints}!={'Gate',*['Spot%02d'%i for i in range(2,1+len(json.loads((folder/'SourceArt'/'starts.json').read_bytes())))]}:
         summary['errors'].append([name,'missing start',len(checkpoints)])
     if missing:summary['errors'].append([name,'missing materials',missing[:10]])
     if not sun:summary['errors'].append([name,'no directional light'])
-    if name.endswith('Evening') and not lamps:summary['errors'].append([name,'no road lights'])
+    note['glow_materials']=len(glows)
+    if name!='Campus':
+        prefix='MI_Night_' if name.endswith('Night') else 'MI_Dusk_'
+        if not {prefix+n for n in ('Stacks','LibraryScreen','Canteen','Shop','Garden')}.issubset(glows):
+            summary['errors'].append([name,'missing light surfaces',sorted(glows)])
+        if lamps<=state['reading_lamps']:summary['errors'].append([name,'no road lights'])
+    elif glows or lamps!=state['reading_lamps']:summary['errors'].append([name,'day lighting'])
     fail=[c['id']for c in checkpoints if not c['floor']]
     if fail:summary['errors'].append([name,'floor',fail])
     hit_tests=[]
@@ -99,6 +108,22 @@ def audit(name):
         ('文活北侧平台',[31,3,-116.25],[31,1.65,-116.25],True),
         ('文活南侧平台',[31,3,-76.25],[31,1.65,-76.25],True),
         ('东二食堂外梯',[-31.94,6.1,-355.3],[-31.94,4.94,-355.3],True),
+        ('图书馆进门',[258.,7.12,142.395],[233.21,7.12,142.395],False),
+        ('馆内采光顶',[219.26,36.7,142.14],[219.26,34.,142.14],True),
+        ('图书馆挑空',[219.26,34.02,142.14],[219.26,1.,142.14],False),
+        ('教学楼中轴',[219.25,4.98,11.16],[219.25,4.98,-52.6],False),
+        ('白棚西线',[214.297,4.98,11.16],[214.297,4.98,-52.6],False),
+        ('白棚东线',[224.21,4.98,11.16],[224.21,4.98,-52.6],False),
+        ('教四教六露天庭院',[219.25,26.,-96.72],[219.25,1.02,-96.72],False),
+        ('教三教五露天走道',[219.25,26.,-23.58],[219.25,4.23,-23.58],False),
+        ('教六花径',[168.21,1.64,-36.8],[168.21,1.64,-70.8],False),
+        ('西生活区东门',[-486.,1.6,-406.5],[-581.,1.6,-406.5],False),
+        ('西区北行',[-581.35,1.51,-406.5],[-581.35,1.51,-502.],False),
+        ('西三宿舍门廊',[-579.,1.4,-502.],[-478.,1.4,-502.],False),
+        ('西三宿舍入口',[-568.,1.4,-502.],[-568.,1.4,-519.],False),
+        ('东一食堂正门',[208.48,1.44,-506.71],[208.48,1.44,-514.72],False),
+        ('体育馆天桥',[-313.83,7.21,-238.2],[-313.83,5.67,-238.2],True),
+        ('湖西独立足球场',[16.4,1.42,97.66],[16.4,1.42,205.58],False),
         ('西区健身带旁',[-565,1.4,-502],[-481,1.4,-502],False),
         ('田径场看台底层',[-253,1.4,-123],[-274,1.4,-123],False),
         ('广工通道',[96,1.42,-185],[96,1.42,-243],False),
@@ -115,7 +140,7 @@ try:
     pawn=u.get_default_object(mode).get_editor_property('default_pawn_class')
     summary['pawn']=pawn.get_path_name() if pawn else ''
     if 'BP_FirstPersonCharacter' not in summary['pawn']:summary['errors'].append('Missing walking character')
-    audit('Campus');audit('CampusEvening')
+    audit('Campus');audit('CampusEvening');audit('CampusNight')
     summary['completed']=not summary['errors']
 except Exception:
     summary['errors'].append(traceback.format_exc());summary['completed']=False

@@ -14,8 +14,12 @@ def build(root=Path('.')):
     files={'index.html','credits.txt',config['entry'],config['icon']}
     html=(folder/'index.html').read_bytes()
     require(config['entry'].encode() in html,'Page is missing the entry bundle')
-    require(set(config['manifest'])=={'data','walkdata','day','evening'},'Unknown asset group')
+    required={'data','walkdata','day','evening'}
+    require(required.issubset(config['manifest']),'Missing asset group')
     for name,meta in config['manifest'].items():
+        if name not in required:
+            expected={'detail':r'cell_-?[0-9]+_-?[0-9]+','surface':r'hd_[a-z]+','ground':r'walk_-?[0-9]+_-?[0-9]+'}.get(meta.get('kind'))
+            require(expected and re.fullmatch(expected,name),'Unknown asset group')
         digest=hashlib.sha256()
         offset=0
         for block in meta['chunks']:

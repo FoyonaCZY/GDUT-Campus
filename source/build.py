@@ -23,7 +23,8 @@ def build(draft=False):
         from venues import sports,culture
         from landscape import ground
         from outdoors import populate
-        for task in [sports,culture,ground,populate]:
+        from west_quarter import survey
+        for task in [sports,culture,ground,survey,populate]:
             t=time.time()
             task(sc)
             print(task.__name__,round(time.time()-t,2),sc.ntri,flush=True)

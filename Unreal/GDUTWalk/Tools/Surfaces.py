@@ -54,6 +54,25 @@ KINDS={
   "大学城校区导览": 106
 }
 
+# Semantic overrides on the level, independent of glTF material ordering.
+# Values are linear gains for day, dusk and night respectively.
+GLOW={
+    '图书馆穿孔遮阳屏':('LibraryScreen',0.,.095,1.81),
+    '图书馆内窗':('Stacks',0.,.21,2.17),
+    '图书馆采光顶':('Laylight',2.18,1.29,.84),
+    '馆内灯带':('HallLight',2.34,2.62,2.96),
+    '门厅暖光':('Reception',2.34,2.69,3.20),
+    '西区廊灯':('GalleryLight',.021,1.87,3.53),
+    '西区暖光':('Amber',.014,1.42,2.53),
+    '庭院灯罩':('Garden',.032,2.17,4.34),
+    '西区橱窗':('Shop',0.,.62,1.59),
+    '西三落地窗':('Canteen',0.,.48,1.19),
+    '教室窗':('Classroom',0.,.043,.062),
+    '宿舍窗及空调机':('Dormitory',0.,.038,.057)
+}
+for i,title in enumerate(['便利店','营业厅','图文服务','生活服务','社区服务','快递服务']):
+    GLOW[title]=('ShopSign%d'%i,0.,1.07,2.22)
+
 def get_or_create(name, typ, factory):
     path=BASE+'/'+name
     if A.does_asset_exist(path):
@@ -173,8 +192,8 @@ def build_master(row,textures,style,by_title):
         base=surf.times(sample,base)
     # Compensate for the photographed albedos on facades in the shaded galleries.
     gain={7:1.84,11:1.48,14:1.9,17:1.17,67:.86,73:1.07,86:.83}.get(key,1.)
-    rough={0:.22,4:.36,5:.15,12:.41,29:.58,74:.112,69:.18}.get(key,row['roughness'])
-    metal={0:.28,4:.31,5:.39,6:.48,74:.105,69:.13}.get(key,row['metal'])
+    rough={0:.22,4:.184,5:.15,12:.41,29:.58,74:.112,69:.18}.get(key,row['roughness'])
+    metal={0:.28,4:.48,5:.39,6:.48,74:.105,69:.13}.get(key,row['metal'])
     if row['mask'] and sample is not None:
         surf.link(sample,'OPACITY_MASK','A')
     if row.get('contact') is not None:
@@ -210,7 +229,7 @@ def build_master(row,textures,style,by_title):
         weight=surf.make('Constant3Vector',constant=u.LinearColor(.78,.78,.78,1))
         variation=surf.times(plaster,surf.scalar('AggregateGain',.96))
         base=surf.times(base,surf.op('Add',weight,variation))
-    if key==86:
+    if key==86 or row['title']=='紫风铃花序':
         surf.m.set_editor_property('opacity_mask_clip_value',.485)
         try:
             surf.m.set_editor_property('shading_model',u.MaterialShadingModel.MSM_TWO_SIDED_FOLIAGE)
@@ -225,6 +244,10 @@ def build_master(row,textures,style,by_title):
     else:surf.link(surf.scalar('Roughness',rough),'ROUGHNESS')
     surf.link(surf.times(base,surf.scalar('AlbedoScale',gain)),'BASE_COLOR')
     surf.link(surf.scalar('Metalness',metal),'METALLIC')
+    if row['title'] in GLOW:
+        source=surf.sample('NightMask',textures[row['light']]) if row.get('light') is not None else base
+        power=surf.scalar('WindowGlow',GLOW[row['title']][1])
+        surf.link(surf.times(source,power),'EMISSIVE_COLOR')
     return surf.save()
 
 def create(root,logger):
@@ -236,7 +259,8 @@ def create(root,logger):
     failures=[]
     for rec in rows:
         k=rec['id']
-        if rec['mask'] and not rec['two_sided']:style='Lettering'
+        if rec['title'] in GLOW:style=GLOW[rec['title']][0]
+        elif rec['mask'] and not rec['two_sided']:style='Lettering'
         else:style=NAMES.get(KINDS.get(rec['title'],-1),'Tile_%03d'%k)
         try:
             if style not in masters:masters[style]=build_master(rec,textures,style,by_title)
@@ -278,3 +302,35 @@ def assign(mesh,record,surfaces):
             for i,slot in enumerate(slots):
                 mesh.set_material(i,slot.get_editor_property('material_interface'))
     return count,len(slots)
+
+def apply_period(actors,period):
+    """Store per-level light overrides without mutating shared meshes."""
+    if period==0:return 0
+    names={'M_'+g[0]:g for g in GLOW.values()}
+    active={}
+    total=0
+    for actor in actors:
+        if not isinstance(actor,u.StaticMeshActor):continue
+        comp=actor.static_mesh_component
+        mesh=comp.get_editor_property('static_mesh')
+        if not mesh or not mesh.get_name().startswith('CampusMesh_'):continue
+        for i in range(comp.get_num_materials()):
+            master=mesh.get_material(i)
+            if not master:continue
+            info=names.get(master.get_name())
+            if info is None:continue
+            key=info[0]
+            if key not in active:
+                mat=get_or_create('MI_'+('Dusk_' if period==1 else 'Night_')+key,
+                                  u.MaterialInstanceConstant,u.MaterialInstanceConstantFactoryNew)
+                M.set_material_instance_parent(mat,master)
+                if not M.set_material_instance_scalar_parameter_value(mat,'WindowGlow',info[period+1]):
+                    raise RuntimeError('Missing WindowGlow on '+key)
+                M.update_material_instance(mat)
+                if not A.save_loaded_asset(mat,False):raise RuntimeError('Cannot save '+key)
+                active[key]=mat
+            comp.set_material(i,active[key])
+            total+=1
+    if not {'LibraryScreen','Stacks','GalleryLight','Shop','Canteen','Reception'}.issubset(active):
+        raise RuntimeError('Missing lighting masters: '+str(sorted(active)))
+    return total

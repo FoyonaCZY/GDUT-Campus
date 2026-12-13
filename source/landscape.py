@@ -38,6 +38,12 @@ def viaduct(sc):
         def deck(w1,w2,dh,c):
             m.face([point(a,na,w2,aa+dh),point(b,nb,w2,bb+dh),point(b,nb,w1,bb+dh),point(a,na,w1,aa+dh)],c)
         deck(-15.9,15.9,0,'636a72')
+        # Perforated fences on the elevated road flanking the passage.
+        if 51<a[0]<141:
+            a0=offset(a,na,-15.68);b0=offset(b,nb,-15.68)
+            m.tile([(*a0,aa+.16),(*b0,bb+.16),(*b0,bb+1.86),(*a0,aa+1.86)],'c8ced1','net',1.45,1)
+            for t in (.46,1.42,1.87):m.rod((*a0,aa+t),(*b0,bb+t),.053,'dadee0')
+            m.pole(*a0,aa+.09,.062,1.834,'d2d6d4',8)
         deck(-1,1,.105,'92aa54')
         for i in [-1,1]:
             deck(*sorted([i*12.25,i*15.9]),.08,'c0c1b8')
@@ -104,7 +110,9 @@ def streets(sc):
     m.poly(union(strips)-asphalt.buffer(-.46),.093,'d8d7c8')
     skip_dashes=union([disk(95.8,y,12.3) for y in (67.1,-155.6)])
     for name,w,l,k in roads:
-        if k in ('main','axis','cycle','outer'):stripe_line(m,l-skip_dashes,.097,'f2bf56',.166,4.3,4.6)
+        route=l-skip_dashes
+        if name=='西苑横路':route=route-rect(-592.,-415.,-466.,-399.)
+        if k in ('main','axis','cycle','outer'):stripe_line(m,route,.097,'f2bf56',.166,4.3,4.6)
         if k=='ring':
             where=l.difference(bridgepatch) if l==mid else l
             for part in getattr(where,'geoms',[where]):
@@ -128,6 +136,8 @@ def streets(sc):
     reserve(union([asphalt,sidewalk,walk,mid.buffer(17)]))
     sc.finish(m)
     viaduct(sc)
+    import junction
+    junction.build(sc)
     # Water crossings retain their own decks and handrails.
     m=Mesh('08 道路桥梁','环教路与湖畔步桥')
     for name,w,l,k in roads:

@@ -14,6 +14,14 @@ func _initialize() -> void:
         quit(1)
         return
     var world = doc.generate_scene(state)
+    var coords=JSON.parse_string(FileAccess.get_file_as_string(ProjectSettings.globalize_path("res://../data/lamps.json")))
+    if not coords or coords.size()<1:
+        push_error("Missing lamp centres")
+        quit(1)
+        return
+    var lamps=PackedVector3Array()
+    for q in coords:lamps.append(Vector3(q[0],q[1],q[2]))
+    world.set_meta("campus_lamps",lamps)
     for mat in state.materials:
         if mat is StandardMaterial3D:
             if mat.ao_enabled:
@@ -25,13 +33,13 @@ func _initialize() -> void:
                 mat.alpha_antialiasing_edge=.26
             if mat.resource_name=="小叶榕枝叶":
                 mat.alpha_scissor_threshold=.49
-            if mat.resource_name in ["小叶榕枝叶","树冠","灌木"]:
+            if mat.resource_name in ["小叶榕枝叶","紫风铃花序","树冠","灌木"]:
                 mat.cull_mode=BaseMaterial3D.CULL_DISABLED
                 mat.backlight_enabled=true
                 mat.backlight=Color(.45,.48,.26)
             if mat.resource_name in ["玻璃幕墙","幕墙玻璃","图书馆穿孔遮阳屏"]:
-                mat.metallic=0.28
-                mat.roughness=0.23 if mat.resource_name!="图书馆穿孔遮阳屏" else .39
+                mat.metallic=.53 if mat.resource_name=="图书馆穿孔遮阳屏" else .28
+                mat.roughness=.23 if mat.resource_name!="图书馆穿孔遮阳屏" else .174
             if mat.resource_name in ["柱廊饰面","花岗岩铺地","混凝土人行砖"]:
                 mat.albedo_color=Color(1.21,1.31,1.43)
             if mat.resource_name=="天然花岗石":
@@ -144,7 +152,6 @@ func combine(layer,world):
         for i in range(v[1].size()):mm.set_instance_transform(i,v[1][i])
         var obj=MultiMeshInstance3D.new()
         obj.multimesh=mm
-        if v[2].begins_with("路灯"):obj.set_meta("pole",true)
         obj.name="区域"+str(generated)
         if layer.name.begins_with("12"):
             obj.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

@@ -5,6 +5,7 @@ uniform mat4 mirror_vp;
 uniform bool projection_active=false;
 uniform vec3 sun_dir;
 uniform float dusk=0.;
+uniform float moonlight=0.;
 varying vec3 world;
 varying vec4 projected;
 
@@ -40,6 +41,8 @@ void fragment(){
     float f=.24+.65*pow(1.-max(0.,dot(n,v)),3.3);
     vec3 deep=mix(vec3(.030,.075,.045),vec3(.024,.033,.025),dusk);
     vec3 sky=mix(vec3(.21,.32,.33),vec3(.48,.26,.145),dusk);
+    deep=mix(deep,vec3(.006,.014,.024),moonlight);
+    sky=mix(sky,vec3(.029,.052,.095),moonlight);
     vec3 spec=sky;
     if(projection_active&&projected.w>0.){
         vec2 uv=projected.xy/projected.w*vec2(.5,-.5)+.5;
@@ -50,5 +53,5 @@ void fragment(){
     }
     float gleam=pow(max(0.,dot(normalize(sun_dir+v),n)),910.);
     vec3 light=mix(vec3(1.,.91,.68),vec3(1.,.53,.20),dusk);
-    ALBEDO=mix(deep*(.86+q*.12+wide*.16),spec,.76*f)+gleam*light*1.54;
+    ALBEDO=mix(deep*(.86+q*.12+wide*.16),spec,.76*f)+gleam*light*mix(1.54,.097,moonlight);
 }

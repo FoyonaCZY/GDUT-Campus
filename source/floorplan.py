@@ -31,10 +31,24 @@ def save_map():
     poly(frame(disk(-700,-11,84),3),'#efe6d0')
     for x in [-372,-347,-322,-297,-271,-252,-233,-210,-191,-172,-153]:
         for y in ([25,57,89]if x<-286 else [46,78,110]):poly(rect(x-8,y-14,x+8,y+14),'#789192')
+    poly(rect(-5.65,102.,61.75,205.34),'#6d9974')
+    poly(frame(rect(-2.14,105.5,58.31,201.86),.71),'#eff7e9')
+    poly(rect(-316.9,-269.73,-310.82,-177.88),'#ede8cf')
     for i,p in enumerate(B):
+        if i in (48,51):continue
         if i in (2,14,16,45,52,107,119,124,126,135,136,137,138,139):continue
         poly(p,'#738184')
         poly(dil(p,-1.4),'#98a09e' if i not in [134,21,22,23,53,130] else '#c4785c')
+        for part in parts(p):
+            for hole in part.interiors:poly(Polygon(hole),'#b7cca8')
+    from teaching_quads import map_shapes
+    wings,links=map_shapes()
+    for p in links:poly(p,'#98aa9e')
+    for p in wings:
+        poly(p,'#738184')
+        poly(dil(p,-1.3),'#98a09e')
+    poly(disk(219.4,45.46,5.),'#8eaf72')
+    poly(rect(166.7,-65.,169.7,-35.),'#fbeae2')
     for x,y in [(17,-478),(36,-478),(55,-478),(74,-478),(17,-444),(36,-444),(55,-444),(74,-444)]:
         poly(rect(x-7,y-14,x+7,y+14),'#789192')
     image.save('game/Plan.png')

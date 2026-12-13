@@ -163,7 +163,7 @@ def residences(sc):
                 ((0 if idx<=4 else 1 if idx<=9 else 2 if idx<=12 else 1 if idx<=15 else 2)
                 if iswest else (1 if idx<=3 else 2 if idx<=8 else 1 if idx<=11 else 0))]
             x,y,X,Y=p.bounds
-            if iswest and idx in (1,2,3,4):tone,trim='e3e0d3','b6aa64'
+            if iswest and idx in (1,2,3,4):tone,trim='e3e0d3','b4a88e'
             if bid==112:
                 from calibration import west_court
                 west_court(m)
@@ -195,6 +195,7 @@ def residences(sc):
                 if btmy-topy<5:continue
                 for t in [max(x,ox)+2.4,min(X,oX)-2.4]:
                     if 84<t<107 and not iswest:continue
+                    if iswest and (idx==7 or (idx==3 and t< -555)):continue
                     p2=rect(t-1.94,topy,t+1.94,btmy)
                     for j in range(1,7):
                         m.prism(p2,j*3.26-.35,.36,'c4bcb2',ivory,bottom=True)
@@ -204,7 +205,7 @@ def residences(sc):
                     column_grid(m,(t+1.58,topy+.4),(t+1.58,btmy-.4),3,.05,h-.05,.19,tone,False)
                     reserve(p2)
             prev.append((x,cy,X,Y))
-            sc.poi(name,(x+X)/2,cy,11,143,.26,.41,zone,district[0]+str(idx)+' 宿舍')
+            sc.poi(name,(x+X)/2,cy,11,143,.26,.41,zone,district[0]+str(idx)+' 宿舍'+(" 西三宿舍 西三栋" if iswest and idx==3 else ""))
             sc.finish(m)
 
 def ancillary(sc):
@@ -226,7 +227,8 @@ def ancillary(sc):
             from entrances import east_one
             h=east_one(m,g)
             sc.finish(m)
-            sc.poi(name,172,-526,h*.4,79,-.71,.29,zone)
+            sc.poi(name,185,-525,h*.4,81,-.423,.29,zone,'东一饭堂  东一食堂')
+            sc.poi('东一一楼入口',208.48,-513.,3.61,22,-.52,.173,zone,'广工东一(1)楼食堂 东一正门')
             continue
         h=block(m,g,floors,kind,'e3e1d7' if kind!='glazing' else 'fcf9f2','c2c6be',fh,openfloor=kind=='dorm')
         if '食堂' in name and floors>1 and bid!=17:
@@ -261,7 +263,7 @@ def ancillary(sc):
             paved(dil(g,5))
         sc.finish(m)
         if bid==18:sc.poi(name,-35.3,-348.,4.,37.,1.04,.31,zone)
-        elif bid==84:sc.poi(name,-560.,-358.,4.2,56.,-1.12,.25,zone)
+        elif bid==84:sc.poi(name,-536.,-382.,4.6,59.,2.74,.33,zone,"西三饭堂 三饭堂 西三食堂")
         elif bid==118:sc.poi(name,-943.,-348.,4.,43.,-.35,.27,zone)
         elif bid not in (17,66,92,93):sc.poi(name,(x+X)/2,(y+Y)/2,h*.45,max(95,round(max(X-x,Y-y)*1.44)),2.7,.48,zone)
     # Independent phase model. With the more recent 2026 guide as the reference

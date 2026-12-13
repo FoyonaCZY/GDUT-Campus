@@ -42,7 +42,8 @@ for index,nd in enumerate(j['nodes']):
             v=get(prim['attributes']['POSITION'],3)
             f=get(prim['indices'],1).reshape(-1,3)
             above=v[f,1]+p[1]
-            f=f[(above.min(1)<17.5)&(above.max(1)>-.2)]
+            ceiling=40.0 if name=='图书馆 · 校史馆' else 18.8
+            f=f[(above.min(1)<ceiling)&(above.max(1)>-.2)]
             if len(f):chunk.append(v[f])
         if not chunk:continue
         cloud=np.concatenate(chunk)
@@ -59,6 +60,10 @@ assert np.all(np.isfinite(arr))
 # sub-centimetre precision even at the edge of the campus.
 mm=np.rint(arr*1000).astype('<i4').reshape(-1,3).T.copy()
 Path('data/Walking.bin.gz').write_bytes(gzip.compress(mm.tobytes(),compresslevel=4,mtime=0))
+from west_quarter import fixture_centres
+from junction import lights as junction_lights
+from library_hall import lighting as reading_lights
+lamps.extend([list(v) for v in fixture_centres()+junction_lights()+reading_lights()])
 Path('data/lamps.json').write_text(json.dumps(lamps,separators=(',',':')))
 s=Path('game/campus.gd').read_text(encoding='utf8').split('const PLACES=')[1].split('var walker')[0].strip()
 s=re.sub(r',\s*}', '}', s)

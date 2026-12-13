@@ -25,15 +25,20 @@ export function foliageDetail(scene,eco){
    if(base.material.name!=='小叶榕枝叶'||!base.geometry.index||base.geometry.index.count<900)return false
    const index=reducedIndices(base.geometry.index.array)
    if(!index)return false
-   const proxy=base.geometry.clone()
-   proxy.setIndex(index)
-   const far=new T.InstancedMesh(proxy,base.material,matrices.length)
-   far.name='冠层 · 远景'
-   far.receiveShadow=true
-   far.castShadow=false
-   far.count=0
-   scene.add(far)
-   clusters.push({mesh,far,matrices})
+   function batch(name,indices){
+     const geometry=new T.BufferGeometry()
+     for(const key of Object.keys(base.geometry.attributes))geometry.setAttribute(key,base.geometry.attributes[key])
+     geometry.setIndex(indices)
+     const group=new T.InstancedMesh(geometry,base.material,matrices.length)
+     group.name=name;group.receiveShadow=true;group.castShadow=false
+     group.count=0;scene.add(group)
+     return group
+   }
+   // Three sprays per tuft when a whole crown is only a few pixels wide.
+   const sparse=[]
+   for(let i=0;i<index.length;i+=6)if([0,1,3].includes((i/6)%5))sparse.push(...index.slice(i,i+6))
+   const far=batch('冠层 · 中景',index),skyline=batch('冠层 · 远景',sparse)
+   clusters.push({mesh,far,skyline,matrices})
    return true
  }
  function update(position,target,range,walking){
@@ -43,19 +48,22 @@ export function foliageDetail(scene,eco){
    lastRange=range
    wasWalking=walking
    const radius=eco?104:169
-   const stride=eco&&!walking?(range>700?5:range>390?2:1):1
-   const horizon=walking?(eco?128:420):eco?Math.max(138,1.12*range):Infinity
+   const stride=eco&&!walking?(range>700?3:range>390?2:1):1
+   const edge=eco?260:512
+   const horizon=walking?(eco?162:422):Math.max(eco?235:590,(eco?1.37:2.31)*range)
    const anchor=walking?position:target
-   for(const {mesh,far,matrices} of clusters){
-     let a=0,b=0
+   for(const {mesh,far,skyline,matrices} of clusters){
+     let a=0,b=0,c=0
      for(let i=0;i<matrices.length;i+=stride){
        const matrix=matrices[i]
        t.setFromMatrixPosition(matrix)
        if(t.distanceToSquared(anchor)>horizon*horizon)continue
-       if(t.distanceToSquared(position)<radius*radius)mesh.setMatrixAt(a++,matrix)
-       else far.setMatrixAt(b++,matrix)
+       const d=t.distanceToSquared(position)
+       if(d<radius*radius)mesh.setMatrixAt(a++,matrix)
+       else if(d<edge*edge)far.setMatrixAt(b++,matrix)
+       else skyline.setMatrixAt(c++,matrix)
      }
-     for(const [batch,n] of [[mesh,a],[far,b]]){
+     for(const [batch,n] of [[mesh,a],[far,b],[skyline,c]]){
        batch.count=n
        batch.visible=n>0
        batch.instanceMatrix.needsUpdate=true
@@ -63,6 +71,7 @@ export function foliageDetail(scene,eco){
      }
      // Preserve cast shadows from distant foliage on the overview.
      far.castShadow=!walking&&!eco
+     skyline.castShadow=!walking&&!eco
    }
  }
  return {add,update}

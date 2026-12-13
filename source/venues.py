@@ -153,23 +153,22 @@ def gym(sc):
         m.wall(offset(a,v,.012),offset(b,v,.012),1,2.78,'cad5db','glazing',d/22,.52)
         column_grid(m,a,b,max(1,round(d/8.2)),.05,5.25,.41,white)
     m.prism(dil(podium,1.4),4.86,.61,'e3ded4','d6d2c9')
-    for a,b,d,v in edges(dil(podium,1.4)):rail(m,a,b,5.47)
-    g=rect(-430,-169,-352,-85)
+    for a,b,d,v in edges(dil(podium,1.4)):
+        cuts=union([rect(-317.15,-181.,-310.55,-177.),rect(-429.35,-69.,-396.7,-62.)])
+        line=LineString([a,b])-cuts
+        for piece in getattr(line,'geoms',[line]):
+            if piece.length>.53:rail(m,piece.coords[0],piece.coords[-1],5.47)
+    g=rect(-431.23,-168.28,-357.93,-86.73)
     m.prism(g,5.47,13,ivory,'c7c6be')
     for a,b,d,v in edges(g):
         m.wall(offset(a,v,.09),offset(b,v,.09),13.36,4.86,'c1d9da','glazing',4,.7)
         column_grid(m,a,b,12,5.5,13.6,.31,white)
         m.beam(offset(a,v,1.4),offset(b,v,1.4),17.76,3.1,.46,white)
-    for j in range(12):
-        u=45-3.23*j
-        m.box(-391,-127,18.43+j*.4,u*2,u*2+4,.44,'89a2ad','b4c5cc')
-    for a in seq(-436,-346,21):
-        m.rod((a,-174,18.8),(-391+(a+391)*.18,-136,23.33),.102,white)
-        m.rod((a,-80,18.8),(-391+(a+391)*.18,-118,23.33),.102,white)
-    m.box(-312,-124,5.46,46,89,2.2,'e5e2d8','cbc7ba')
-    for x in seq(-331,-294,4):
-        for y in seq(-160,-90,6):
-            m.box(x,y,7.67,2.13,2.13,.67,'a2a69e','f4f2e6')
+    import arena
+    arena.metal_hip(m)
+    arena.platform(m)
+    arena.bridge(m)
+    sc.poi('体育馆北侧天桥',-313.83,-221.,6.4,91.,-.94,.49,'道路','体育馆 连廊')
     m.pole(-406,-180,.26,7.9,6.3,ivory,24)
     stairs(m,(-413,-48),(-413,-66),32,.14,5.48,4)
     sc.finish(m)
@@ -193,18 +192,24 @@ def gym(sc):
     for o in [rect(-284,-8,-271,24),rect(-283,15,-131,24)]:walkway(m,o,4.9)
     sc.finish(m);sc.poi('游泳中心',-332,-31,4,110,.29,.69,'运动场','泳池')
 
-def fence(m,x,y,X,Y,h=3.2):
+def fence(m,x,y,X,Y,h=3.2,gate=None):
     for a,b,d,v in edges(rect(x,y,X,Y)):
-        m.wall(a,b,.14,h,'48695d','net',d/3.2,h/3.2)
-        column_grid(m,a,b,max(1,round(d/5.5)),.11,h,.059,'426457',False)
-        m.beam(a,b,.1+h,.076,.085,'4a6d61')
+        segments=[(a,b)]
+        if gate is not None and abs(v[1])>.99:
+            p=at(a,b,(gate-a[0])/(b[0]-a[0]))
+            segments=[(a,offset(p,(v[1],0),1.72)),(offset(p,(v[1],0),-1.72),b)]
+        for start,end in segments:
+            length=math.dist(start,end)
+            m.wall(start,end,.14,h,'48695d','net',length/3.2,h/3.2)
+            column_grid(m,start,end,max(1,round(length/5.5)),.11,h,.059,'426457',False)
+            m.beam(start,end,.1+h,.076,.085,'4a6d61')
 def court(m,x,y,kind):
     tennis=kind=='tennis';volley=kind=='volley'
     w,h=(5.49,11.885) if tennis else ((4.5,9) if volley else (7.5,14))
-    col='79a488' if tennis else ('bb7763' if volley else '577e9c')
+    col='5a9683' if tennis else ('ce8466' if volley else '457cab')
     pad=rect(x-w-1.45,y-h-1.6,x+w+1.45,y+h+1.6)
     reserve(pad)
-    m.poly(pad,.161,'619989' if not tennis else 'ae735d','asphalt',8)
+    m.poly(pad,.161,'439982' if not tennis else '477d9e','asphalt',8)
     g=rect(x-w,y-h,x+w,y+h)
     m.poly(g,.179,col,'asphalt',8)
     m.poly(frame(g,.103),.201,white)
@@ -250,10 +255,8 @@ def courts(sc):
         fence(m,x,y,X,Y)
         for u in seq(x,X,max(1,round((X-x)/32))):lights(m,u,y,9)
         reserve(rect(x,y,X,Y));paved(rect(x-2,y-2,X+2,Y+2))
-    # Six courts against the east side of the second track.
-    for y in [232,264,296,328,360,392]:court(m,60,y,'basket')
-    for x in [-54,-37,-20,-3]:
-        for y in ([165,197] if x<-25 else [133,165,197]):court(m,x,y,'basket')
+    from arena import practice
+    practice(sc,m,court,fence,lights)
     for x in [-749,-729]:
         for y in [-480,-438]:court(m,x,y,'tennis')
     for x in [17,36,55,74]:
@@ -331,8 +334,17 @@ def culture(sc):
     crown=union([rect(-74,-119,-37,-59),disk(-47,-93,23)])
     m.prism(crown,15.96,5.8,'eaedee','b3b6b3',mat='clad')
     m.prism(frame(crown,.37),21.76,.8,'f1f1e6')
-    for c in [-26,-25,-24,-23]:
-        m.box(c,-99,15.97,.87,57,3.32,'85a6a8','537279')
+    # Triangular glazed roof lantern above the east entrance.
+    for sign1 in (-1,1):
+        y=-113.1+14.41*sign1
+        m.face([(-64.,-113.1,21.54),(-18.,-113.1,21.54),(-18.,y,16.13),(-64.,y,16.13)],'556769','fabric')
+        m.face([(-17.98,-113.1,21.54),(-17.98,y,16.13),(-17.98,-113.1,16.13)],'495d67','fabric')
+        for i in range(15):
+            u=-113.1+i*sign1
+            m.box(-17.912,u,16.08,.076,.075,5.5-i*.369,'627370')
+        m.rod((-17.98,y,16.13),(-17.98,-113.1,21.54),.093,'dedad6')
+    for u in seq(-63.,-19.,16):
+        for sy in [-127.51,-98.69]:m.rod((u,sy,16.12),(u,-113.1,21.55),.068,'c9ced1')
     from calibration import culture_entry
     culture_entry(m)
     stairs(m,(-52,-28),(-52,-46),18,.12,2.15,3)

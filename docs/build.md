@@ -16,7 +16,7 @@ npm test
 npm run serve
 ```
 
-浏览器测试默认使用本机 Chrome，也可以指定 `CHROME_BIN`。正常模式对静止画面进行 16 次采样。没有独立显卡的环境可以运行 `npm test -- --software`，通过 SwiftShader 在 `#eco` 模式测试真实渲染、移动和光照切换。该模式取消实时阴影和静帧叠加，减少远处的植被实例，保留原始建筑与步行碰撞。运行 `npm run offline` 生成单文件离线版。建模脚本读入相对轮廓与路径，按程序生成外墙、标牌、道路、树木和设施。使用 `python tools/build.py blender` 可生成 Blender 文件，需另装匹配 Python 版本的 bpy 4.5。重新解析规划图时才需要 PyMuPDF 与放在 `reference/plan.pdf` 的公开公示图。
+浏览器测试默认使用本机 Chrome，也可以指定 `CHROME_BIN`。桌面高清模式静止后进行 16 次采样，触屏设备默认进行 4 次采样。详见[加载与画质](web.md)。没有独立显卡的环境可以运行 `npm test -- --software`，通过 SwiftShader 在 `#eco` 模式测试真实渲染、移动和光照切换。该模式取消实时阴影和静帧叠加，减少远处的植被实例，保留原始建筑与步行碰撞。运行 `npm run offline` 生成单文件离线版。建模脚本读入相对轮廓与路径，按程序生成外墙、标牌、道路、树木和设施。使用 `python tools/build.py blender` 可生成 Blender 文件，需另装匹配 Python 版本的 bpy 4.5。重新解析规划图时才需要 PyMuPDF 与放在 `reference/plan.pdf` 的公开公示图。
 
 ## Windows 轻量版
 
@@ -43,7 +43,7 @@ npm run unreal
 .\tools\windows.ps1 -Target Unreal
 ```
 
-`OpenCampus.ps1` 会从模板生成本机 DefaultEngine.ini，创建白天和傍晚两个关卡并设置游戏模式。首次生成后运行一次带 `-ApplyLighting` 的验证脚本，保存光照和渲染所需的材质标记。只做检查时省略该参数。`-Render` 会在 `views/UE5` 生成场景截图、固定对照机位和 16 个起点的晴天及傍晚预览。需要复用已有的 D 盘缓存时，可在运行脚本前把 `GDUT_UE_CACHE` 指向指定目录。项目编辑、烘焙和 Windows 打包由本机完成。GitHub CI 核对虚幻导入所需的网格、坐标、边界和挂接关系。
+`OpenCampus.ps1` 会从模板生成本机 DefaultEngine.ini，创建晴天、傍晚和夜景三个关卡并设置游戏模式。首次生成后运行一次带 `-ApplyLighting` 的验证脚本，保存光照和渲染所需的材质标记。只做检查时省略该参数。`-Render` 会在 `views/UE5` 生成场景截图、固定对照机位和 20 个起点的三种光照预览。需要复用已有的 D 盘缓存时，可在运行脚本前把 `GDUT_UE_CACHE` 指向指定目录。项目编辑、烘焙和 Windows 打包由本机完成。GitHub CI 核对虚幻导入所需的网格、坐标、边界和挂接关系。
 
 双击生成的虚幻漫游启动器可切换光照、画质和起点。WASD 走动，鼠标转向，Alt + F4 退出。可直接执行 `Unreal/Build/Windows/GDUTWalk.exe` 从默认起点进入。
 

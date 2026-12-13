@@ -160,7 +160,7 @@ def populate(rec,mesh):
         report['instances']+=1
 try:
     records=json.loads((ART/'placements.json').read_text(encoding='utf8'))['meshes']
-    if E.does_asset_exist(LEVEL):
+    if any(E.does_asset_exist(LEVEL+suffix) for suffix in ('','Evening','Night')):
         raise RuntimeError('Existing level left intact. Please use a fresh project or inspect the previous import status.')
     note('Importing mesh library')
     meshes=import_library()
@@ -184,15 +184,22 @@ try:
     campus_world.spawn_points(position)
     report['boundary_segments']=campus_world.invisible_limits(position,cluster)
     set_lighting=campus_world.lighting(position)
+    report['reading_lamps']=campus_world.reading_lights(position)
     set_lighting(False)
+    campus_world.balance(False)
     A.clear_actor_selection_set()
     if not ue.EditorLoadingAndSavingUtils.save_map(world,LEVEL):raise RuntimeError('Map save failed.')
     (ROOT/'Saved'/'GDUT-generated').write_text('Generated GDUT map',encoding='utf8')
     note('Saving evening map')
     set_lighting(True)
-    report['night_lamps']=campus_world.evening_lights(position,records)
+    report['night_lamps']=campus_world.evening_lights(position)
+    report['dusk_slots']=campus_world.balance(True)['overrides']
     A.clear_actor_selection_set()
     if not ue.EditorLoadingAndSavingUtils.save_map(world,LEVEL+'Evening'):raise RuntimeError('Evening map save failed.')
+    note('Saving night map')
+    report['night_slots']=campus_world.balance(True,True)['overrides']
+    A.clear_actor_selection_set()
+    if not ue.EditorLoadingAndSavingUtils.save_map(world,LEVEL+'Night'):raise RuntimeError('Night map save failed.')
     report['completed']=True
     note('Completed')
 except Exception as ex:

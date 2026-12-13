@@ -16,7 +16,7 @@ var previous=Transform3D.IDENTITY
 var last_fov=0.
 var since=1.
 var active=false
-var previous_dusk=false
+var previous_dusk=-1
 var previous_level=-1
 
 func install(main,mesh):
@@ -64,7 +64,8 @@ func configure(dusk,level):
     e.ssil_enabled=false
     e.glow_enabled=false
     lens.environment=e
-    mat.set_shader_parameter("dusk",1. if dusk else 0.)
+    mat.set_shader_parameter("dusk",1. if dusk==1 else 0.)
+    mat.set_shader_parameter("moonlight",1. if dusk==2 else 0.)
     mat.set_shader_parameter("sun_dir",game.daylight.sun.global_basis.z.normalized())
     since=1.
 
@@ -83,7 +84,7 @@ func _process(delta):
     var cam=get_viewport().get_camera_3d()
     if not cam:return
     var level=game.daylight.preset
-    var dusk=game.daylight.evening
+    var dusk=game.daylight.period()
     if previous_dusk!=dusk or previous_level!=level:configure(dusk,level)
     since+=delta
     var p=cam.global_position

@@ -6,7 +6,7 @@ $projectRoot=Split-Path -Parent $PSScriptRoot
 $art=Join-Path $PSScriptRoot 'GDUTWalk'
 $proj=Join-Path $art 'GDUTWalk.uproject'
 $check=Get-Content -LiteralPath (Join-Path $art 'Saved\GDUT-validation.json') -Raw -Encoding utf8 | ConvertFrom-Json
-if(!$check.completed -or $check.native.Count -ne 2){throw 'Run the two-map verification first.'}
+if(!$check.completed -or $check.native.Count -ne 3){throw 'Run the three-map verification first.'}
 $cache=if($env:GDUT_UE_CACHE){[IO.Path]::GetFullPath($env:GDUT_UE_CACHE)}else{Join-Path $PSScriptRoot 'cache'}
 $env:TEMP=Join-Path $cache 'Temp'
 $env:TMP=$env:TEMP
@@ -24,7 +24,7 @@ $log=Join-Path $projectRoot '.work\logs\UE-Package.log'
 New-Item -ItemType Directory -Path (Split-Path -Parent $log) -Force|Out-Null
 $uat=Join-Path $UE 'Engine\Build\BatchFiles\RunUAT.bat'
 foreach($where in @($env:DOTNET_CLI_HOME,$env:NUGET_PACKAGES,$env:uebp_LogFolder,$build)){New-Item -ItemType Directory -Path $where -Force|Out-Null}
-$opts=@("BuildCookRun","-installed","-project=$proj","-noP4","-utf8output","-nocompile","-nocompileuat","-nocompileeditor","-skipbuild","-cook","-stage","-package","-pak","-iostore","-compressed","-platform=Win64","-clientconfig=Development","-targetplatform=Win64","-unattended","-archive","-archivedirectory=$build","-map=/Game/GDUT/Campus+/Game/GDUT/CampusEvening","-AdditionalCookerOptions=-unattended -NoLiveCoding -ZenDataPath=$cache\Zen")
+$opts=@("BuildCookRun","-installed","-project=$proj","-noP4","-utf8output","-nocompile","-nocompileuat","-nocompileeditor","-skipbuild","-cook","-stage","-package","-pak","-iostore","-compressed","-platform=Win64","-clientconfig=Development","-targetplatform=Win64","-unattended","-archive","-archivedirectory=$build","-map=/Game/GDUT/Campus+/Game/GDUT/CampusEvening+/Game/GDUT/CampusNight","-AdditionalCookerOptions=-unattended -NoLiveCoding -ZenDataPath=$cache\Zen")
 & $uat @opts > $log 2>&1
 $rc=$LASTEXITCODE
 Get-Content $log -Tail 24

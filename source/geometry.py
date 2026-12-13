@@ -163,7 +163,7 @@ class Scene:
         self.g={'asset':{'version':'2.0','generator':'GDUT Campus | metres | source/geometry.py'},
             'scene':0,'scenes':[{'name':'大学城校区','nodes':[]}],'nodes':[],'materials':[],'meshes':[],
             'accessors':[],'bufferViews':[],'images':[],'textures':[],'samplers':[{'magFilter':9729,'minFilter':9987,'wrapS':10497,'wrapT':10497}]}
-        self.groups={};self.mats={}
+        self.groups={};self.mats={};self.lighting={}
         self.ntri=0
     def add(self,key,obj):
         self.g[key].append(obj)
@@ -193,6 +193,13 @@ class Scene:
             pbr['metallicRoughnessTexture']={'index':arm}
             info['occlusionTexture']={'index':arm,'strength':.85}
             info['normalTexture']={'index':texture('normal'),'scale':m['normal']}
+        if m.get('light'):
+            file=Path('data/textures')/m['light']
+            if file not in self.lighting:
+                img=self.add('images',dict(bufferView=self.view(file.read_bytes()),mimeType='image/jpeg',name=file.stem))
+                self.lighting[file]=self.add('textures',{'source':img,'sampler':0})
+            info['emissiveTexture']={'index':self.lighting[file]}
+            info['emissiveFactor']=[0.,0.,0.]
         if m.get('cut'):
             info.update(alphaMode='MASK',alphaCutoff=.42)
         self.mats[key]=self.add('materials',info)

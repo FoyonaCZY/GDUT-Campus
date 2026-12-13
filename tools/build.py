@@ -19,7 +19,7 @@ def run(*args):
 def py(script,*args):run(sys.executable,BASE/'source'/(script+'.py'),*args)
 def main(target):
     os.chdir(BASE)
-    os.environ.update(PYTHONUTF8='1',PYTHONHASHSEED='0',OPENBLAS_NUM_THREADS='1')
+    os.environ.update(PYTHON=sys.executable,PYTHONUTF8='1',PYTHONHASHSEED='0',OPENBLAS_NUM_THREADS='1')
     for p in ['data/textures','model','.work','output/playwright','Unreal/GDUTWalk/SourceArt']:
         Path(p).mkdir(parents=True,exist_ok=True)
     py('materials',*(['--full'] if target=='game' else []))

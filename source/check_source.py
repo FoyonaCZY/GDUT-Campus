@@ -78,7 +78,7 @@ for i,r in enumerate(d['meshes']):
         ns=acc(g2,b2,b['attributes']['NORMAL'])
         assert np.allclose(np.linalg.norm(ns,axis=1),1.,atol=.00005)
 assert len(placements)==sum('mesh' in n for n in g1['nodes'])
-assert len(starts)==16 and len(limits)>200
+assert len(starts)==20 and len(limits)>200
 images=json.loads((root/'texture-files.json').read_bytes())
 assert len(images)==len(g2['images'])+1 and len(set(images))==len(images)
 assert all((root/'Textures'/file).is_file()for file in images)

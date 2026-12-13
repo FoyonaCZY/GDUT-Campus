@@ -52,6 +52,8 @@ jobs:
         run: npm run build
       - name: Test the publication boundary and walk through campus
         run: npm test -- --software
+      - name: Compare moving and still exposure in two lighting conditions
+        run: npm run check:colour -- --software --quick
       - name: Verify UE input geometry and transforms
         run: |
           python source/unreal_data.py

@@ -28,6 +28,9 @@ if os.environ.get('GDUT_COMPARE'):
             k,fields=line.split('~')
             survey[k]=list(map(float,fields.split(',')))
     queue=queue[:5]+[('Campus',k,'Match_'+k) for k in survey]+queue[5:]
+    for k in ('westGate','diner','front','high','shop','westroad','arch','portal',
+              'fitness','lobby','path','north','shelf','hall','counter','junction','l2','maker'):
+        if k in survey:queue.append(('CampusNight',k,'Match_'+k+'_night'))
 # Use the real player origin and orientation for the launcher previews.
 # Save previews independently from survey screenshots so either set can be rerun.
 menu=os.environ.get('GDUT_PORTALS','')
@@ -37,13 +40,17 @@ if menu:
     for i,(label,(x,y,h,angle,pitch)) in enumerate(entries.items(),1):
         name='Walk_%02d'%i
         survey[name]=[x,y,h+1.66,angle,pitch,57.8]
-        for dusk in (False,True):
-            preview.append(('CampusEvening' if dusk else 'Campus',name,name+('_pm' if dusk else '')))
+        for level,suffix in [('Campus',''),('CampusEvening','_pm'),('CampusNight','_night')]:
+            preview.append((level,name,name+suffix))
     if menu=='only':
         metrics=ROOT/'Saved'/'GDUT-preview.json'
         queue=preview
     else:queue.extend(preview)
     queue.sort(key=lambda p:p[0])
+if os.environ.get('GDUT_SHOTS'):
+    wanted=set(os.environ['GDUT_SHOTS'].split(','))
+    queue=[s for s in queue if s[-1] in wanted]
+    if len(queue)!=len(wanted):raise ValueError('Unknown screenshot name')
 if os.environ.get('GDUT_RENDER_LIMIT'):
     queue=queue[:int(os.environ['GDUT_RENDER_LIMIT'])]
 class Session:
@@ -65,7 +72,7 @@ class Session:
     def tick(self,dt):
         try:
             now=time.monotonic()
-            if now-self.start>1200:raise TimeoutError('Timed out obtaining viewport render.')
+            if now-self.start>max(1200,len(queue)*21):raise TimeoutError('Timed out obtaining viewport render.')
             if self.phase=='aim':
                 label,source,key=next(self.queue)
                 if label!=self.current:
@@ -73,7 +80,7 @@ class Session:
                         raise RuntimeError('Missing map '+label)
                     self.current=label
                     if os.environ.get('GDUT_TRIAL'):
-                        cat.setdefault('tuning',{})[label]=World.balance(label.endswith('Evening'))
+                        cat.setdefault('tuning',{})[label]=World.balance(label!='Campus',label.endswith('Night'))
                     world=editor.get_editor_world()
                     u.SystemLibrary.execute_console_command(world,'r.HighResScreenshotDelay 24')
                     u.SystemLibrary.execute_console_command(world,'r.SkyLight.RealTimeReflectionCapture.TimeSlice 0')

@@ -23,7 +23,11 @@ sealed class WalkLauncher:Form {
     double[][] loc;
     Image plan,day,evening,selected;
     string selectedPath="";
-    bool dark,showMap;
+    bool showMap;
+    int period;
+    readonly string[] timeLabels={"晴天","傍晚","夜景"};
+    readonly string[] levelSuffix={"","Evening","Night"};
+    readonly string[] imageSuffix={"","_pm","_night"};
     int spot,hover=-1,quality=1;
     string[] presets={"流畅","高清","极致"};
     Dictionary<int,RectangleF> hitList = new Dictionary<int,RectangleF>();
@@ -111,23 +115,23 @@ sealed class WalkLauncher:Form {
             hitList[i+100]=rect;
             Tile(g,rect,sel?gold:darkInk,14);
             LabelAt(g,(i+1).ToString(),p.X,p.Y,13,sel?darkInk:pale,true,true);
-            ButtonAt(g,200+i,(i+1).ToString("00")+"  "+places[i],886+169*(i%2),148+56*(i/2),158,45,sel);
+            ButtonAt(g,200+i,(i+1).ToString("00")+"  "+places[i],886+169*(i%2),131+47*(i/2),158,41,sel);
         }
         if(day!=null)ButtonAt(g,3,"返回",886,610,327,45);
-        ButtonAt(g,4,dark?"傍晚":"晴天",27,667,121,47);
+        ButtonAt(g,4,timeLabels[period],27,667,121,47);
         ButtonAt(g,5,"画质   "+presets[quality],159,667,164,47);
         LabelAt(g,"WASD  移动     鼠标  环顾     Alt + F4  退出",358,690,15,muted);
         LabelAt(g,"校外轮廓  © OpenStreetMap contributors · Overture · Q. Shi et al.  /  ODbL",28,724,12,muted);
         ButtonAt(g,2,"进入 "+places[spot],886,667,327,47,true);
     }
     Image Preview(){
-        string file=@"views\UE5\Walk_"+(spot+1).ToString("00")+(dark?"_pm":"")+".png";
+        string file=@"views\UE5\Walk_"+(spot+1).ToString("00")+imageSuffix[period]+".png";
         if(selectedPath!=file){
             if(selected!=null)selected.Dispose();
             selected=LoadArt(file);
             selectedPath=file;
         }
-        return selected??(dark&&evening!=null?evening:day);
+        return selected??(period>0&&evening!=null?evening:day);
     }
     protected override void Dispose(bool disposing){
         if(disposing){
@@ -159,7 +163,7 @@ sealed class WalkLauncher:Form {
         LabelAt(g,"WASD  移动     鼠标  环顾     Alt + F4  退出",54,610,15,muted);
         ButtonAt(g,2,"开始漫游",54,641,167,53,true);
         ButtonAt(g,3,"起点   "+places[spot],233,641,195,53);
-        ButtonAt(g,4,dark?"光照   傍晚":"光照   晴天",440,641,153,53);
+        ButtonAt(g,4,"光照   "+timeLabels[period],440,641,153,53);
         ButtonAt(g,5,"画质   "+presets[quality],605,641,155,53);
         ButtonAt(g,6,"打开编辑器",1024,641,167,53);
         LabelAt(g,"© OpenStreetMap contributors · Overture · Q. Shi et al.  /  ODbL",54,718,12,muted);
@@ -195,14 +199,14 @@ sealed class WalkLauncher:Form {
             return;
         }
         if(k==3&&day!=null)showMap=!showMap;
-        if(k==4)dark=!dark;
+        if(k==4)period=(period+1)%3;
         if(k==5)quality=(quality+1)%3;
         if(k>=100){spot=k%100;showMap=day==null;}
         Invalidate();
     }
     string Args(bool edit,bool standalone) {
         string tag=spot==0?"Gate":"Spot"+(spot+1).ToString("00");
-        string map="/Game/GDUT/Campus"+(dark?"Evening":"");
+        string map="/Game/GDUT/Campus"+levelSuffix[period];
         string cfg=new[]{"sg.ShadowQuality 2,sg.GlobalIlluminationQuality 1,r.ScreenPercentage 85","r.ScreenPercentage 100","r.ScreenPercentage 125"}[quality];
         string head=standalone?"":"\""+Project+"\" ";
         return head+map+(edit?"":"#"+tag)+(standalone||edit?"":" -game")+
@@ -238,10 +242,13 @@ sealed class WalkLauncher:Form {
                     form.Compose(g);
                     bmp.Save(Path.Combine(Root,@".work\launcher.png"),System.Drawing.Imaging.ImageFormat.Png);
                     int original=form.spot;
-                    form.spot=2;form.dark=true;
+                    form.spot=2;form.period=1;
                     form.Compose(g);
                     bmp.Save(Path.Combine(Root,@".work\launcher-lake.png"),System.Drawing.Imaging.ImageFormat.Png);
-                    form.spot=original;form.dark=false;
+                    form.spot=16;form.period=2;
+                    form.Compose(g);
+                    bmp.Save(Path.Combine(Root,@".work\launcher-night.png"),System.Drawing.Imaging.ImageFormat.Png);
+                    form.spot=original;form.period=0;
                     form.showMap=true;form.Compose(g);
                     bmp.Save(Path.Combine(Root,@".work\launcher-map.png"),System.Drawing.Imaging.ImageFormat.Png);
                 }

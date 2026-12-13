@@ -122,10 +122,20 @@ class Release(unittest.TestCase):
         files=receive.unpack(Path('.work/campus.tar'),self.base/'real-site')
         self.assertEqual(files,prior['files'])
         self.assertEqual(files['index.html'],prior['page'])
-        self.assertEqual(receive.sha(Path('model/GDUT.glb').read_bytes()),
-                         json.loads(Path('.work/site-index.json').read_bytes())['manifest']['data']['digest'])
+        catalog=json.loads(Path('.work/browser/catalog.json').read_bytes())
+        index=json.loads(Path('.work/site-index.json').read_bytes())
+        self.assertEqual(receive.sha(Path('model/GDUT.glb').read_bytes()),catalog['source'])
+        self.assertEqual(receive.sha(Path('.work/browser/base.glb').read_bytes()),index['manifest']['data']['digest'])
+        from source.web_budget import run,evaluate
+        budget=run()
+        self.assertGreater(budget['nearCells'],10)
+        self.assertGreater(budget['hdSurfaces'],4)
+        with self.assertRaisesRegex(ValueError,'startupMiB'):
+            evaluate(index,catalog,30*1024*1024,budget['limits'],sum(m.get('raw',0) for m in index['manifest'].values()))
+        with self.assertRaisesRegex(ValueError,'incomplete partition'):
+            evaluate(index,dict(catalog,nearTriangles=0),0,budget['limits'],0)
         starts=json.loads(Path('data/startpoints.json').read_bytes())
-        self.assertEqual(len(starts),16)
+        self.assertEqual(len(starts),20)
         self.assertTrue({'图书馆','南门','文化活动中心','求是科技楼'}.issubset(starts))
         self.assertGreater(len(json.loads(Path('data/locations.json').read_bytes())),80)
 

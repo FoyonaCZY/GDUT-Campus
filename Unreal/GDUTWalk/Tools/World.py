@@ -1,4 +1,4 @@
-"""Native level elements shared by the day and evening maps."""
+"""Native level elements shared by the day, evening and night maps."""
 from pathlib import Path
 from math import radians,cos,sin,atan2,degrees
 import json
@@ -106,36 +106,65 @@ def lighting(position):
         if hasattr(skylight,'recapture_sky'):skylight.recapture_sky()
     return set_mode
 
-def evening_lights(position,records):
-    # Static geometry is shared by the two maps. These pools of light are
-    # culled with distance and never cast additional virtual shadow maps.
-    lightdata=json.loads((ART/'lamps.json').read_text(encoding='utf8'))
+def is_reading(x,y,z):
+    return 199.<x<259. and 125.<z<160.
+
+def fixture(position,p,label,layer,radius,tint,reach,source):
+    actor=tag(api.spawn_actor_from_class(u.PointLight,position(p)),label,layer)
+    light=actor.get_component_by_class(u.PointLightComponent)
+    light.set_mobility(u.ComponentMobility.MOVABLE)
+    light.set_light_color(u.LinearColor(*tint,1.))
+    light.set_intensity(8.)
+    prop(light,'cast_shadows',False)
+    prop(light,'attenuation_radius',radius*100.)
+    prop(light,'source_radius',source)
+    prop(light,'max_draw_distance',reach*100.)
+    prop(light,'max_distance_fade_range',reach*24.)
+    return actor
+
+def reading_lights(position):
+    data=json.loads((ART/'lamps.json').read_text(encoding='utf8'))
+    lamps=[p for p in data if is_reading(*p)]
+    for i,(x,h,z) in enumerate(lamps):
+        near=x>237.
+        tint=(1.,.74,.49) if near else (.79,.91,1.)
+        fixture(position,[x,h,z],'中庭灯 %03d'%i,'光照/馆内',7.4 if near else 9.,tint,72.,32.)
+    return len(lamps)
+
+def evening_lights(position):
+    # The room, street and garden lamps never create additional shadow maps.
+    data=json.loads((ART/'lamps.json').read_text(encoding='utf8'))
     focus=[(96,-146),(96,67),(359,67),(359,145),(359,525),(-581,-407),
            (96,-337),(609,309),(-500,-85),(-79,315),(-378,121),(788,67),
-           (96,0),(95,-245),(320,67),(456,554),(365,329),(-710,-407)]
-    marked=[]
-    for x,y,z in sorted(lightdata,key=lambda t:min((t[0]-a)**2+(t[2]-b)**2 for a,b in focus)):
-        if min((x-a)**2+(z-b)**2 for a,b in focus)>85**2:break
+           (96,0),(95,-245),(320,67),(456,554),(365,329),(-710,-407),
+           (222,46),(199,-502),(234,266),(411,395)]
+    general=[];marked=[];special=0
+    for x,h,z in data:
+        if is_reading(x,h,z):continue
+        if h>7.:
+            general.append((x,h,z));continue
+        if h<2.35:tone=(1.,.88,.62);radius=5.3
+        elif h<2.46:tone=(1.,.72,.47);radius=7.1
+        elif h<3.:tone=(.84,.94,1.);radius=7.6
+        elif h<3.61:tone=(1.,.79,.56);radius=8.6
+        elif h<4.65:tone=(.73,.91,1.);radius=8.8
+        else:tone=(1.,.78,.56);radius=15.
+        fixture(position,[x,h-.17,z],'庭院灯 %03d'%special,'晚照/门廊',radius,tone,85.,19.)
+        special+=1
+    distance=lambda p:min((p[0]-a)**2+(p[2]-b)**2 for a,b in focus)
+    for x,h,z in sorted(general,key=distance):
+        if distance((x,h,z))>85**2:break
         if any((x-a)**2+(z-b)**2<17**2 for a,b in marked):continue
         marked.append((x,z))
-        actor=tag(api.spawn_actor_from_class(u.PointLight,position([x,y-.12,z])),'校道路灯 %03d'%len(marked),'晚照/路灯')
-        light=actor.get_component_by_class(u.PointLightComponent)
-        light.set_mobility(u.ComponentMobility.MOVABLE)
-        light.set_light_color(u.LinearColor(1.,.73,.43,1.))
-        light.set_intensity(1450.)
-        prop(light,'cast_shadows',False)
-        prop(light,'attenuation_radius',1590.)
-        prop(light,'source_radius',19.)
-        prop(light,'max_draw_distance',12400.)
-        prop(light,'max_distance_fade_range',2400.)
-        if len(marked)>=128:break
-    return len(marked)
+        fixture(position,[x,h-.12,z],'校道路灯 %03d'%len(marked),'晚照/路灯',15.9,(1.,.73,.43),124.,19.)
+        if len(marked)>=151:break
+    return len(marked)+special
 
-
-
-def balance(evening):
+def balance(evening,night=False):
     """Exposure and penumbra calibration for the shaded arcade and promenade."""
-    stats={'evening':evening,'unsupported':[],'lamps':0,'baseline':{}}
+    import Surfaces
+    stats={'evening':evening,'night':night,'unsupported':[],'lamps':0,'baseline':{}}
+    stats['overrides']=Surfaces.apply_period(api.get_all_level_actors(),2 if night else int(evening))
     def setprop(obj,key,val):
         if not prop(obj,key,val):stats['unsupported'].append(key)
     for actor in api.get_all_level_actors():
@@ -144,18 +173,32 @@ def balance(evening):
             light.set_intensity(5.1 if evening else 7.75)
             light.set_light_color(u.LinearColor(1.,.82 if evening else .965,.63 if evening else .89,1.))
             setprop(light,'light_source_angle',1.52 if evening else 1.15)
+            if night:
+                actor.set_actor_rotation(u.Rotator(roll=0.,pitch=-21.,yaw=118.),False)
+                light.set_intensity(.318)
+                light.set_light_color(u.LinearColor(.41,.60,1.,1.))
+                setprop(light,'light_source_angle',1.72)
             setprop(light,'cloud_shadow_strength',.19)
             setprop(light,'indirect_lighting_intensity',1.18)
         elif isinstance(actor,u.SkyLight):
             sky=actor.get_component_by_class(u.SkyLightComponent)
-            sky.set_intensity(2.45 if evening else 2.75)
+            sky.set_intensity(.86 if night else (2.45 if evening else 2.75))
             setprop(sky,'real_time_capture',True)
             setprop(sky,'lower_hemisphere_color',u.LinearColor(.036,.040,.045,1.) if evening else u.LinearColor(.055,.061,.059,1.))
+            if night:setprop(sky,'lower_hemisphere_color',u.LinearColor(.012,.019,.036,1.))
             if hasattr(sky,'recapture_sky'):sky.recapture_sky()
         elif isinstance(actor,u.PointLight):
             lamp=actor.get_component_by_class(u.PointLightComponent)
             if not stats['lamps']:stats['units']=str(lamp.get_editor_property('intensity_units'))
-            lamp.set_intensity(24.)
+            label=actor.get_actor_label()
+            power=24.
+            if label.startswith('中庭灯'):
+                power=5.32 if night else 7.1
+            elif label.startswith('庭院灯'):
+                height=actor.get_actor_location().z/100.+.17
+                power=2.27 if height<2.35 else (3.15 if height<3. else (7.5 if height<4.71 else 22.))
+                if not night:power*=.82
+            lamp.set_intensity(power)
             stats['lamps']+=1
         elif isinstance(actor,u.PostProcessVolume):
             p=actor.get_editor_property('settings')
@@ -169,6 +212,11 @@ def balance(evening):
                      'local_exposure_detail_strength':1.02,
                      'motion_blur_amount':0.,
                      'color_saturation':u.Vector4(1.,1.,1.,.92)}
+            if night:
+                options.update(auto_exposure_min_brightness=-1.28,auto_exposure_max_brightness=2.49,
+                               auto_exposure_bias=-.39,bloom_intensity=.268,vignette_intensity=.16,
+                               local_exposure_highlight_contrast_scale=.81,
+                               local_exposure_shadow_contrast_scale=.78)
             for key,value in options.items():
                 try:stats['baseline'][key]=str(p.get_editor_property(key))
                 except Exception:pass

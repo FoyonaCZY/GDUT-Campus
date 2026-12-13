@@ -1,0 +1,28 @@
+{
+  "desktop": {
+    "detailMiB": 8,
+    "detailTriangles": 320000,
+    "surfaceMiB": 64,
+    "near": 190,
+    "far": 660,
+    "concurrency": 2
+  },
+  "eco": {
+    "detailMiB": 4,
+    "detailTriangles": 166000,
+    "surfaceMiB": 0,
+    "near": 114,
+    "far": 460,
+    "concurrency": 1
+  },
+  "build": {
+    "startupMiB": 24,
+    "baseTriangles": 900000,
+    "buffersMiB": 32,
+    "texturesMiB": 175,
+    "maxCellMiB": 3.4,
+    "collisionMiB": 24,
+    "totalMiB": 96,
+    "maxAssets": 160
+  }
+}

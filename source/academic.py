@@ -7,9 +7,9 @@ def lattice(m,x,y,X,Y,z,c='c3ccc9',nx=12,ny=4,light=False):
     for b in seq(y,Y,ny):
         m.box((x+X)/2,b,z-.22,X-x+.5,.41 if light else .63,.58 if light else .95,c)
 def teaching(sc):
-    for idx,bid,limits,n in [(1,19,(441,-30,670,24),5),(2,20,(441,-123,625,-71),5),
-                             (3,48,(234,-36,350,37),4),(4,51,(234,-132,350,-58),4),
-                             (5,48,(130,-48,234,37),4),(6,51,(130,-132,234,-58),4)]:
+    import innovation_court
+    import teaching_quads
+    for idx,bid,limits,n in [(1,19,(441,-26.05,670,24),5),(2,20,(441,-123,625,-71),5)]:
         name='教学'+nums[idx]+'号楼'
         m=Mesh('02 教学楼',name,cad=bid,floors=n)
         g=clean(B[bid].intersection(rect(*limits)))
@@ -18,7 +18,9 @@ def teaching(sc):
         # Open-air attic walkways, projecting cornices and paired roof pergolas.
         roof=clean(dil(g,.61))
         m.prism(roof,h+.4,.36,'a4ae80',False,bottom=True)
-        m.poly(roof,h+.76,'c1c2b9','roof')
+        m.poly(roof,h+.76,'bcb5a9','roof')
+        from aerial import tower_courts
+        tower_courts(m,g,h+.76)
         for px in (x+5,X-6):
             for py in (y+7,Y-9):
                 if not g.intersects(Point(px,py)):continue
@@ -41,44 +43,35 @@ def teaching(sc):
                 if abs(v[1])>.95 and b[1]>Y-7:
                     column_grid(m,offset(a,v,.48),offset(b,v,.48),max(1,round(d/8.6)),0,h+1,.28,'c5c9ad',True)
         # Outdoor stairwell at the projecting end.
-        if idx in (1,2,3,4,5,6):
-            sx=X+1.55 if idx<=2 else x-1.55 if idx>=5 else X+1.35
-            sy=(y+Y)*.5
-            from entrances import teaching_steps
-            teaching_steps(m,sx,sy,n)
-            m.box(sx,sy,h,4.1,12,.61,'99a47d')
-            side=-1 if idx>=5 else 1
-            sign(m,'j'+str(idx),'教 '+str(idx),sx+side*2.1,sy,h-2,5,2.5,(0,side),'f8d578')
-        if idx==6:
-            reserve(rect(125,-177,137,-103))
-            reserve(rect(127,-177,157,-165))
-            reserve(rect(108,-147,151,-139))
-            paved(rect(126.42,-177.5,158.3,-161.3))
-            paved(rect(111.9,-148.35,204,-129.3))
-            paved(rect(108,-138,132,-57))
+        sx=X+1.55;sy=(y+Y)*.5
+        from entrances import teaching_steps
+        teaching_steps(m,sx,sy,n)
+        m.box(sx,sy,h,4.1,12,.61,'99a47d')
+        sign(m,'j'+str(idx),'教 '+str(idx),sx+2.1,sy,h-2,5,2.5,(0,1),'f8d578')
         from entrances import courtyard,way_marker
         courtyard(m,g,idx)
-        marker={1:(672.3,14.2,1),2:(628.2,-82.4,1),3:(345.8,40.,1),
-                4:(346.8,-51.1,1),5:(123.15,31.6,-1),6:(123.15,-72.5,-1)}
+        marker={1:(672.3,14.2,1),2:(628.2,-82.4,1)}
         way_marker(m,idx,*marker[idx])
         for a,b,d,v in edges(g):
             if d<17. or not (abs(v[1])>.9 or abs(v[0])>.97):continue
             for j in range(1,n):
-                m.beam(offset(a,v,.10),offset(b,v,.10),j*4.21-.43,.28,.44,'9baa75' if idx<5 else '739d87')
+                m.beam(offset(a,v,.10),offset(b,v,.10),j*4.21-.43,.28,.44,'9baa75')
                 for z0 in [.29,.64,1.04]:
                     m.beam(offset(a,v,.013),offset(b,v,.013),j*4.21+z0,.056,.064,'85b9a3')
         paved(g.buffer(3.7))
         sc.finish(m)
         sc.poi(name,(x+X)/2,(y+Y)/2,h*.45,round((X-x)*1.08+42),-.52,.51,'教学区','教'+str(idx)+' 教'+nums[idx])
+    teaching_quads.create(sc)
+    innovation_court.create(sc)
+    import bellflowers
+    bellflowers.walk(sc)
     m=Mesh('02 教学楼','教学楼连廊与共享平台',cad='47,49')
-    for x in [201.9,236.6,280.8,324.3,518.8,579.1]:
-        y,Y=(-67,-30) if x<360 else (-77,-22)
-        for j in (1,2,3):
-            m.box(x,(y+Y)/2,j*4.21-.4,4.1,Y-y,.43,'a3ad88','d9d8c9')
-            for dx in [-2,2]:rail(m,(x+dx,y),(x+dx,Y),j*4.21)
-        for dx in [-1.55,1.55]:column_grid(m,(x+dx,y+2),(x+dx,Y-2),3,.06,16.84,.21,'d7ddc6',False)
-        m.box(x,(y+Y)/2,16.8,4.55,Y-y,.44,'a4ab8c','dbdcd1')
-        reserve(rect(x-2,y,x+2,Y))
+    for x in [518.8,579.1]:
+        # Two intermediate open bridges between Teaching 1 and 2.
+        teaching_quads.passage(m,x,-73.71,-25.977,4.61,(1,3,4))
+    for x in (490.47,549.13,600.86):
+        for y in (-54.76,-42.5):
+            tree(x,y,'broad',.912,.12)
     deck=union([B[47],B[49]]).buffer(0).simplify(.45)
     # the square stays open at grade beneath the deck
     walkway(m,deck,5.25)
@@ -126,7 +119,9 @@ def faculties(sc):
         # Floating roof grid and weather screens, open above each courtyard.
         shade=clean(dil(g,1.78))
         m.prism(shade,h+1.88,.66,'c9c6bc',False,bottom=True)
-        m.poly(shade,h+2.54,'c6c8c0','roof',8)
+        m.poly(shade,h+2.54,'a5a296','roof',8)
+        from aerial import grilles
+        grilles(m,shade,h+2.54,'lab' if group!='工学' else 'faculty')
         for a,b,d,v in edges(shade):
             if d>5:rail(m,a,b,h+2.55,.82)
         for cx in [x+19,(x+X)/2,X-18]:
@@ -159,7 +154,10 @@ def technology(sc):
         (50,'创新科技楼A座',8),(50,'创新科技楼B座',8),(10,'求是科技楼A座',8),(9,'求是科技楼B座',11)]:
         m=Mesh('04 科技楼',name,cad=bid,floors=n)
         g=B[bid]
-        if bid==50:g=sorted(parts(g),key=lambda p:p.centroid.x)[int('A' in name)]
+        if bid==50:
+            g=sorted(parts(g),key=lambda p:p.centroid.x)[int('A' in name)]
+            # A narrow outline beside block B is the raised approach, open below.
+            g=g-rect(233.,-178.,244.99,-160.)
         if bid==9:g=union([g,B[6],B[7]])
         if bid in (9,10):
             from calibration import qiushi
@@ -174,7 +172,15 @@ def technology(sc):
         if bid==50:
             for a,b,d,v in edges(g.simplify(.9)):
                 if d<10:continue
-                for t in seq(0,1,max(1,round(d/1.55))):
+                if v[1]>.88 and d>25.:
+                    m.wall(offset(a,v,.298),offset(b,v,.298),.74,h-1.2,'7e8793','glazing',d/15.4,4.09)
+                    for j in range(9):m.beam(offset(a,v,.59),offset(b,v,.59),4.177*j-.22,.916,.412,'e0e1de')
+                    for t in [0.,.126,.89,1.]:
+                        sx,sy=offset(at(a,b,t),v,.61)
+                        m.box(sx,sy,.17,.832,.893,h-.21,'e8e8df')
+                    m.beam(offset(a,v,.134),offset(b,v,.134),h-.331,1.663,1.454,'f1f2ec')
+                    continue
+                for t in seq(0,1,max(1,round(d/4.56))):
                     sx,sy=offset(at(a,b,t),v,.2)
                     m.box(sx,sy,4.25,.33,.9,h-4.25,'d7ccbc',angle=atan2(b[1]-a[1],b[0]-a[0]))
             if 'B' in name:
@@ -182,7 +188,8 @@ def technology(sc):
         elif bid==34:
             m.prism(rect(801,132,835,184),h,6.1,'b58164','c3b6a7')
             column_grid(m,(802,131),(832,131),5,0,h+7,.47,ivory)
-            m.box(817,158,h+6.95,39,59,.72,'babfbf','e1e0db')
+            m.box(817,158,h+6.95,39,59,.72,'d4c59c','537e93')
+            for xx in seq(798.3,835.6,22):m.box(xx,158,h+7.645,.111,58.84,.137,'648b99')
             lattice(m,840,169,876,201,h+2,ivory,6,6)
         else:headhouse(m,g,h+.4,'bdc8cc')
         paved(g.buffer(3.8))

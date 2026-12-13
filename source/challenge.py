@@ -138,7 +138,12 @@ def diagram():
             if part.area>20:draw.polygon([pos(p) for p in part.exterior.coords],fill=c)
     fill(base,'#d5eaeb');fill(campus,'#a1c7ad');fill(water,'#78b8dc')
     for _,w,line,k in roads:draw.line([pos(p)for p in line.coords],fill='#fffdf0',width=max(1,int(w*.27)))
+    from teaching_quads import map_shapes
+    wings,links=map_shapes()
+    for p in links:fill(p,'#95acad')
+    for p in wings:fill(p,'#647f86')
     for i,b in enumerate(B):
+        if i in (48,51):continue
         if i not in [2,14,16,45,107,119,124,126,135,136,137,138,139]:fill(b,'#647f86' if i!=134 else '#a24136')
     x,y=pos((112,54))
     draw.ellipse((x-10,y-10,x+10,y+10),'#d8312e',outline='white',width=3)

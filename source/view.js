@@ -1,3 +1,5 @@
+import {composeLocalView} from './photo_views.js'
+import {createStream} from './streaming.js'
 import {foliageDetail} from './foliage.js'
 import {createReflection} from './reflections.js'
 import {setupWalking} from './walk.js'
@@ -7,18 +9,21 @@ import * as T from 'three'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 const $=id=>document.getElementById(id)
-let updateLake=()=>{}
+let updateLake=()=>{},streamLayers=()=>{}
 const opts=new URLSearchParams(location.hash.slice(1))
-const eco=opts.has('eco')
+const eco=opts.has('eco')||(!opts.has('hd')&&(
+   matchMedia('(pointer:coarse)').matches||navigator.connection?.saveData||navigator.deviceMemory<=4))
+document.body.dataset.quality=eco?'eco':'hd'
 const scene=new T.Scene()
 const crowns=foliageDetail(scene,eco)
 const camera=new T.PerspectiveCamera(40,innerWidth/innerHeight,.3,7700)
 const canvas=$('view')
-const renderer=new T.WebGLRenderer({canvas,antialias:!eco,alpha:false,logarithmicDepthBuffer:true,preserveDrawingBuffer:true,powerPreference:'high-performance'})
+const renderer=new T.WebGLRenderer({canvas,antialias:false,alpha:false,logarithmicDepthBuffer:true,preserveDrawingBuffer:true,powerPreference:'high-performance'})
 renderer.setSize(innerWidth,innerHeight)
 const nativeRatio=()=>Math.min(window.devicePixelRatio||1,Math.sqrt((eco?850000:11000000)/(innerWidth*innerHeight)))
 renderer.setPixelRatio(nativeRatio())
-const refine=eco?()=>{}:createRefiner(renderer,scene,camera)
+const output=createRefiner(renderer,scene,camera,eco,opts.has('eco'))
+const refine=output.settle
 renderer.shadowMap.enabled=!eco;renderer.shadowMap.type=T.PCFSoftShadowMap
 renderer.shadowMap.autoUpdate=false
 renderer.toneMapping=T.NoToneMapping
@@ -67,7 +72,7 @@ function jump(v,duration=760){
  if(v.name){
   current=v.name
   if(v.name==='全校')dest.r*=Math.max(1,1.68/camera.aspect)
-  else dest.r*=Math.max(1,1.27/camera.aspect)
+  else if(!composeLocalView(dest))dest.r*=Math.max(1,1.27/camera.aspect)
  }
  for(const b of $('nav').children){
    const selected=b.textContent===current
@@ -104,18 +109,37 @@ function focusShadow(force=false){
  shadow.normalBias=Math.min(.34,.012+radius*.00042)
  renderer.shadowMap.needsUpdate=true
 }
-// In battery-saving mode prune only distant instanced props. The walk
-// collider, building meshes, navigation and user-selected camera stay intact.
+// Keep leaf silhouettes and trunk placement at distance. Small branches,
+// racks and spokes leave the render set well before a building disappears.
 const nearPoint=new T.Vector3()
+function ranges(label,material){
+ const tree=/乔木|花木|紫风铃/.test(label)
+ if(tree&&material==='立面与构件')return eco?[78,108]:[146,223]
+ if(tree&&material==='朴树树皮')return eco?[152,460]:[421,1190]
+ if(/自行车|单车/.test(label))return eco?[57,103]:[114,179]
+ if(/停车|轿车/.test(label))return eco?[92,222]:[188,431]
+ if(/棕榈/.test(label))return eco?[127,358]:[351,840]
+ if(/校外/.test(label))return eco?[92,724]:[294,2400]
+ if(/灌木|长椅|垃圾箱/.test(label))return eco?[78,180]:[171,359]
+ if(/路灯|景观灯/.test(label))return eco?[98,261]:[212,595]
+ return eco?[128,330]:[285,637]
+}
+let propEye=new T.Vector3(0,1e6,0),propAim=new T.Vector3()
 function reduceProps(distance){
- const range=Math.max(138,distance*1.12)
- for(const [mesh,all] of groups){
-  let n=0
-  const stride=distance>700?5:distance>390?2:1
-  for(let j=0;j<all.length;j+=stride){
-    if(nearPoint.setFromMatrixPosition(all[j]).distanceToSquared(control.target)<range*range)mesh.setMatrixAt(n++,all[j])
-  }
-  mesh.count=n;mesh.instanceMatrix.needsUpdate=true;mesh.boundingSphere=null
+ if(propEye.distanceToSquared(camera.position)<3.21&&propAim.distanceToSquared(control.target)<3.21)return
+ propEye.copy(camera.position);propAim.copy(control.target)
+ const extent=Math.max(142,distance*(eco?1.28:1.95))
+ for(const [mesh,all,,limit] of groups){
+   let n=0
+   const stride=eco&&distance>720?3:1
+   if(camera.position.y<limit+44){
+     for(let j=0;j<all.length;j+=stride){
+       nearPoint.setFromMatrixPosition(all[j])
+       if(nearPoint.distanceToSquared(propAim)>extent*extent&&nearPoint.distanceToSquared(propEye)>140**2)continue
+       if(nearPoint.distanceToSquared(propEye)<limit*limit)mesh.setMatrixAt(n++,all[j])
+     }
+   }
+   mesh.count=n;mesh.instanceMatrix.needsUpdate=true;mesh.boundingSphere=null
  }
 }
 const tags=[]
@@ -134,7 +158,8 @@ function overlay(){
  $('scale').firstElementChild.textContent=value+' m';$('bar').style.width=(value/metres)+'px'
  for(const [b,p] of tags){
   const isDistrict=p.cat==='全景'
-  let visible=show&&(isDistrict?d>1250:(important.includes(p.name)?d<1510||p.name==='图书馆'||p.name==='南门'||p.name==='团结湖':d<850))
+  const near=d>132||current===p.name||Math.hypot(p.x-control.target.x,p.y-control.target.z)<Math.max(23,d*.96)
+  let visible=show&&near&&(isDistrict?d>1250:(important.includes(p.name)?d<1510||p.name==='图书馆'||p.name==='南门'||p.name==='团结湖':d<850))
   if(visible){
    project.set(p.x,p.h*1.95+9,p.y).project(camera)
    const x=(project.x+1)*.5*innerWidth,y=(1-project.y)*innerHeight*.5
@@ -149,20 +174,26 @@ function overlay(){
 }
 function paint(){
  if(!loaded||pending)return
+ document.body.dataset.painting='true'
  pending=true
  requestAnimationFrame(()=>{
   pending=false
-  if(freeze)return
+  if(freeze){document.body.dataset.painting='false';return}
   focusShadow()
   const d=control.getDistance()
-  scene.fog.density=walker?.active?.00166:Math.min(.00112,.36/(d+84))
+  scene.fog.density=walker?.active?.00132:Math.min(.00088,.266/(d+84))
   dome.position.copy(camera.position)
-  if(eco&&!walker?.active)reduceProps(d)
+  const range=walker?.active?d:d/Math.max(1,1.27/camera.aspect)
+  streamLayers(camera.position,control.target,range,Boolean(walker?.active))
+  if(!walker?.active)reduceProps(d)
   crowns.update(camera.position,control.target,d,Boolean(walker?.active))
   updateLake()
-  renderer.render(scene,camera);if(!walker?.active)overlay()
-  document.body.dataset.frame=String(renderer.info.render.frame)
-  document.body.dataset.ready='true';refine()
+  const stats=output.render()
+  if(!walker?.active)overlay()
+  document.body.dataset.triangles=String(stats.triangles)
+  document.body.dataset.calls=String(stats.calls)
+  document.body.dataset.frame=String(stats.frame)
+  document.body.dataset.painting='false';document.body.dataset.ready='true';refine(document.body.dataset.streaming==='true')
  })
 }
 control.addEventListener('change',paint)
@@ -178,8 +209,9 @@ for(const name of nav){
 const query=$('query'),res=$('results')
 function results(){
  const q=query.value.trim().toLowerCase().replace(/\s/g,'')
+ const ranked=views.slice().sort((a,b)=>Number(b.name===q)-Number(a.name===q))
  res.hidden=false;res.replaceChildren()
- for(const p of views)if(!q||(p.name+p.cat+(p.alias||'')).toLowerCase().replace(/\s/g,'').includes(q)){
+ for(const p of ranked)if(!q||(p.name+p.cat+(p.alias||'')).toLowerCase().replace(/\s/g,'').includes(q)){
   const b=document.createElement('button'),tag=document.createElement('b')
   b.textContent=p.name;tag.textContent=p.cat;b.append(tag);b.onclick=()=>jump(p);res.append(b)
  }
@@ -203,14 +235,30 @@ window.onkeydown=e=>{
  if(!walker?.active&&e.key==='Home')jump(views[0])
 }
 async function start(){
- const elm=$('data')
+ const elm=$('data'),provider=elm.stream
  const buffer=elm.bytes?elm.bytes:Uint8Array.fromBase64?Uint8Array.fromBase64(elm.textContent):Uint8Array.from(atob(elm.textContent),s=>s.charCodeAt(0))
- elm.remove()
+ elm.remove();elm.bytes=null;elm.stream=null;elm.textContent=''
  const model=await new GLTFLoader().parseAsync(buffer.buffer,'')
- const batches=new Map()
+ const batches=new Map(),mats=new Set(),transforms=new WeakMap()
+ function poses(o){
+   const data=o.userData.copies||o.parent?.userData.copies
+   if(!data)return null
+   if(transforms.has(data))return transforms.get(data)
+   if(!data.length||data.length%7)throw Error('无效的模型实例')
+   const v=new T.Vector3(),rotation=new T.Quaternion(),scale=new T.Vector3(),result=[]
+   for(let k=0;k<data.length;k+=7){
+     v.fromArray(data,k)
+     rotation.set(0,data[k+3],0,data[k+4]).normalize()
+     scale.set(data[k+5],data[k+6],data[k+5])
+     result.push(new T.Matrix4().compose(v,rotation,scale))
+   }
+   transforms.set(data,result)
+   return result
+ }
  model.scene.updateMatrixWorld()
  model.scene.traverse(o=>{
   if(!o.isMesh)return
+  mats.add(o.material)
   const offsite=o.name.includes('校外')||o.parent?.name.startsWith('12_')||o.parent?.name.startsWith('12 ')
   o.castShadow=!offsite;o.receiveShadow=true
   if(offsite)o.userData.offsite=true
@@ -220,6 +268,9 @@ async function start(){
     if(['花岗岩铺地','柱廊饰面','混凝土人行砖'].includes(o.material.name))o.material.color.setRGB(2.18,2.55,3.03)
     if(o.material.name==='草坪与落叶')o.material.color.setRGB(1.12,1.13,.95)
     if(o.material.name==='小叶榕枝叶')o.material.alphaTest=.49
+    if(o.material.name==='图书馆穿孔遮阳屏'){
+       o.material.metalness=.48;o.material.roughness=.18
+    }
     if(o.material.aoMap?.channel===1){
       o.material.onBeforeCompile=shader=>{
         shader.fragmentShader=shader.fragmentShader.replace('#include <aomap_fragment>',`#include <aomap_fragment>
@@ -235,33 +286,45 @@ async function start(){
   batches.get(key).push(o)
  })
  for(const group of batches.values()){
-  if(group.length<4)continue
-  const base=group[0],ins=new T.InstancedMesh(base.geometry,base.material,group.length)
+  const base=group[0]
+  if(group.length<4&&!poses(base))continue
+  const matrices=group.length===1?poses(base):group.flatMap(o=>poses(o)||[o.matrixWorld.clone()])
+  const ins=new T.InstancedMesh(base.geometry,base.material,matrices.length)
+  ins.name=base.name
+  const label=base.name+' '+(base.parent?.name||'')
   ins.castShadow=base.castShadow;ins.receiveShadow=true
-  group.forEach((o,i)=>{ins.setMatrixAt(i,o.matrixWorld);o.removeFromParent()})
+  if(base.userData.offsite)ins.userData.offsite=true
+  group.forEach(o=>o.removeFromParent())
+  matrices.forEach((pose,i)=>ins.setMatrixAt(i,pose))
+  ins.instanceMatrix.needsUpdate=true
   scene.add(ins)
-  const matrices=group.map(o=>o.matrixWorld.clone())
   if(crowns.add(base,ins,matrices))continue
-  groups.push([ins,matrices,eco?128:(/树|花木|棕榈|乔木/.test(base.name)?420:290)])
+  groups.push([ins,matrices,...ranges(label,base.material.name)])
  }
  scene.add(model.scene)
+ streamLayers=createStream({provider,scene,materials:mats,eco,draw:shadowChanged=>{
+    if(shadowChanged)renderer.shadowMap.needsUpdate=true
+    refine(true);paint()
+ }})
  updateLake=createReflection({scene,renderer,camera,dome,sunDir,eco,model:model.scene})
- daylight(scene,dome,ambient,light,sunDir,()=>{focusShadow(true);paint()})
+ await daylight(scene,dome,ambient,light,sunDir,()=>{focusShadow(true);paint()})
  walker=setupWalking({
-    camera,canvas,control,scene,groups,starts,lamps,focus:()=>find(current)||views[0],
+    camera,canvas,control,scene,groups,starts,lamps,eco,provider,focus:()=>find(current)||views[0],
     enter:()=>{task++;beforeWalk=values();refine(true);$('results').hidden=true;$('walk-ui').classList.remove('off')},
-    exit:()=>{document.body.dataset.walk='false';jump(beforeWalk||views[0],0)},
+    exit:()=>{propEye.y=1e6;document.body.dataset.walk='false';jump(beforeWalk||views[0],0)},
     draw:paint,updateAnchor:()=>focusShadow(true)
  })
  loaded=true
  if(opts.has('bare'))$('ui').classList.add('off')
  if(opts.has('clean'))$('label').click()
- const dest=find(opts.get('view'))||views[0]
+ const requested=opts.get('view')
+ const dest=find(requested)||(requested&&views.find(v=>v.alias?.split(/\s+/).includes(requested)))||views[0]
  jump(dest,0)
  if(opts.has('camera')){
   const [x,y,h,r,az,el]=opts.get('camera').split(',').map(Number)
   jump({x,y,h,r,az,el},0)
  }
  $('loading').hidden=true
+ if(opts.has('walk'))requestAnimationFrame(()=>$('walk').click())
 }
 start().catch(e=>{$('loading').textContent='模型未能载入 · '+e.message;console.error(e)})

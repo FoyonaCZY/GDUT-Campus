@@ -28,7 +28,7 @@ const fragmentShader=/* glsl */`
  varying vec4 projected;
  varying vec3 world;
  uniform sampler2D reflected;
- uniform float seconds,dusk,enabled;
+ uniform float seconds,dusk,night,enabled;
  uniform vec3 sunlight;
  float rand2(vec2 p){
     vec3 s=fract(p.xyx*vec3(.1031,.103,.0973));
@@ -59,6 +59,8 @@ const fragmentShader=/* glsl */`
     float f=.28+.64*pow(1.-max(0.,dot(N,v)),3.2);
     vec3 deep=mix(vec3(.027,.072,.047),vec3(.03,.045,.034),dusk);
     vec3 spec=mix(vec3(.22,.31,.35),vec3(.48,.28,.21),dusk);
+    deep*=mix(1.,.124,night);
+    spec*=mix(vec3(1.),vec3(.086,.131,.22),night);
     if(enabled>.5&&projected.w>0.){
         vec2 uv=projected.xy/projected.w*.5+.5;
         vec2 e=smoothstep(vec2(0.),vec2(.045),min(uv,1.-uv));
@@ -67,7 +69,7 @@ const fragmentShader=/* glsl */`
                  e.x*e.y*(1.-smoothstep(148.,262.,dist)));
     }
     float glint=pow(max(0.,dot(normalize(sunlight+v),N)),920.);
-    vec3 col=mix(deep*(.86+q*.12+slow*.16),spec,.78*f)+glint*mix(vec3(.86,.77,.61),vec3(.76,.43,.18),dusk);
+    vec3 col=mix(deep*(.86+q*.12+slow*.16),spec,.78*f)+glint*(1.-.94*night)*mix(vec3(.86,.77,.61),vec3(.76,.43,.18),dusk);
     gl_FragColor=vec4(col,1.);
     #include <colorspace_fragment>
     #include <fog_fragment>
@@ -81,7 +83,7 @@ export function createReflection({scene,renderer,camera,dome,sunDir,eco,model}){
  const uniforms={
    ...T.UniformsUtils.clone(T.UniformsLib.fog),
    mirrorVP:{value:plane},reflected:{value:target?.texture||null},sunlight:{value:sunDir},
-   enabled:{value:0},dusk:{value:0},seconds:{value:0}
+   enabled:{value:0},dusk:{value:0},night:{value:0},seconds:{value:0}
  }
  const water=new T.ShaderMaterial({name:'团结湖倒影',vertexShader,fragmentShader,uniforms,fog:true})
  camera.layers.enable(2)
@@ -102,7 +104,8 @@ export function createReflection({scene,renderer,camera,dome,sunDir,eco,model}){
  let lastDusk=-1,lastFov=-1,lastAspect=-1,last=0
  return ()=>{
    const now=performance.now()
-   const dusk=document.getElementById('time').textContent==='傍晚'?1:0
+   const period=+document.body.dataset.period||0,dusk=period===1?1:0
+   uniforms.night.value=Number(period===2)
    uniforms.seconds.value=now/1000
    uniforms.dusk.value=dusk
    const p=camera.position
@@ -118,9 +121,9 @@ export function createReflection({scene,renderer,camera,dome,sunDir,eco,model}){
    if(!visible)return
    camera.getWorldDirection(dir)
    const nearSame=p.distanceToSquared(origin)<.12 && dir.dot(previous)>.996
-   if(nearSame && lastDusk===dusk && lastAspect===camera.aspect && lastFov===camera.fov &&
+   if(nearSame && lastDusk===period && lastAspect===camera.aspect && lastFov===camera.fov &&
       (now-last<(mobile?125:55)||(p.distanceToSquared(origin)<.0003&&dir.dot(previous)>.999997)))return
-   last=now;lastDusk=dusk;lastFov=camera.fov;lastAspect=camera.aspect
+   last=now;lastDusk=period;lastFov=camera.fov;lastAspect=camera.aspect
    origin.copy(p);previous.copy(dir)
    mirror.copy(camera,false)
    mirror.layers.set(0)
