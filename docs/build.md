@@ -16,7 +16,7 @@ npm test
 npm run serve
 ```
 
-浏览器测试默认使用本机 Chrome，也可以指定 `CHROME_BIN`。运行 `npm run offline` 生成单文件离线版。建模脚本读入相对轮廓与路径，按程序生成外墙、标牌、道路、树木和设施。使用 `python tools/build.py blender` 可生成 Blender 文件，需另装匹配 Python 版本的 bpy 4.5。重新解析规划图时才需要 PyMuPDF 与放在 `reference/plan.pdf` 的公开公示图。
+浏览器测试默认使用本机 Chrome，也可以指定 `CHROME_BIN`。正常模式对静止画面进行 16 次采样。没有独立显卡的环境可以运行 `npm test -- --software`，通过 SwiftShader 在 `#eco` 模式测试真实渲染、移动和光照切换。该模式取消实时阴影和静帧叠加，减少远处的植被实例，保留原始建筑与步行碰撞。运行 `npm run offline` 生成单文件离线版。建模脚本读入相对轮廓与路径，按程序生成外墙、标牌、道路、树木和设施。使用 `python tools/build.py blender` 可生成 Blender 文件，需另装匹配 Python 版本的 bpy 4.5。重新解析规划图时才需要 PyMuPDF 与放在 `reference/plan.pdf` 的公开公示图。
 
 ## Windows 轻量版
 

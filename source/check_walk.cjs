@@ -19,27 +19,40 @@ async function serveSite(){
  base='http://127.0.0.1:'+server.address().port+'/'
 }
 const errors=[]
+const software=process.argv.includes('--software')
 async function run(){
  if(file==='--serve')await serveSite()
  const ctx=await chromium.launchPersistentContext(path.resolve('.work/walk-profile'),{
   executablePath:process.env.CHROME_BIN||(process.platform==='win32'?'C:/Program Files/Google/Chrome/Application/chrome.exe':'/usr/bin/google-chrome'),headless:true,acceptDownloads:false,
-  args:['--disable-background-networking','--no-first-run','--enable-webgl','--ignore-gpu-blocklist','--disable-sync','--disable-extensions','--enable-unsafe-swiftshader'],
-  viewport:{width:1430,height:850},deviceScaleFactor:1
+  args:['--disable-background-networking','--no-first-run','--enable-webgl','--ignore-gpu-blocklist','--disable-sync','--disable-extensions','--enable-unsafe-swiftshader',...(software?['--use-angle=swiftshader','--disable-dev-shm-usage']:[])],
+  viewport:software?{width:1000,height:650}:{width:1430,height:850},deviceScaleFactor:software?.625:1
  })
  try {
   const p=ctx.pages()[0]||await ctx.newPage()
+  p.setDefaultTimeout(software?150000:45000)
   p.on('pageerror',e=>{errors.push(e);console.error(e)})
   p.on('console',m=>{if(['error','warning'].includes(m.type()))console.log(m.type(),m.text().slice(0,360))})
   p.on('request',req=>{if(/^https?:/.test(req.url())&&new URL(req.url()).origin!==new URL(base).origin)throw new Error('unexpected network origin')})
-  const response=await p.goto(base+'#fast&view=南门',{waitUntil:'domcontentloaded'})
+  const response=await p.goto(base+(software?'#eco&fast&view=南门':'#fast&view=南门'),{waitUntil:'domcontentloaded'})
   if(base.startsWith('https://')) {
       const expected=JSON.parse(fs.readFileSync('.work/site-index.json','utf8')).entry
       if(!response?.ok()||await p.locator('script[src="./'+expected+'"]').count()!==1)throw Error('Public page does not match the release index')
       console.log('Verified hosted entry',expected,response.status())
   }
+  let previousFrame=-1
+  const shots={}
   const shot=async key=>{
-    await p.waitForSelector('body[data-refined=true]',{timeout:60000})
-    await p.screenshot({path:'output/playwright/walk-'+key+'.png'})
+    // CPU-only runners exercise a real WebGL frame without the 16-pass still-image filter.
+    if(software){
+      await p.waitForFunction(frame=>Number(document.body.dataset.frame)>frame,previousFrame,{timeout:135000})
+      previousFrame=Number(await p.locator('body').getAttribute('data-frame'))
+    }else await p.waitForSelector('body[data-refined=true]',{timeout:90000})
+    const bytes=await p.screenshot({path:'output/playwright/walk-'+key+'.png',timeout:135000})
+    if(bytes.length<5000)throw Error('Empty render: '+key)
+    if(key==='after'&&bytes.equals(shots.gate))throw Error('Walking did not move the view')
+    if(key==='evening'&&bytes.equals(shots.after))throw Error('Light switch had no effect')
+    shots[key]=bytes
+    console.log('Rendered',key,bytes.length)
   }
   await p.waitForSelector('body[data-ready=true]',{timeout:190000})
   console.log((await p.locator('body').ariaSnapshot()).slice(0,620))
@@ -71,7 +84,7 @@ async function run(){
     for(const [name,key] of [['求是科技楼A座','qiushi'],['东二食堂','dining'],['文化活动中心','culture'],['教学六号楼','building6'],['勤奋广场','square']]){
       await p.locator('#query').fill(name)
       const result=p.locator('#results button').filter({hasText:name}).first()
-      await result.click({timeout:7000})
+      await result.click({timeout:software?120000:10000})
       await p.waitForTimeout(800)
       await shot(key)
       console.log('Photo target',name)

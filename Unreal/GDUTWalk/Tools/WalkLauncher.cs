@@ -184,7 +184,7 @@ sealed class WalkLauncher:Form {
         string head=standalone?"":"\""+Project+"\" ";
         return head+map+(edit?"":"#"+tag)+(standalone||edit?"":" -game")+
             " -NoSplash -NoP4 -NoSourceControl -NoScreenMessages -ZenDataPath=\""+Path.Combine(Cache,"Zen")+"\""+
-            (edit?"":" -fullscreen -ExecCmds=\""+cfg+",r.MotionBlurQuality 0,r.Tonemapper.Sharpen 0.4\"");
+            (edit?"":(quality>0?" -NoTextureStreaming":"")+" -fullscreen -ExecCmds=\""+cfg+",r.MotionBlurQuality 0,r.Tonemapper.Sharpen 0.4\"");
     }
     void Start(bool edit) {
         string binary=Path.Combine(Root,@"Unreal\Build\Windows\GDUTWalk.exe");

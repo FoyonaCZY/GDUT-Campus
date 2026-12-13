@@ -51,7 +51,7 @@ jobs:
       - name: Build the campus and the public site
         run: npm run build
       - name: Test the publication boundary and walk through campus
-        run: npm test
+        run: npm test -- --software
       - name: Verify UE input geometry and transforms
         run: |
           python source/unreal_data.py

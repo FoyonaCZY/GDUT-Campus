@@ -6,15 +6,16 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 const $=id=>document.getElementById(id)
 const opts=new URLSearchParams(location.hash.slice(1))
+const eco=opts.has('eco')
 const scene=new T.Scene()
 const camera=new T.PerspectiveCamera(40,innerWidth/innerHeight,.3,7700)
 const canvas=$('view')
-const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,logarithmicDepthBuffer:true,preserveDrawingBuffer:true,powerPreference:'high-performance'})
+const renderer=new T.WebGLRenderer({canvas,antialias:!eco,alpha:false,logarithmicDepthBuffer:true,preserveDrawingBuffer:true,powerPreference:'high-performance'})
 renderer.setSize(innerWidth,innerHeight)
-const nativeRatio=()=>Math.min(window.devicePixelRatio||1,Math.sqrt(11000000/(innerWidth*innerHeight)))
+const nativeRatio=()=>Math.min(window.devicePixelRatio||1,Math.sqrt((eco?850000:11000000)/(innerWidth*innerHeight)))
 renderer.setPixelRatio(nativeRatio())
-const refine=createRefiner(renderer,scene,camera)
-renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap
+const refine=eco?()=>{}:createRefiner(renderer,scene,camera)
+renderer.shadowMap.enabled=!eco;renderer.shadowMap.type=T.PCFSoftShadowMap
 renderer.shadowMap.autoUpdate=false
 renderer.toneMapping=T.NoToneMapping
 const sky=new T.Color(0xd9e8ed)
@@ -29,7 +30,7 @@ dome.renderOrder=-50;scene.add(dome)
 const ambient=new T.HemisphereLight(0xe3efff,0xe4d8c8,1.46)
 const light=new T.DirectionalLight(0xffefd8,2.73)
 const sunDir=new T.Vector3(-.68,1,.51).normalize()
-scene.add(ambient,light,light.target);light.castShadow=true
+scene.add(ambient,light,light.target);light.castShadow=!eco
 const shadow=light.shadow,shCam=shadow.camera
 shadow.mapSize.setScalar(Math.min(renderer.capabilities.maxTextureSize,4096))
 shadow.normalBias=.11;shadow.bias=-.00006;shadow.radius=1.9
@@ -94,6 +95,20 @@ function focusShadow(force=false){
  shadow.normalBias=Math.min(.34,.012+radius*.00042)
  renderer.shadowMap.needsUpdate=true
 }
+// In battery-saving mode prune only distant instanced props. The walk
+// collider, building meshes, navigation and user-selected camera stay intact.
+const nearPoint=new T.Vector3()
+function reduceProps(distance){
+ const range=Math.max(138,distance*1.12)
+ for(const [mesh,all] of groups){
+  let n=0
+  const stride=distance>700?5:distance>390?2:1
+  for(let j=0;j<all.length;j+=stride){
+    if(nearPoint.setFromMatrixPosition(all[j]).distanceToSquared(control.target)<range*range)mesh.setMatrixAt(n++,all[j])
+  }
+  mesh.count=n;mesh.instanceMatrix.needsUpdate=true;mesh.boundingSphere=null
+ }
+}
 const tags=[]
 const important=['图书馆','南门','教学五号楼','工学一号馆','实验四号楼','求是科技楼B座','团结湖','中心田径场','体育馆','板球场','文化活动中心','东一食堂','东二食堂','西三食堂','西四食堂','行政楼','勤奋广场','湖西田径场']
 for(const p of [...views.slice(1,5),...important.map(find).filter(Boolean),...locations.filter(p=>!important.includes(p.name))]){
@@ -133,7 +148,9 @@ function paint(){
   const d=control.getDistance()
   scene.fog.density=walker?.active?.0029:Math.min(.00081,.27/(d+84))
   dome.position.copy(camera.position)
+  if(eco&&!walker?.active)reduceProps(d)
   renderer.render(scene,camera);if(!walker?.active)overlay()
+  document.body.dataset.frame=String(renderer.info.render.frame)
   document.body.dataset.ready='true';refine()
  })
 }
@@ -186,7 +203,7 @@ async function start(){
   o.castShadow=true;o.receiveShadow=true
   if(!o.geometry.attributes.normal){o.geometry.computeVertexNormals();o.material.flatShading=true}
   if(!o.material.userData.applied){
-    for(const texture of [o.material.map,o.material.normalMap,o.material.roughnessMap])if(texture)texture.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),16)
+    for(const texture of [o.material.map,o.material.normalMap,o.material.roughnessMap])if(texture)texture.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),eco?2:16)
     if(['花岗岩铺地','柱廊饰面','混凝土人行砖'].includes(o.material.name))o.material.color.setRGB(2.18,2.55,3.03)
     if(o.material.name==='草坪与落叶')o.material.color.setRGB(1.12,1.13,.95)
     if(o.material.name==='小叶榕枝叶')o.material.alphaTest=.38
@@ -202,7 +219,7 @@ async function start(){
   ins.castShadow=true;ins.receiveShadow=true
   group.forEach((o,i)=>{ins.setMatrixAt(i,o.matrixWorld);o.removeFromParent()})
   scene.add(ins)
-  groups.push([ins,group.map(o=>o.matrixWorld.clone()),/树|花木|棕榈|乔木/.test(base.name)?420:290])
+  groups.push([ins,group.map(o=>o.matrixWorld.clone()),eco?128:(/树|花木|棕榈|乔木/.test(base.name)?420:290)])
  }
  scene.add(model.scene)
  daylight(scene,dome,ambient,light,sunDir,()=>{focusShadow(true);paint()})

@@ -9,7 +9,13 @@ import sys
 BASE=Path(__file__).resolve().parents[1]
 def run(*args):
     print('+',*args,flush=True)
-    subprocess.run(list(map(str,args)),check=True,cwd=BASE)
+    opts={}
+    if os.name=='nt' and '--script' in args:
+        info=subprocess.STARTUPINFO()
+        info.dwFlags|=subprocess.STARTF_USESHOWWINDOW
+        info.wShowWindow=subprocess.SW_HIDE
+        opts['startupinfo']=info
+    subprocess.run(list(map(str,args)),check=True,cwd=BASE,**opts)
 def py(script,*args):run(sys.executable,BASE/'source'/(script+'.py'),*args)
 def main(target):
     os.chdir(BASE)
@@ -32,6 +38,7 @@ def main(target):
         if not engine:raise RuntimeError('Set GODOT_BIN to the Godot 4.7 executable')
         # Bake with the real rendering driver, enabling the GPU light/texture pass.
         options=('--path','game','--audio-driver','Dummy','--windowed','--resolution','640x360')
+        if os.name=='nt':options+=('--position','-3000,100')
         for script in ['sky','bake']:
             run(engine,*options,'--script','res://tools/'+script+'.gd')
         run(engine,'--headless','--path','game','--quit-after','360','--','verify')

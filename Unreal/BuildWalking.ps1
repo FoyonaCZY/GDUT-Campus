@@ -21,6 +21,7 @@ $env:uebp_LogFolder="$cache\UATLogs"
 $env:uebp_FinalLogFolder="$cache\UATLogs"
 $build=Join-Path $projectRoot 'Unreal\Build'
 $log=Join-Path $projectRoot '.work\logs\UE-Package.log'
+New-Item -ItemType Directory -Path (Split-Path -Parent $log) -Force|Out-Null
 $uat=Join-Path $UE 'Engine\Build\BatchFiles\RunUAT.bat'
 foreach($where in @($env:DOTNET_CLI_HOME,$env:NUGET_PACKAGES,$env:uebp_LogFolder,$build)){New-Item -ItemType Directory -Path $where -Force|Out-Null}
 $opts=@("BuildCookRun","-installed","-project=$proj","-noP4","-utf8output","-nocompile","-nocompileuat","-nocompileeditor","-skipbuild","-cook","-stage","-package","-pak","-iostore","-compressed","-platform=Win64","-clientconfig=Development","-targetplatform=Win64","-unattended","-archive","-archivedirectory=$build","-map=/Game/GDUT/Campus+/Game/GDUT/CampusEvening","-AdditionalCookerOptions=-unattended -NoLiveCoding -ZenDataPath=$cache\Zen")

@@ -1,6 +1,6 @@
 # 广工大学城 · 校园漫游
 
-[进入校园](https://gdut.czy.ee/)　[社区讨论](https://github.com/FoyonaCZY/GDUT-Campus/discussions)　[地图纠错](https://github.com/FoyonaCZY/GDUT-Campus/issues/new/choose)　[路线图](docs/roadmap.md)　[构建和部署](docs/build.md)
+[进入校园](https://gdut.czy.ee/)　[低负载模式](https://gdut.czy.ee/#eco)　[社区讨论](https://github.com/FoyonaCZY/GDUT-Campus/discussions)　[地图纠错](https://github.com/FoyonaCZY/GDUT-Campus/issues/new/choose)　[路线图](docs/roadmap.md)　[构建和部署](docs/build.md)
 
 从南门出发，沿着共享平台往北走，到图书馆看湖边的落日。这个非官方项目用同一份校园几何数据生成网页版、Windows 轻量版和虚幻引擎场景。
 
