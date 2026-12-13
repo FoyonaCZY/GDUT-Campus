@@ -16,6 +16,19 @@ WALK=[(-498.53,1.28),(-484.1,1.69),(-476.12,2.1),(-466.97,1.33),(-463.91,3.88),
       (-444.19,21.97),(-436.65,18.96),(-426.82,12.84),(-418.62,7.5),
       (-415.92,1.39),(-413.56,-13.87),(-413.97,-40.46),(-413.11,-57.98)]
 
+def planting_square(m,x,y):
+    m.box(x,y,.165,1.309,1.309,.083,'aaa998')
+    m.box(x,y,.25,1.141,1.141,.009,'796540')
+    for t in (-.415,.415):
+        m.box(x+t,y,.268,.03,.92,.015,'6e674c')
+
+def planted_edges(scatter):
+    rng=random.Random(7741)
+    for u in (-441.31,-421.26):
+        for v in LANES:
+            for d in (-7.16,-3.43,3.43,7.16):
+                scatter(u,v+d,rng.randrange(8),rng.uniform(.198,.254),.251,2.88)
+
 def paving(m):
     from venues import court,fence
     reserve(PAD.buffer(2.64))
@@ -33,11 +46,6 @@ def paving(m):
                 m.pole(sx,y,.152,.092,1.84,'4788ab',9)
                 m.pole(sx,y,1.979,.089,.187,'e8d2a7')
                 m.pole(sx,y,2.303,.038,.59,'e6e3d3')
-        for k in (1,-1):
-            if (k<0 and i==0) or (k>0 and i==2):continue
-            u=x+7.83*k
-            m.box(u,63.53,.169,.489,3.18,.357,'979896','d0d0c2')
-            for h in [.119,.262]:m.box(u,63.53,.19+h,.503,3.226,.056,'808c85')
     fence(m,-463.81,38.94,-403.51,88.11,3.67,gate=-443.51)
     for v in (39.48,87.48):
         for x in [-461.91,-443.47,-423.61,-405.11]:
@@ -47,10 +55,26 @@ def paving(m):
             for d in [-1,1]:
                 m.box(x+.495*d,v,9.993,.677,.237,.512,'6e7b81')
                 m.box(x+.495*d,v+(.135 if v<60 else -.135),10.019,.572,.053,.432,'e4e6df')
-    for u in (-441.3,-421.18):
-        for v in (50.7,76.3):
-            m.box(u,v,.178,.747,.519,.818,'598b94')
-            m.box(u,v,.994,.786,.561,.088,'e5e9dc')
+    # A divider runs the length of the block on the second aerial pass.
+    # There are openings in both circulation aisles, with benches off axis.
+    middle=63.51
+    for a,b in [(-463.78,-445.29),(-441.79,-425.31),(-421.81,-403.54)]:
+        m.wall((a,middle),(b,middle),.186,3.07,'46716b','net',(b-a)/3.04,1.07)
+        m.beam((a,middle),(b,middle),3.23,.082,.072,'457570')
+        column_grid(m,(a,middle),(b,middle),max(1,round((b-a)/4.51)),.167,3.13,.064,'47756a',False)
+    for u in (-453.66,-413.58):
+        m.box(u,middle,1.032,2.62,.116,.881,'d6d9cb')
+        for s in (-1,1):
+            m.box(u,middle+.064*s,1.626,2.55,.038,.195,'397582')
+            for i in range(3):m.box(u,middle+.064*s,1.139+i*.161,2.13,.038,.029,'8f9e97')
+    for u in (-441.31,-421.26):
+        for v in (51.22,75.77):
+            m.box(u,v,.176,.737,2.658,.222,'a09c89')
+            m.box(u,v,.383,.92,2.917,.096,'c2b9a3')
+            for j in (-.266,-.089,.089,.266):
+                m.box(u+j,v,.479,.162,2.923,.042,'886b47')
+            for d in (-7.16,-3.43,3.43,7.16):
+                planting_square(m,u,v+d)
     m.surface(rect(-445.03,32.19,-442.05,39.01),.173,'walk')
     m.surface(rect(-445.01,88.036,-442.03,92.51),.174,'walk')
 

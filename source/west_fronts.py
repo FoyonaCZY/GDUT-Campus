@@ -102,6 +102,10 @@ def west_six(m,d):
         w=X-x
         f=Front(m,d,(x+X)*.5,-393.216,NORTH,.156)
         shell(f,w,title,'963935' if kind=='market' else '475c65',kind=='market')
+        # Use the actual strip under the ceiling to light the counter.
+        # The outside canopy fixtures alone leave the printer in deep shade.
+        for u in (-w*.243,w*.243):
+            f.fixture(u,-1.38,2.291,kind=='market')
         if kind=='print':print_room(f,w)
         elif kind=='market':
             grocery(f,w,rng)

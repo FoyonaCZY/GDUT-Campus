@@ -3,6 +3,7 @@
 Freestanding signs, shade roofs and flanking fences are visual estimates.
 No seasonal arch is permanently installed. The full traffic lane is kept open.
 """
+from math import degrees
 from frontage import *
 
 def booth(f,u,hand,accent):
@@ -69,7 +70,7 @@ def retracted(f,u,side):
     f.block(u,.129,.225,.171,.042,1.117,'a2acaf')
     f.block(u,.159,.868,.155,.031,.234,'a33738')
 
-def entry(m,details,x,y,out,half,label,side,school=True):
+def entry(m,details,x,y,out,half,label,side,school=True,caption=None):
     f=Front(m,details,x,y,(out[1],-out[0]),.096)
     # Leave sight lines open across the lane. All marker positions are referenced
     # to the kerb, independent of the amount of traffic or pedestrians.
@@ -93,11 +94,64 @@ def entry(m,details,x,y,out,half,label,side,school=True):
         f.block(-side*(half+5.14),.237,1.51,2.97,.492,.067,'cecbc4')
         f.letters(label,-side*(half+5.14),.488,.638,1.998,.478,'6a3e31',True)
     else:
-        f.lintel(side*(half+3.733),1.112,2.456,3.582,.389,'52666b',label,'f4e8cf',.278)
+        f.lintel(side*(half+3.733),1.112,2.456,3.582,.389,'52666b',caption or label,'f4e8cf',.278)
     # Asphalt threshold and segmented trench drains are flush with the roadway.
     f.block(0,-2.619,.041,half*1.942,.348,.018,'747978')
     for sx in seq(-half+.3,half-.3,round(half*8.41)):
         f.block(sx,-2.61,.062,.069,.241,.01,'313a40')
+
+    return f
+
+
+def residential(sc,name,x,y,out,half,side,public_name,aliases,eye=16.,pitch=3.):
+    """Derive the sign and walk start from the same entrance axis."""
+    m=Mesh('08 道路桥梁',name+' · 入口')
+    d=Mesh(TRIM_LAYER,name+' · 门窗与地面标记')
+    district=name[:4]
+    side_name=name[2:]
+    f=entry(m,d,x,y,out,half,district,side,False,side_name)
+    # Give each side of the pedestrian approach its own kerb and narrow
+    # paving strip. No independent collision bodies for tile grooves.
+    for s in [-1,1]:
+        u=s*(half+.825)
+        f.block(u,-3.85,.098,1.48,3.31,.013,'c9c5b8')
+        for i in range(6):
+            f.block(u,-5.47+i*.632,.111,1.46,.019,.005,'807e73')
+        for j in (-1,0,1):
+            f.block(u+j*.086,-3.95,.112,.043,2.918,.009,'b8a575')
+    if name=='生活西区西门':
+        # Along the river, keep planting on the banks. The bridge deck,
+        # handrail and water limits come from the actual channel intersection.
+        for s in [-1,1]:
+            for u in [8.17,11.08]:
+                f.block(u*s,-4.07,.096,2.72,1.34,.333,'b7ae99',True)
+                f.block(u*s,-4.07,.438,2.57,1.22,.056,'726955')
+                for t in [-.88,-.32,.32,.88]:
+                    hedge(*f.p(u*s+t,-4.07),.827,.43)
+    if name=='生活西区北门':
+        # Lower, narrow opening at the end of West Garden Road 1.
+        for s in [-1,1]:
+            f.block(s*(half+1.13),-3.25,.115,.073,4.78,.134,'b4b2a4')
+    sc.finish(m);sc.finish(d)
+    az=atan2(out[0],out[1])
+    sc.poi(name,x,y,1.88,hypot(eye+5.47,3.57),az,atan2(3.57,eye+5.47),
+           district,public_name+' '+aliases)
+    a,b=f.p(0,eye)
+    sc.landmarks[-1]['arrival']=[round(a,3),round(b,3),.066,round(degrees(atan2(-out[0],out[1])),3),pitch]
+
+def residence_districts(sc):
+    # The east / northeast entrance is on the diagonal end of the third
+    # cross street. The right-hand building on the plan is outline 58.
+    residential(sc,'生活东区东门',281.02,-517.64,(.730824398,-.682565528),5.9,-1,
+                '东区东门','生活东区东北门 东区东北门 东生活区东北门 东生活区东门 东北门 广工一路 东苑三横路',15.4)
+    residential(sc,'生活东区西门',-171.16,-406.5,(-1.,0.),5.32,1,
+                '东区西门','东生活区西门 广工二路 东苑二横路',13.5)
+    residential(sc,'生活西区西门',-1022.64,-406.5,(-1.,0.),5.07,1,
+                '西区西门','西生活区西门 西四饭堂 国医西路 西苑横路',17.68)
+    residential(sc,'生活西区北门',-581.39,-596.65,(0.,-1.),4.81,1,
+                '西区北门','西生活区北门 西苑一路 康陵路',15.22)
+    residential(sc,'生活西区东门',-487.8,-406.5,(1.,0.),5.11,1,
+                '西区东门','西生活区东门 国医东路 西苑横路',17.2,4.)
 
 def create(sc):
     prepare()
@@ -105,15 +159,10 @@ def create(sc):
     d=Mesh(TRIM_LAYER,'教学区东门与东区 · 五金')
     entry(m,d,828.08,65.48,(.993695,-.11208),5.76,'东门',-1)
     sc.finish(m);sc.finish(d)
-    m=Mesh('08 道路桥梁','生活东区 · 东门侧亭')
-    d=Mesh(TRIM_LAYER,'东生活区 · 东门立柱与门窗')
-    entry(m,d,386.62,-406.5,(1.,0.),5.33,'生活东区',1,False)
-    sc.finish(m);sc.finish(d)
-    sc.poi('生活东区东门',386.62,-406.5,1.79,64.,1.66,.172,'生活东区','东生活区 东苑二横路')
+    residence_districts(sc)
     m=Mesh('08 道路桥梁','板球场西北门与西区入口')
     d=Mesh(TRIM_LAYER,'西区门口 · 标识与金属件')
     entry(m,d,-521.39,-197.16,(-.84030,-.54216),5.38,'西北门',-1)
-    entry(m,d,-487.8,-406.5,(1.,0.),5.11,'生活西区',1,False)
     # East pavement crossing in front of the side entrance.
     for i in range(14):
         m.box(-483.81,-406.5+(i-6.5)*.661,.106,2.701,.329,.017,'f2ead5')

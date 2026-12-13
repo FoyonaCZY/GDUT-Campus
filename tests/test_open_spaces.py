@@ -98,6 +98,36 @@ class OpenSpaces(unittest.TestCase):
                     (256.31,24.8),(260.23,-21.4),(308.04,-77.11),(310.73,-120.3)]:
             self.assertTrue(any(16.3<h<18.3 for h in self.heights(x,z)),(x,z))
 
+    def test_residence_gates_face_the_actual_approaches(self):
+        places=json.loads((ROOT/'data/locations.json').read_bytes())
+        by_name={v['name']:v for v in places}
+        # Two entrances face east. Only one of them turns diagonally towards
+        # Guang Gong No. 1 Road, beside East 8 and the dining hall.
+        for label,x,z in [('生活西区西门',-1022.64,-406.5),('生活西区北门',-581.39,-596.65),
+                          ('生活西区东门',-487.8,-406.5),('生活东区西门',-171.16,-406.5),
+                          ('生活东区东门',281.02,-517.64)]:
+            with self.subTest(gate=label):
+                gate=by_name[label]
+                self.assertLess(np.hypot(gate['x']-x,gate['y']-z),.62)
+                u,v,h,yaw,_=gate['arrival']
+                self.assertTrue(10.<np.hypot(u-x,v-z)<24.)
+                angle=np.radians(yaw)
+                self.assertLess(abs((x-u)*np.cos(angle)+(z-v)*np.sin(angle)),.16)
+                self.assertGreater((x-u)*np.sin(angle)-(z-v)*np.cos(angle),10.)
+                self.assertTrue(any(abs(a-.061)<.01 for a in self.heights(x,z,'校园道路与人行道')))
+                self.assertTrue(label+' · 入口' in self.mesh)
+        self.assertIn('生活东区东北门',by_name['生活东区东门']['alias'].split())
+        self.assertTrue(any(a>2.9 for a in self.heights(286.975,-510.032,'生活东区东门 · 入口')))
+        self.assertTrue(any(.02<a<.11 for a in self.heights(-1010,-406.5,'环教路与湖畔步桥')))
+        self.assertFalse(any(a>1.3 for a in self.heights(386.6,-406.5,'生活东区东门')))
+
+    def test_west_six_has_lights_inside_and_outside_the_shopline(self):
+        lamps=json.loads((ROOT/'data/lamps.json').read_bytes())
+        for a,b in [(-660.83,-649.65),(-643.38,-620.01)]:
+            row=[p[2] for p in lamps if len(p)==4 and a<p[0]<b and -398.<p[2]<-389.]
+            self.assertGreaterEqual(sum(z<-393.4 for z in row),2)
+            self.assertGreaterEqual(sum(z>-393. for z in row),2)
+
     def test_west_gate_has_dining_on_the_left(self):
         starts=json.loads((ROOT/'data/startpoints.json').read_bytes())
         x,z,_,yaw,_=starts['生活西区']
@@ -146,6 +176,26 @@ class OpenSpaces(unittest.TestCase):
         self.assertEqual(len(nets),12)  # two triangles per net
         self.assertTrue(any(.1<h<.17 for h in self.heights(-456.41,2.63,name)))
         self.assertLess(max(self.heights(-443.,-4.,name)),.09)
+
+        # A divider across the centre of the block leaves two aisles open.
+        self.assertTrue(any(h>3. for h in self.heights(-432.79,63.51,name)))
+        for x in (-443.535,-423.56):
+            self.assertLess(max(self.heights(x,63.51,name)),.25)
+
+    def test_basketball_runoff_and_backboards(self):
+        court='室外球场'
+        for x,z in [(-221.5,87.6),(-334.5,52.05),(-24.87,178.4)]:
+            with self.subTest(aisle=(x,z)):
+                self.assertAlmostEqual(max(self.heights(x,z,court)),.161,places=3)
+        # The painted decks are continuous, with two supports per court.
+        for xs,ys in [((-271.,-252.,-233.,-210.,-191.,-172.,-153.),(46.,78.,110.)),
+                      ((-372.,-347.,-322.,-297.),(25.,57.,89.)),
+                      ((-52.32,-34.01,-15.58),(132.81,164.63,196.44))]:
+            for x in xs:
+                for z in ys:
+                    self.assertIn(.179,self.heights(x+.25,z+.726,court))
+                    for step in (-14.82,14.82):
+                        self.assertTrue(any(h>2.97 for h in self.heights(x,z+step,court)),(x,z,step))
 
     def test_library_has_a_lit_well_and_open_balconies(self):
         h=self.heights(219.21,142.112,'图书馆 · 校史馆')

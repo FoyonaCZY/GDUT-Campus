@@ -123,7 +123,9 @@ async function run(){
       ['体育馆北侧天桥','arena-bridge'],['湖西足球场','pitch'],['南门共享平台','palm-terrace'],
       ['西一沿街','shops'],['东一驿站','parcel'],['西七校园卡服务点','cardWest'],['东十校园卡服务点','cardEast'],
       ['西六打印店','print'],['阿里之门','shop6'],['西三 · 麦当劳','mc'],['排球场','volley'],
-      ['东门','eastgate'],['西北门','nwgate'],['生活东区东门','residence-east']]
+      ['东门','eastgate'],['西北门','nwgate'],['生活东区东门','residence-east'],
+      ['生活东区西门','east-west'],['生活西区西门','west-west'],['生活西区北门','west-north'],
+      ['篮球场','hoops'],['篮球场B区','hoops-b'],['湖西篮球场','hoops-lake']]
     for(const [name,key] of rows){
       await p.locator('#query').fill(name)
       await p.locator('#results button').filter({hasText:name}).first().click()

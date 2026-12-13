@@ -204,13 +204,13 @@ def fence(m,x,y,X,Y,h=3.2,gate=None):
             m.wall(start,end,.14,h,'48695d','net',length/3.2,h/3.2)
             column_grid(m,start,end,max(1,round(length/5.5)),.11,h,.059,'426457',False)
             m.beam(start,end,.1+h,.076,.085,'4a6d61')
-def court(m,x,y,kind):
+def court(m,x,y,kind,*,shared=False,trim=None):
     tennis=kind=='tennis';volley=kind=='volley'
     w,h=(5.49,11.885) if tennis else ((4.5,9) if volley else (7.5,14))
-    col='5a9683' if tennis else ('ed976c' if volley else '457cab')
+    col='5a9683' if tennis else ('ed976c' if volley else '2e77c2')
     pad=rect(x-w-1.45,y-h-1.6,x+w+1.45,y+h+1.6)
     reserve(pad)
-    if not volley:m.poly(pad,.161,'439982' if not tennis else '477d9e','asphalt',8)
+    if not volley and not shared:m.poly(pad,.161,'41ae92' if not tennis else '477d9e','asphalt',8)
     g=rect(x-w,y-h,x+w,y+h)
     m.poly(g,.179,col,'asphalt',8)
     m.poly(frame(g,.103),.201,white)
@@ -228,40 +228,41 @@ def court(m,x,y,kind):
         m.wall((x-w-.8,y),(x+w+.8,y),H-.86,1,'646e70','net',12,1)
         m.box(x,y,H+.15,2*w+1.6,.064,.074,white)
     else:
+        from basketball import backstop
         m.arc(x,y,.21,1.8,.1,white,n=24)
         for s in [-1,1]:
             y0=y+s*h
-            m.poly(rect(x-2.4,min(y0,y0-5.8*s),x+2.4,max(y0,y0-5.8*s)),.19,'6a9a89')
+            m.poly(rect(x-2.4,min(y0,y0-5.8*s),x+2.4,max(y0,y0-5.8*s)),.19,'459e8a')
             m.stroke([(x-2.4,y0),(x-2.4,y0-5.8*s),(x+2.4,y0-5.8*s),(x+2.4,y0)],.215,.11,white)
-            m.arc(x,y0-1.55*s,.208,6.69,.11,white,-s*pi/2-1.47,-s*pi/2+1.47,24)
+            m.arc(x,y0-1.55*s,.208,6.69,.094,white,-s*pi/2-1.47,-s*pi/2+1.47,24)
+            for j in (-1,1):
+                u=x+j*6.69*sin(1.47)
+                m.stroke([(u,y0),(u,y0-s*(1.55+6.69*cos(1.47)))],.207,.094,white)
             m.arc(x,y0-5.8*s,.216,1.8,.1,white,n=20)
-            m.box(x,y0+.79*s,.15,.29,.27,3.37,'42696c')
-            m.box(x,y0-.29*s,3.34,.23,2.28,.21,'42696c')
-            m.box(x,y0-1.35*s,3.03,1.75,.098,1.06,white)
-            m.arc(x,y0-1.66*s,3.22,.26,.063,'db573e',n=12)
+            backstop(m,trim,x,y0,s)
+
 def courts(sc):
     m=Mesh('07 体育场地','室外球场')
-    for x in [-372,-347,-322,-297]:
-        for y in [25,57,89]:court(m,x,y,'basket')
-    for x in [-271,-252,-233,-210,-191,-172,-153]:
-        for y in [46,78,110]:court(m,x,y,'basket')
+    import basketball
+    trim=Mesh('14 门窗细节','湖西和生活区 · 篮球架细节')
+    basketball.create(sc,m,court,fence,lights)
     for x in [-580,-560,-540,-520]:
         for y in [-98,-137]:court(m,x,y,'tennis')
     for x in [-587,-569,-551,-533]:
         for y in [-30,8,46]:court(m,x,y,'tennis')
     for y in [-148,-103]:court(m,-465,y,'tennis')
-    for x,y,X,Y in [(-590,-155,-512,-80),(-596,-48,-523,64),(-383,7,-287,106),(-281,29,-142,127),(-478,-168,-451,-83)]:
+    for x,y,X,Y in [(-590,-155,-512,-80),(-596,-48,-523,64),(-478,-168,-451,-83)]:
         fence(m,x,y,X,Y)
         for u in seq(x,X,max(1,round((X-x)/32))):lights(m,u,y,9)
         reserve(rect(x,y,X,Y));paved(rect(x-2,y-2,X+2,Y+2))
     from arena import practice
-    practice(sc,m,court,fence,lights)
+    practice(sc,m,court,fence,lights,trim)
     for x in [-749,-729]:
         for y in [-480,-438]:court(m,x,y,'tennis')
     for x in [17,36,55,74]:
-        for y in [-478,-444]:court(m,x,y,'basket')
+        for y in [-478,-444]:court(m,x,y,'basket',trim=trim)
     sc.finish(m)
-    sc.poi('篮球场',-246,72,1,189,-.29,.82,'运动场','篮场')
+    sc.finish(trim)
     sc.poi('网球场',-560,-120,2,158,.02,.69,'运动场','网球中心')
     from volleyball import create as volleyball_courts
     volleyball_courts(sc)

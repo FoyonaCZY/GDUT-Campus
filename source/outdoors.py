@@ -217,6 +217,9 @@ def populate(sc):
         if rng.random()>.47 or contains_xy(near,x,y) or protected(x,y,.41):continue
         col=rng.choice([0,0,1,2]) if rng.random()>.04 else 3
         sc.place(table['bush'+str(col)],'09 灌木','灌木',x,y,zAt(x,y),rng.uniform(-3,3),rng.uniform(.56,1.62))
+    import basketball,volleyball
+    basketball.planted_edges(scatter)
+    volleyball.planted_edges(scatter)
     wayfinding(sc)
     from challenge import add_signs
     add_signs(sc)

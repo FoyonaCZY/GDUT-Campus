@@ -74,7 +74,7 @@ def bridge(m):
     reserve(rect(x-3.54,-271.55,x+3.58,-177.55))
     paved(rect(-316.61,-272.,-286.,-263.71))
 
-def practice(sc,m,court,fence,lights):
+def practice(sc,m,court,fence,lights,trim):
     # The lawn immediately north of the oval is a separate fenced football pitch.
     cx=28.06;cy=153.68;w=30.25;h=48.18
     pitch=rect(cx-w,cy-h,cx+w,cy+h)
@@ -100,8 +100,10 @@ def practice(sc,m,court,fence,lights):
         m.wall((cx-3.61,y+s*1.92),(cx+3.61,y+s*1.92),.192,2.34,'cfd3c2','net',4.,1.)
     fence(m,*field.bounds,4.65,gate=16.4)
     reserve(field.buffer(1.33))
+    from basketball import paint_base
+    paint_base(m,(-61.51,116.71,-6.423,212.55))
     for x in (-52.32,-34.01,-15.58):
-        for y in (132.81,164.63,196.44):court(m,x,y,'basket')
-    fence(m,-61.51,116.71,-6.423,212.55,gate=-34.)
+        for y in (132.81,164.63,196.44):court(m,x,y,'basket',shared=True,trim=trim)
+    fence(m,-61.51,116.71,-6.423,212.55,gate=-24.87)
     reserve(rect(-62.,116.,-5.84,212.56))
     sc.poi('湖西足球场',cx,cy,1.,139.,1.6,.6,'运动场','湖西 足球 练习场')

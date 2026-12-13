@@ -118,6 +118,9 @@ def fixture(position,p,label,layer,radius,tint,reach,source):
     prop(light,'cast_shadows',False)
     prop(light,'attenuation_radius',radius*100.)
     prop(light,'source_radius',source)
+    # These are fill sources below the actual strip lights. Keep point
+    # highlights off the shopfront glass, especially the sliding doors.
+    if label.startswith('檐下灯'):prop(light,'specular_scale',.10)
     prop(light,'max_draw_distance',reach*100.)
     prop(light,'max_distance_fade_range',reach*24.)
     return actor

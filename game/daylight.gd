@@ -253,6 +253,7 @@ func _process(dt):
                       (2.06 if low else 1.56) if evening else 1.428]
             light.global_position=p
             light.rotation_degrees.x=-134. if indoor and abs(p.x-244.8)<.03 else -90.
+            light.light_specular=.087 if p in door_lamps else .58
             light.light_color=Color(spec[0])
             light.spot_range=spec[1]
             light.light_energy=spec[2]*(1. if night else .74)*(1.-smoothstep(44.,74.,c.distance_to(p)))
@@ -262,6 +263,7 @@ func _process(dt):
                 fill.visible=true
                 fill.global_position=p-Vector3(0,.70,0)
                 fill.light_color=light.light_color
+                fill.light_specular=.044 if p in door_lamps else .18
                 var counter=p in door_lamps and p.y<2.4
                 fill.light_energy=light.light_energy*(.277 if indoor else (.40 if counter else .128))
 

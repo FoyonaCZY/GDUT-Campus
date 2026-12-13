@@ -31,7 +31,8 @@ if os.environ.get('GDUT_COMPARE'):
     for k in ('westGate','diner','front','high','shop','westroad','arch','portal',
               'fitness','lobby','path','north','shelf','hall','counter','junction','l2','maker',
               'foodCorner','counterBar','westGallery','westPrint','westMarket','west6End','westPaving',
-              'mainEast','diningFour','foyerSix','westCard','parcel','retail','vbPath','cornerPatio'):
+              'mainEast','diningFour','foyerSix','westCard','parcel','retail','vbPath','cornerPatio',
+              'eastWestGate','westNorthGate','westRiverGate','livingEast'):
         if k in survey:queue.append(('CampusNight',k,'Match_'+k+'_night'))
 # Use the real player origin and orientation for the launcher previews.
 # Save previews independently from survey screenshots so either set can be rerun.

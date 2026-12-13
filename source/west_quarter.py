@@ -456,7 +456,7 @@ def survey(sc):
     storefronts(m,trim);food_front(m);court_street(m);lamps(m)
     avenue_crossings(m);court_details(m)
     sc.finish(m);sc.finish(trim)
-    sc.poi('西一沿街',-533.33,-418.7,1.73,29.,.11,.16,'生活西区','体验馆 社会主义核心价值观教育体验馆 商铺 西一底商')
+    sc.poi('西一沿街',-533.33,-418.7,1.73,29.,.11,.16,'生活西区','体验馆 西一体验馆 社会主义核心价值观教育体验馆 商铺 西一底商')
     m=Mesh('13 西区街景','西一至西三 · 外廊和架空门厅')
     west_blocks(m)
     covered_link(m,-430.76,True)
@@ -464,7 +464,6 @@ def survey(sc):
     threshold(m)
     sc.finish(m)
     sc.poi('西三宿舍',-562.83,-502.12,3.32,27,-1.545,.186,'生活西区','西三门廊 西三栋 健身区')
-    sc.poi('生活西区东门',-489.,-406.5,1.6,73,1.48,.32,'生活西区','西区东门 西生活区东门')
 
 def parked_bikes(sc,cycles):
     rng=random.Random(771)
