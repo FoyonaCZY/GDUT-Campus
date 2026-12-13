@@ -59,14 +59,14 @@ export function setupWalking({camera,canvas,control,scene,groups,focus,exit,ente
  let joystick=new T.Vector2(),lastView=new T.Vector3(0,-999,0)
  const map=$('ui'),hud=$('walk-ui'),hint=$('walkhint')
  const isTouch=matchMedia('(pointer:coarse)').matches
- const lampPoints=lamps.map(([x,y,z])=>({p:new T.Vector3(x,y,z),hall:x>199&&x<259&&z>125&&z<160}))
+ const lampPoints=lamps.map(([x,y,z,entrance])=>({p:new T.Vector3(x,y,z),entrance,hall:x>199&&x<259&&z>125&&z<160}))
  const sources=Array.from({length:eco?4:8},()=>{const lamp=new T.PointLight(0xffd097,0,16,2);scene.add(lamp);return lamp})
  let visibleLamps=-1,unloadTimer=0
  function reading(p){return Math.abs(p.x-224)<46&&Math.abs(p.z-142)<32}
  function refreshProps(force,mapMode=false){
     const period=+document.body.dataset.period||0
     const inside=reading(p),distance=lastView.distanceToSquared(p)
-    if(!force&&distance<(inside||period>0?3.5:15)**2&&period===visibleLamps)return
+    if(!force&&distance<(inside||period>0?3.5:6)**2&&period===visibleLamps)return
     lastView.copy(p);visibleLamps=period
     const trs=new T.Vector3()
     for(const [ins,orig,max] of groups){
@@ -78,7 +78,7 @@ export function setupWalking({camera,canvas,control,scene,groups,focus,exit,ente
       ins.count=n;ins.instanceMatrix.needsUpdate=true
       ins.boundingSphere=null
     }
-    const closest=(inside||period>0)&&!mapMode?lampPoints.filter(a=>(period>0||a.hall)&&a.p.distanceToSquared(p)<2500)
+    const closest=!mapMode?lampPoints.filter(a=>(period>0||a.hall||a.entrance)&&a.p.distanceToSquared(p)<(a.entrance?529:2500))
       .sort((a,b)=>a.p.distanceToSquared(p)-b.p.distanceToSquared(p)):[]
     sources.forEach((o,i)=>{
       const q=closest[i]
@@ -86,7 +86,7 @@ export function setupWalking({camera,canvas,control,scene,groups,focus,exit,ente
       const y=q.p.y
       o.position.copy(q.p)
       o.position.y-=q.hall?.12:y<4.65?.385:.29
-      const style=q.hall?(q.p.x>237?[0xffdfa9,9.1,9.25]:[0xe5f3ff,12.2,11.8])
+      const style=q.entrance?[q.entrance==='warm'?0xffdea5:0xe4efff,5.8,3.95]:q.hall?(q.p.x>237?[0xffdfa9,9.1,9.25]:[0xe5f3ff,12.2,11.8])
         :y<2.35?[0xffefba,5.44,3.6]:y<2.46?[0xffd695,7.1,6.7]
         :y<3?[0xe8fff6,7.5,6.14]:y<3.61?[0xffe8bf,9.4,9.7]
         :y<4.65?[0xe6f8ff,10,11.2]:[0xffda9d,17.7,59.7]
@@ -110,6 +110,17 @@ export function setupWalking({camera,canvas,control,scene,groups,focus,exit,ente
    if(v.name==='中轴白棚')return [219.25,10.91,3.324,0.,3.]
    if(v.name==='教学楼中央庭院')return [219.25,-88.11,.17,0.,7.4]
    if(v.name==='体育馆北侧天桥')return [-313.83,-218.32,6.401,0.,1.]
+   if(v.name==='东门')return [843.81,63.405,.067,-96.,3.]
+   if(v.name==='西北门')return [-529.01,-202.13,.069,123.1,3.]
+   if(v.name==='生活东区东门')return [402.82,-406.5,.066,-90.,2.4]
+   if(v.name==='西三 · 麦当劳')return [-562.37,-400.13,.184,193.,9.]
+   if(v.name==='西六打印店')return [-655.04,-402.67,.063,180.,3.]
+   if(v.name==='阿里之门')return [-632.41,-404.67,.063,180.,3.]
+   if(v.name==='西一沿街')return [-531.17,-406.35,.062,-3.,5.]
+   if(v.name==='东一驿站')return [313.19,-314.93,.082,9.2,4.4]
+   if(v.name==='东十校园卡服务点')return [-13.39,-337.14,.083,91.,2.1]
+   if(v.name==='西七校园卡服务点')return [-713.26,-430.77,.061,90.,3.1]
+   if(v.name==='排球场')return [-443.52,35.2,.17,180.,2.]
    if(v.name==='湖西足球场')return [16.4,99.75,.16,180.,1.]
    if(v.name==='南门共享平台')return [399.1,361.51,5.55,171.34,7.74]
    const alias={'工大创谷':'教学楼','生活西区东门':'生活西区','西区3栋':'西三宿舍','教六紫风铃花径':'教六花径','东一一楼入口':'东一正门','广工通道南口':'教六天桥','全校':'南门','工大广场':'南门','体育区':'中心田径场','教学区':'教学楼','南门广场':'南门','创新大道':'图书馆'}

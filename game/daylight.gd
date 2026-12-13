@@ -5,20 +5,22 @@ var evening=false
 var night=false
 var lamps=PackedVector3Array()
 var interior=PackedVector3Array()
+var door_lamps={}
 var in_hall=false
 var lights=[]
 var bounce=[]
 const TIMES=["晴天","傍晚","夜景"]
 const EMISSION={
+    "橱窗灯箱":["ffeece",.637,1.28],"展示柜玻璃":["fff5e4",.367,.783],
     "图书馆采光顶":["f0f7ff",1.7,.53],"馆内灯带":["ebf5fb",1.8,2.8],"门厅暖光":["ffdda3",1.97,2.7],
     "图书馆穿孔遮阳屏":["e1f6ff",.068,2.7],"图书馆内窗":["f3faf4",.22,3.12],
     "西区廊灯":["e8f7ff",1.83,3.73],"西区暖光":["ffc974",1.26,3.02],
-    "庭院灯罩":["fff1bf",1.93,4.32],"西区橱窗":["fff1db",.57,1.31],
-    "西三落地窗":["fff6e5",.48,1.04],
+    "庭院灯罩":["fff1bf",1.93,4.32],
+    "西三落地窗":["fff9ed",.417,.716],
     "玻璃幕墙":["f2b572",.145,.174],"教室窗":["f2b572",.063,.109],
     "宿舍窗及空调机":["f2b572",.063,.071]
 }
-const SHOP_SIGNS=["便利店","营业厅","图文服务","生活服务","社区服务","快递服务"]
+const SHOP_SIGNS=["便利店","营业厅","图文服务","生活服务","社会主义核心价值观教育体验馆","饮品","东一文印室","菜鸟驿站","西六打印店","阿里之门","麦当劳"]
 func period():
     return 2 if night else (1 if evening else 0)
 func cycle():
@@ -107,6 +109,7 @@ void sky(){
     set_sunset(false)
 
 func collect_lighting(campus):
+    door_lamps=campus.get_meta('door_lamps',{})
     for p in campus.get_meta("campus_lamps",PackedVector3Array()):
         if p.x>199. and p.x<259. and p.z>125. and p.z<160.:
             interior.append(p)
@@ -119,7 +122,7 @@ func collect_lighting(campus):
                     if not mt:continue
                     var title=mt.resource_name
                     if title in EMISSION:emissive[mt]=EMISSION[title]
-                    elif title in SHOP_SIGNS:emissive[mt]=["fff6e9",1.51,3.55]
+                    elif title in SHOP_SIGNS:emissive[mt]=["fff6e9",1.28,2.54]
     for j in range(18):
         var o=SpotLight3D.new()
         o.rotation_degrees=Vector3(-90.,0.,0.)
@@ -219,11 +222,13 @@ func _process(dt):
         in_hall=visit
         timer=1.
         for o in lights+bounce:o.visible=false
-    if not evening and not visit:return
+    if not evening and not visit and door_lamps.is_empty():return
     timer+=dt
     if timer<.36:return
     timer=0.
     var nearby=[]
+    for p in door_lamps:
+        if c.distance_squared_to(p)<23.*23.:nearby.append(p)
     if evening:
         for p in lamps:
             if c.distance_squared_to(p)<75*75:nearby.append(p)
@@ -241,18 +246,24 @@ func _process(dt):
             var spec=light_profile(p.y)
             if indoor:
                 spec=["ffdaa8",8.6,8.9] if p.x>237. else ["e8f4ff",12.3,10.4]
+            if p in door_lamps:
+                # Low retail soffits illuminate the counter behind the glazing too.
+                var low=p.y<2.4
+                spec=['ffe0b6' if door_lamps[p]=='warm' else 'e3efff',5.3,
+                      (2.06 if low else 1.56) if evening else 1.428]
             light.global_position=p
             light.rotation_degrees.x=-134. if indoor and abs(p.x-244.8)<.03 else -90.
             light.light_color=Color(spec[0])
             light.spot_range=spec[1]
             light.light_energy=spec[2]*(1. if night else .74)*(1.-smoothstep(44.,74.,c.distance_to(p)))
 
-            if j<bounce.size() and (p.y<4.7 or indoor):
+            if j<bounce.size() and (p.y<4.7 or indoor or p in door_lamps):
                 var fill=bounce[j]
                 fill.visible=true
                 fill.global_position=p-Vector3(0,.70,0)
                 fill.light_color=light.light_color
-                fill.light_energy=light.light_energy*(.277 if indoor else .128)
+                var counter=p in door_lamps and p.y<2.4
+                fill.light_energy=light.light_energy*(.277 if indoor else (.40 if counter else .128))
 
 # Heights are the authored lamp centres. Keep lights short-ranged near walls.
 func light_profile(h):

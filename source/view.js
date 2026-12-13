@@ -111,7 +111,13 @@ function focusShadow(force=false){
 }
 // Keep leaf silhouettes and trunk placement at distance. Small branches,
 // racks and spokes leave the render set well before a building disappears.
-const nearPoint=new T.Vector3()
+const nearPoint=new T.Vector3(),facadeParts=[]
+function trimByDistance(){
+ for(const [mesh,pivot,radius] of facadeParts){
+   const limit=radius+(eco?134:236)
+   mesh.visible=camera.position.distanceToSquared(pivot)<limit*limit
+ }
+}
 function ranges(label,material){
  const tree=/乔木|花木|紫风铃/.test(label)
  if(tree&&material==='立面与构件')return eco?[78,108]:[146,223]
@@ -187,6 +193,7 @@ function paint(){
   streamLayers(camera.position,control.target,range,Boolean(walker?.active))
   if(!walker?.active)reduceProps(d)
   crowns.update(camera.position,control.target,d,Boolean(walker?.active))
+  trimByDistance()
   updateLake()
   const stats=output.render()
   if(!walker?.active)overlay()
@@ -259,6 +266,13 @@ async function start(){
  model.scene.traverse(o=>{
   if(!o.isMesh)return
   mats.add(o.material)
+  let level=o
+  while(level.parent&&level.parent!==model.scene)level=level.parent
+  if(level.name.startsWith('14_')||level.name.startsWith('14 ')){
+    if(!o.geometry.boundingSphere)o.geometry.computeBoundingSphere()
+    const bounds=o.geometry.boundingSphere.clone().applyMatrix4(o.matrixWorld)
+    facadeParts.push([o,bounds.center,bounds.radius])
+  }
   const offsite=o.name.includes('校外')||o.parent?.name.startsWith('12_')||o.parent?.name.startsWith('12 ')
   o.castShadow=!offsite;o.receiveShadow=true
   if(offsite)o.userData.offsite=true

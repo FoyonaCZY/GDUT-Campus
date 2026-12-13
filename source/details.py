@@ -24,6 +24,8 @@ def outdoor_unit():
 
 def articulate(m,g,inner,n,base,fh,style,rng):
     dom=style=='dorm'
+    from frontage import shop_clearance
+    omit=shop_clearance(m.meta.get('cad'))
     lift=int(base>=fh-.001)
     h=base+fh*(n-lift)
     if dom:outdoor_unit()
@@ -59,9 +61,10 @@ def articulate(m,g,inner,n,base,fh,style,rng):
         if d>15:
             for u in seq(.04,.96,max(1,int(d/29))):
                 x,y=offset(at(a,b,u),v,-.21)
-                m.pole(x,y,.06,.086,h,'9ea9a7',6)
+                foot=base if omit is not None and omit.contains(Point(x,y)) else .06
+                m.pole(x,y,foot,.086,h-foot,'9ea9a7',6)
     # Underside details on pilotis. Real shadows remain visible through the ground floor.
-    if base>2:
+    if base>2 and not m.meta.get('shop_front'):
         for p in parts(g):
             x,y,X,Y=p.bounds
             if X-x<15:continue

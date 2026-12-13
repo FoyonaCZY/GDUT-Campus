@@ -21,7 +21,7 @@ def proxy(w,h,d):
     return a[faces]
 
 clouds=[];lamps=[]
-exterior={i for group in j['nodes'] if group['name'].startswith('12 ') for i in group.get('children',[])}
+exterior={i for group in j['nodes'] if group['name'].startswith(('12 ','14 ')) for i in group.get('children',[])}
 for index,nd in enumerate(j['nodes']):
     if 'mesh' not in nd or index in exterior:continue
     name=nd['name']
@@ -64,6 +64,8 @@ from west_quarter import fixture_centres
 from junction import lights as junction_lights
 from library_hall import lighting as reading_lights
 lamps.extend([list(v) for v in fixture_centres()+junction_lights()+reading_lights()])
+for node in j['nodes']:
+    lamps.extend(node.get('extras',{}).get('soffit',[]))
 Path('data/lamps.json').write_text(json.dumps(lamps,separators=(',',':')))
 s=Path('game/campus.gd').read_text(encoding='utf8').split('const PLACES=')[1].split('var walker')[0].strip()
 s=re.sub(r',\s*}', '}', s)

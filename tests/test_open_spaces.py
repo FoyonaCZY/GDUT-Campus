@@ -111,6 +111,42 @@ class OpenSpaces(unittest.TestCase):
             self.assertFalse(any(.51<h<3.37 for h in heights))
             self.assertTrue(max(heights)<9.4,heights)
 
+    def test_canteen_neighbours_have_closing_walls_not_pilotis(self):
+        # Horizontal ray at eye height through the exported triangle soup.
+        # Probe both the shop backs and the return walls, not a single pier.
+        for index,side,minimum,maximum,lo,hi in [
+            (1,'x',-424.91,-417.,-569.,-495.),(1,'z',-496.,-490.,-440.,-421.),
+            (5,'z',-594.,-588.,-343.,-323.),(6,'z',-595.,-588.,-391.,-371.),
+            (6,'x',-396.,-388.,-700.,-594.),(7,'x',-424.,-415.,-700.,-599.),
+            (13,'x',-427.,-413.,-976.,-895.)]:
+            points=self.mesh['西区'+str(index)+'栋'][0]
+            axis=0 if side=='x' else 2
+            along=2-axis
+            cut=points[(points[:,:,1].min(1)<1.51)&(points[:,:,1].max(1)>1.51)]
+            crossings=[]
+            for j in range(3):
+                a=cut[:,j];b=cut[:,(j+1)%3]
+                mask=(a[:,1]<1.51)!=(b[:,1]<1.51)
+                t=np.full(len(a),np.nan)
+                t[mask]=(1.51-a[mask,1])/(b[mask,1]-a[mask,1])
+                crossings.append(a+t[:,None]*(b-a))
+            ends=np.stack(crossings,axis=1)
+            left,right=np.nanmin(ends,axis=1),np.nanmax(ends,axis=1)
+            hit=(left[:,along]<maximum)&(right[:,along]>minimum)
+            samples=np.linspace(lo,hi,72)
+            covered=[np.any(hit&(left[:,axis]<=q)&(right[:,axis]>=q)) for q in samples]
+            self.assertGreater(np.mean(covered),.94,(index,side,samples[np.logical_not(covered)]))
+
+    def test_volleyball_grid_and_tree_bed(self):
+        self.assertNotIn('太极广场',self.mesh)
+        name='排球场与北侧林荫道'
+        pts=self.mesh[name][0]
+        nets=pts[(np.ptp(pts[:,:,2],axis=1)<.01)&(np.ptp(pts[:,:,0],axis=1)>9.)&
+                 (np.ptp(pts[:,:,1],axis=1)>.89)&(np.abs(pts[:,:,1].max(1)-2.62)<.01)]
+        self.assertEqual(len(nets),12)  # two triangles per net
+        self.assertTrue(any(.1<h<.17 for h in self.heights(-456.41,2.63,name)))
+        self.assertLess(max(self.heights(-443.,-4.,name)),.09)
+
     def test_library_has_a_lit_well_and_open_balconies(self):
         h=self.heights(219.21,142.112,'图书馆 · 校史馆')
         self.assertTrue(any(x>34. for x in h))

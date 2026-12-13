@@ -83,7 +83,7 @@ async function run(){
   await p.keyboard.press("m")
   await p.waitForSelector('#walk-ui[hidden]',{state:'attached'})
   await shot("restored")
-  if(process.argv.includes('--recent')){
+  if(process.argv.includes('--recent')||process.argv.includes('--survey')){
     await p.locator('#light').click()
     await phase(2)
     await shot('library-night-map')
@@ -120,7 +120,10 @@ async function run(){
     const rows=[['西三食堂','west-dining'],['西三宿舍','west-court'],['生活西区东门','west-gate'],
       ['教六天桥','junction'],['东一一楼入口','east-door'],['工大创谷','maker'],
       ['中轴白棚','canopy'],['教学楼中央庭院','north-yard'],['教六紫风铃花径','blossom'],
-      ['体育馆北侧天桥','arena-bridge'],['湖西足球场','pitch'],['南门共享平台','palm-terrace']]
+      ['体育馆北侧天桥','arena-bridge'],['湖西足球场','pitch'],['南门共享平台','palm-terrace'],
+      ['西一沿街','shops'],['东一驿站','parcel'],['西七校园卡服务点','cardWest'],['东十校园卡服务点','cardEast'],
+      ['西六打印店','print'],['阿里之门','shop6'],['西三 · 麦当劳','mc'],['排球场','volley'],
+      ['东门','eastgate'],['西北门','nwgate'],['生活东区东门','residence-east']]
     for(const [name,key] of rows){
       await p.locator('#query').fill(name)
       await p.locator('#results button').filter({hasText:name}).first().click()

@@ -30,7 +30,7 @@ def signage(data,name):
     # Edge-preserving resize. Keep the original alpha cutoff at full resolution.
     with Image.open(io.BytesIO(data)) as layer:
         long_side=1536 if name in ('sign_southwall','sign_entrepreneur_en') else 1040
-        short_side=142 if name in ('sign_library','sign_gorge','sign_dream','sign_takeoff','sign_eastonefront') else 102
+        short_side=142 if name in ('sign_library','sign_gorge','sign_dream','sign_takeoff','sign_eastonefront') else 86
         layer.thumbnail((long_side,short_side) if layer.width>layer.height else (short_side,long_side),
                         Image.Resampling.LANCZOS)
         dest=io.BytesIO()
@@ -176,12 +176,15 @@ def build():
             mat=gl['materials'][item['material']]['name']
             # Only solid-colour, small decorative elements can be deferred.
             # Roads, paths, water, signs and complete collision geometry stay separate.
-            if layer in ('01','02','03','04','05','06','07','08','13') and mat=='立面与构件' and set(attrs)=={'POSITION','COLOR_0'}:
+            if layer in ('01','02','03','04','05','06','07','08','13','14') and mat=='立面与构件' and set(attrs)=={'POSITION','COLOR_0'}:
                 pos=attrs['POSITION'];col=attrs['COLOR_0']
                 a,b,c=pos[indices].transpose((1,0,2))
                 area=.5*np.linalg.norm(np.cross(b-a,c-a),axis=1)
                 mid=(a+b+c)/3+translation
                 detail=(area<.75)&(mid[:,1]>.24)
+                if layer=='14':
+                    detail=(area<1.14)
+                    if detail.all():detail[:12]=False
                 if layer=='08':detail&=mid[:,1]>.9
                 if layer=='07':detail&=mid[:,1]>1.6
                 if detail.sum()>=30:

@@ -84,7 +84,7 @@ def qiushi(m,g,bid,n):
         m.box(sx,Y-2.718,h+.69,1.36,.06,.6,'727c7f')
     if bid==10:
         for k in [11,12]:walkway(m,B[k],5.25,True)
-        for sx in (x+15,x+44,X-20):
+        for sx in (x+44,X-20):
             p=rect(sx-11,Y+2.7,sx+11,Y+6.65)
             bed(p);reserve(p)
             for v in seq(sx-10,sx+10,12):hedge(v,Y+3.2,.78,.16)

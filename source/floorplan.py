@@ -31,6 +31,12 @@ def save_map():
     poly(frame(disk(-700,-11,84),3),'#efe6d0')
     for x in [-372,-347,-322,-297,-271,-252,-233,-210,-191,-172,-153]:
         for y in ([25,57,89]if x<-286 else [46,78,110]):poly(rect(x-8,y-14,x+8,y+14),'#789192')
+    from volleyball import PAD,ROWS,LANES,TREE,WALK
+    poly(PAD,'#619aba')
+    for u in ROWS:
+        for v in LANES:poly(rect(u-4.52,v-9.,u+4.52,v+9.),'#df986b')
+    poly(path(smooth(WALK,3),3.85),'#e9decb')
+    poly(disk(*TREE,2.73),'#729760')
     poly(rect(-5.65,102.,61.75,205.34),'#6d9974')
     poly(frame(rect(-2.14,105.5,58.31,201.86),.71),'#eff7e9')
     poly(rect(-316.9,-269.73,-310.82,-177.88),'#ede8cf')

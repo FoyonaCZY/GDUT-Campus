@@ -4,6 +4,7 @@ from trees import nursery
 from shapely import prepare,contains_xy,intersects_xy
 from shapely.strtree import STRtree
 import layout as land
+from arrivals import protected
 from collections import Counter,defaultdict
 
 def furniture(sc):
@@ -45,6 +46,7 @@ def furniture(sc):
                 d=perp(v,v2)
                 xy=offset(v,d,side*(w/2+(.55 if kind=='walk' else .83)))
                 x,y=xy
+                if protected(x,y,.252):continue
                 if -595<x<-483 and -533<y<-388:continue
                 if 51.<x<137.5 and -195.<y< -139.:continue
                 if abs(x-96)<180 and abs(y+213)<23:continue
@@ -105,6 +107,7 @@ def vehicles(sc):
         for j in range(n):
             if rng.random()<.17:continue
             sx,sy=offset(a0,u,(j+.5)*.71)
+            if protected(sx,sy,.913):continue
             sc.place(rng.choice(cycles),'11 单车与停车','单车',sx+rng.uniform(-.08,.08),sy+rng.uniform(-.12,.12),.22,d+pi/2+rng.uniform(-.26,.26),rng.uniform(.93,1.04))
         reserve(p.buffer(.3))
     sc.finish(m)
@@ -116,6 +119,7 @@ def vehicles(sc):
             sy=y+row*11.2
             for j in range(count):
                 sx=x+2.65*j
+                if protected(sx,sy,2.3):continue
                 p=rect(sx-1.325,sy-2.76,sx+1.325,sy+2.76)
                 if p.intersects(land.roadway) or p.intersects(land.hard) or not base.contains(p):continue
                 m.poly(p,.151,'8c8f90','asphalt')
@@ -152,6 +156,7 @@ def populate(sc):
     # Sample a canopy spacing rule using a grid to avoid overplanting.
     points=defaultdict(list)
     def scatter(x,y,kind,size,z,sep):
+        if protected(x,y,.73):return False
         xx,yy=int(x//10),int(y//10)
         for i in range(xx-1,xx+2):
             for j in range(yy-1,yy+2):
@@ -206,9 +211,10 @@ def populate(sc):
         scatter(x,y,k,s,zAt(x,y),sep)
         if len(sc.g['nodes'][sc.groups['09 乔木']]['children'])>6490:break
     for sx,sy,scale,z in shrubs:
+        if protected(sx,sy,.318):continue
         sc.place(table['bush1'],'09 灌木','灌木',sx,sy,z,rng.uniform(-1,1),scale)
     for x,y in pts[:4400]:
-        if rng.random()>.47 or contains_xy(near,x,y):continue
+        if rng.random()>.47 or contains_xy(near,x,y) or protected(x,y,.41):continue
         col=rng.choice([0,0,1,2]) if rng.random()>.04 else 3
         sc.place(table['bush'+str(col)],'09 灌木','灌木',x,y,zAt(x,y),rng.uniform(-3,3),rng.uniform(.56,1.62))
     wayfinding(sc)

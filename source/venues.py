@@ -170,6 +170,7 @@ def gym(sc):
     arena.bridge(m)
     sc.poi('体育馆北侧天桥',-313.83,-221.,6.4,91.,-.94,.49,'道路','体育馆 连廊')
     m.pole(-406,-180,.26,7.9,6.3,ivory,24)
+    reserve(rect(-430.71,-65.99,-395.46,-46.07))
     stairs(m,(-413,-48),(-413,-66),32,.14,5.48,4)
     sc.finish(m)
     sc.poi('体育馆',-385,-121,10,185,-.46,.49,'运动场','多功能体育馆')
@@ -177,7 +178,7 @@ def gym(sc):
     p=rect(-379,-62,-285,2)
     reserve(p)
     m.prism(p,.02,4.47,'c7c6bb','dfded7')
-    for x,c in [(-354,'56abc5'),(-314,'4085a9')]:
+    for x,c in [(-354,'29addd'),(-314,'218fc1')]:
         g=rect(x-13.1,-59,x+13.1,-9)
         m.poly(g,4.53,c,'pool',6)
         m.poly(g.buffer(1)-g,4.62,white)
@@ -206,10 +207,10 @@ def fence(m,x,y,X,Y,h=3.2,gate=None):
 def court(m,x,y,kind):
     tennis=kind=='tennis';volley=kind=='volley'
     w,h=(5.49,11.885) if tennis else ((4.5,9) if volley else (7.5,14))
-    col='5a9683' if tennis else ('ce8466' if volley else '457cab')
+    col='5a9683' if tennis else ('ed976c' if volley else '457cab')
     pad=rect(x-w-1.45,y-h-1.6,x+w+1.45,y+h+1.6)
     reserve(pad)
-    m.poly(pad,.161,'439982' if not tennis else '477d9e','asphalt',8)
+    if not volley:m.poly(pad,.161,'439982' if not tennis else '477d9e','asphalt',8)
     g=rect(x-w,y-h,x+w,y+h)
     m.poly(g,.179,col,'asphalt',8)
     m.poly(frame(g,.103),.201,white)
@@ -244,8 +245,6 @@ def courts(sc):
         for y in [25,57,89]:court(m,x,y,'basket')
     for x in [-271,-252,-233,-210,-191,-172,-153]:
         for y in [46,78,110]:court(m,x,y,'basket')
-    for x in [-486,-471,-456,-441,-426,-411]:
-        for y in ([65] if x<-460 else [53,78]):court(m,x,y,'volley')
     for x in [-580,-560,-540,-520]:
         for y in [-98,-137]:court(m,x,y,'tennis')
     for x in [-587,-569,-551,-533]:
@@ -264,15 +263,9 @@ def courts(sc):
     sc.finish(m)
     sc.poi('篮球场',-246,72,1,189,-.29,.82,'运动场','篮场')
     sc.poi('网球场',-560,-120,2,158,.02,.69,'运动场','网球中心')
-    sc.poi('排球场',-450,65,2,123,.14,.63,'运动场','沙排')
-    m=Mesh('07 体育场地','太极广场')
-    p=disk(-443,-4,32,50)
-    m.poly(p,.177,'dfdacb','stone')
-    m.poly(frame(p,1.4),.204,'535a57')
-    half=(p&rect(-443,-50,-409,37)).union(disk(-443,-19.5,15.5))-disk(-443,11.5,15.5)
-    m.poly(half,.21,'62665f','stone',9)
-    for t,c in [(-1,'eeeadd'),(1,'484e53')]:m.poly(disk(-443,-4+t*15.5,4),.24,c)
-    reserve(p);paved(disk(-443,-4,34));sc.finish(m)
+    from volleyball import create as volleyball_courts
+    volleyball_courts(sc)
+
 def cricket(sc):
     m=Mesh('07 体育场地','板球场 · 弧形看台')
     x=-700;y=-11

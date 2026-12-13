@@ -24,7 +24,9 @@ def build(draft=False):
         from landscape import ground
         from outdoors import populate
         from west_quarter import survey
-        for task in [sports,culture,ground,survey,populate]:
+        from shops import district
+        import campus_gates,arrivals,promenades,dining_fronts
+        for task in [sports,culture,district,campus_gates.create,arrivals.create,promenades.create,ground,survey,dining_fronts.create,populate]:
             t=time.time()
             task(sc)
             print(task.__name__,round(time.time()-t,2),sc.ntri,flush=True)

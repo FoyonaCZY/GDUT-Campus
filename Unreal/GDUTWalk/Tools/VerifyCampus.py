@@ -67,7 +67,7 @@ def audit(name):
                     if u.get_editor_subsystem(u.StaticMeshEditorSubsystem).get_nanite_settings(mesh).get_editor_property('enabled'):nanite+=1
                 except Exception:pass
             actual[idx]=actual.get(idx,0)+count
-            if mesh.get_name().startswith('CampusMesh_') and source['meshes'][idx]['layer'].startswith('12 '):
+            if mesh.get_name().startswith('CampusMesh_') and source['meshes'][idx]['layer'].startswith(('12 ','14 ')):
                 if str(comp.get_collision_profile_name())!='NoCollision':summary['errors'].append([name,'scenery must not block',idx])
     note.update(meshes=len(actual),placements=sum(actual.values()),nanite_meshes=nanite,complex_colliders=collisions,lamps=lamps)
     note.update(boundary_segments=boundaries,surface_slots=assigned)
@@ -83,7 +83,7 @@ def audit(name):
     note['glow_materials']=len(glows)
     if name!='Campus':
         prefix='MI_Night_' if name.endswith('Night') else 'MI_Dusk_'
-        if not {prefix+n for n in ('Stacks','LibraryScreen','Canteen','Shop','Garden')}.issubset(glows):
+        if not {prefix+n for n in ('Stacks','LibraryScreen','Canteen','DisplayRack','MenuBox','Garden')}.issubset(glows):
             summary['errors'].append([name,'missing light surfaces',sorted(glows)])
         if lamps<=state['reading_lamps']:summary['errors'].append([name,'no road lights'])
     elif glows or lamps!=state['reading_lamps']:summary['errors'].append([name,'day lighting'])
@@ -111,7 +111,7 @@ def audit(name):
         ('图书馆进门',[258.,7.12,142.395],[233.21,7.12,142.395],False),
         ('馆内采光顶',[219.26,36.7,142.14],[219.26,34.,142.14],True),
         ('图书馆挑空',[219.26,34.02,142.14],[219.26,1.,142.14],False),
-        ('教学楼中轴',[219.25,4.98,11.16],[219.25,4.98,-52.6],False),
+        ('教学楼中轴',[220.55,4.98,11.16],[220.55,4.98,-52.6],False),
         ('白棚西线',[214.297,4.98,11.16],[214.297,4.98,-52.6],False),
         ('白棚东线',[224.21,4.98,11.16],[224.21,4.98,-52.6],False),
         ('教四教六露天庭院',[219.25,26.,-96.72],[219.25,1.02,-96.72],False),
@@ -124,6 +124,11 @@ def audit(name):
         ('东一食堂正门',[208.48,1.44,-506.71],[208.48,1.44,-514.72],False),
         ('体育馆天桥',[-313.83,7.21,-238.2],[-313.83,5.67,-238.2],True),
         ('湖西独立足球场',[16.4,1.42,97.66],[16.4,1.42,205.58],False),
+        ('白棚花钵',[219.196,4.8,-6.041],[219.196,3.7,-6.041],True),
+        ('排球场通道',[-443.535,1.48,34.51],[-443.535,1.48,91.51],False),
+        ('东区入口',[404.,1.51,-406.5],[375.,1.51,-406.5],False),
+        ('教学区东门',[842.,1.51,63.72],[798.,1.51,67.4],False),
+        ('西北门',[-529.,1.4,-202.02],[-513.,1.4,-191.62],False),
         ('西区健身带旁',[-565,1.4,-502],[-481,1.4,-502],False),
         ('田径场看台底层',[-253,1.4,-123],[-274,1.4,-123],False),
         ('广工通道',[96,1.42,-185],[96,1.42,-243],False),

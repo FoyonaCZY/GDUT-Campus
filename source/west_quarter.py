@@ -11,42 +11,53 @@ from PIL import Image,ImageDraw
 green='45766a'
 NORTH=-581.35
 
+def dining_window(im,d,rng):
+    # Frosted lower panes, a cooler suspended ceiling and bright strip
+    # reflections. Keep the glazing legible even when lit at night.
+    w,h=im.size
+    im.paste('#a99c87',(0,0,w,h))
+    for i in range(8):
+        x=128*i
+        body=rng.choice(['#b2af9e','#beb09a','#b2ad96','#a59f93'])
+        d.rectangle((x,0,x+127,h),body)
+        d.rectangle((x,0,x+127,113),'#939891')
+        d.polygon([(x,0),(x+126,0),(x+102,99),(x+18,99)],'#c7c4b7')
+        d.rectangle((x+18,34,x+108,41),'#fffff3')
+        d.rectangle((x,116,x+127,135),'#8a9aab')
+        d.rectangle((x,124,x+127,129),'#c5d0df')
+        d.rectangle((x,139,x+127,153),'#7c766d')
+        d.polygon([(x,157),(x+125,157),(x+101,240),(x+11,240)],'#cdcbc0')
+        d.rectangle((x+8,171,x+105,179),'#f9f8f0')
+        d.rectangle((x+37,185,x+88,218),'#b1afa2')
+        if i%3!=1:
+            d.rectangle((x+6,227,x+120,275),['#b09c8b','#86979b','#b3ae94'][i%3])
+            for j in range(4):
+                t=x+11+26*j
+                d.rectangle((t,232,t+23,240),'#e3dac7')
+                d.rectangle((t+1,249,t+22,264),'#ccc0aa')
+        d.rectangle((x,315,x+127,359),'#b0a082')
+        d.rectangle((x,330,x+127,339),'#817865')
+        d.rectangle((x,362,x+127,467),'#caba97')
+        for t in range(0,128,8):d.line((x+t,364,x+t,461),'#b6a88c')
+        d.rectangle((x,465,x+127,476),'#9d967e')
+        d.rectangle((x+2,0,x+6,h),'#696d68')
+    # Blur only the interior. The surrounding mullions are modelled in 3D.
+    from PIL import ImageFilter
+    im.paste(im.filter(ImageFilter.GaussianBlur(1.87)))
+
 def finishes():
-    if 'west_shop' in materials:return
+    if 'west_canteen' in materials:return
     for key,title,rough in [('west_strip','西区廊灯',.32),('west_amber','西区暖光',.39),
                             ('west_lamp','庭院灯罩',.36),('west_wet','湿润石板',.29)]:
         materials[key]=dict(name=title,rough=rough,metal=.16 if key=='west_wet' else 0)
-    for k in ('shop','canteen','brick','tile','stucco','louvre'):
+    for k in ('canteen','brick','tile','stucco','louvre'):
         n=1024 if k not in ('tile','louvre') else 512
         h=512 if k!='stucco' else 256
         im=Image.new('RGB',(n,h),'#d3cebb')
         d=ImageDraw.Draw(im)
         rng=random.Random(43289+len(k))
-        if k in ('shop','canteen'):
-            im.paste('#92846b' if k=='shop' else '#aeaea4',(0,0,n,h))
-            # Lit windows, deep ceiling and alternating opaque panels.
-            for i in range(8):
-                x=128*i
-                d.rectangle((x,7,x+126,110),'#cbc9ad')
-                d.rectangle((x,110,x+126,h),'#a99678' if k=='shop' else '#d9d6ba')
-                d.polygon([(x,0),(x+126,0),(x+97,83),(x+18,83)],'#c9c3a2')
-                d.rectangle((x+17,32,x+110,41),'#ffffdf')
-                if k=='shop':
-                    d.rectangle((x+8,130,x+124,394),'#8a7b68')
-                    for j in range(4):
-                        y=138+j*63
-                        for t in range(7):
-                            clr=rng.choice(['#965950','#aec1bf','#caa747','#eee8bf','#ce8056','#445c67','#69887e'])
-                            d.rectangle((x+10+t*16,y+rng.randrange(16),x+24+t*16,y+47),clr)
-                            d.rectangle((x+11+t*16,y+24,x+21+t*16,y+29),'#c8bca5')
-                        d.rectangle((x+6,y+46,x+127,y+53),'#e9e6c8')
-                else:
-                    for dx in range(0,128,16):d.rectangle((x+dx,150,x+dx+5,467),'#cec7ac')
-                    d.rectangle((x,180,x+126,193),'#e5e1cb')
-                    d.rectangle((x,337,x+126,350),'#eee8d2')
-                d.rectangle((x,417,x+127,510),'#c8ba97' if k=='shop' else '#ada990')
-                d.rectangle((x,441,x+127,446),'#ecdcbd')
-                d.rectangle((x+3,0,x+6,510),'#8b927d')
+        if k=='canteen':
+            dining_window(im,d,rng)
         elif k=='louvre':
             im.paste('#344e4c',(0,0,n,h))
             for y in range(0,512,22):
@@ -75,52 +86,15 @@ def finishes():
         im=Image.fromarray(np.clip(arr+a,0,255).astype('u1'))
         file='west_'+k+'.jpg'
         im.save(folder/file,quality=88,subsampling=0)
-        name={'shop':'西区橱窗','canteen':'西三落地窗','tile':'架空层小方砖','brick':'西苑红砖','stucco':'西区水刷石','louvre':'西区百叶窗'}[k]
-        materials['west_'+k]=dict(name=name,tex=file,rough=.27 if k in ('canteen','shop') else .85)
+        name={'canteen':'西三落地窗','tile':'架空层小方砖','brick':'西苑红砖','stucco':'西区水刷石','louvre':'西区百叶窗'}[k]
+        materials['west_'+k]=dict(name=name,tex=file,rough=.27 if k=='canteen' else .85)
 
 def luminous(m,x,y,z,w,d,h,kind='west_strip',tone='e3eee8'):
     m.box(x,y,z,w,d,h,tone,mat=kind)
 
-def fascia(m,origin,width,title,accent='485456'):
-    x,y=origin
-    m.box(x,y,2.5,width,.24,.698,accent)
-    sign(m,'svc_'+str(abs(round(x*10))),title,x,y+.154,2.613,min(width-.3,len(title)*.54),.51,(-1,0),'fcf5df')
-    luminous(m,x,y+.145,2.514,width-.22,.05,.043,'west_amber','ffdaa1')
-
-def storefronts(m):
-    # Ground-floor openings line the south elevation of West 1.
-    y=-418.66
-    spans=[(-570.65,-559.5,'生活服务'),(-559.25,-550.7,'图文服务'),
-           (-550.45,-539.4,'营业厅'),(-539.1,-525.85,'社区服务'),
-           (-525.6,-513.4,'便利店'),(-513.2,-504.7,'快递服务'),(-504.45,-493.,'生活服务')]
-    for k,(x,X,t) in enumerate(spans):
-        cx=(x+X)*.5;w=X-x
-        m.box(cx,y-.32,.118,w,.46,3.04,'746959')
-        m.wall((X,y),(x,y),.36,2.24,'ffffff','west_shop',w/8,1,k*.25,0.)
-        m.box(cx,y+.05,.13,w,.225,.26,'524d48')
-        m.box(cx,y+.03,2.29,w,.105,.133,'a4907e')
-        for u in seq(x+.1,X-.1,round(w/1.33)):
-            m.box(u,y+.085,.36,.066,.095,2.09,'605957')
-        for u in [x+.05,X-.05]:
-            m.box(u,y+.099,.12,.22,.246,2.93,'b6aa97')
-        if k==3:
-            m.box(cx,y+.157,.31,w-.64,.19,2.27,'aa4c44')
-            m.box(cx,y+.251,.46,6.34,.15,1.87,'e5e2d4')
-            m.box(cx,y+.332,.51,6.12,.05,1.78,'ca5548')
-            for sx in (x+.56,X-.56):
-                m.box(sx,y+.24,.19,.27,.24,2.31,'b48265')
-                luminous(m,sx,y+.368,.29,.04,.044,1.92,'west_amber')
-        fascia(m,(cx,y+.264),w,t,'653538' if k==3 else '454746')
-        door=cx+.56
-        m.box(door,y+.325,.16,2.31,.092,2.16,'465559')
-        for n in (-1,1):
-            m.box(door+n*.569,y+.391,.257,1.058,.066,1.93,'978874')
-            m.box(door+n*.137,y+.481,.751,.046,.059,1.011,'d7ddda')
-            luminous(m,door+n*.58,y+.431,1.78,.98,.048,.106,'west_amber')
-            luminous(m,cx+n*w*.28,y+.37,2.39,2.25,.26,.079,'west_amber','fcdda3')
-        # Security grilles above the light boxes, retracted in the evening.
-        for z in (2.27,2.36):m.box(cx,y+.189,z,w-.2,.16,.035,'b7aba0')
-        m.box(cx,y+.49,.106,w,.95,.095,'ada48e')
+def storefronts(m,trim):
+    from shops import west
+    west(m,trim)
     # Recessed windows and green gallery balustrades of the upper floors.
     for j in range(1,7):
         z=j*3.26
@@ -478,9 +452,11 @@ def survey(sc):
     reserve(rect(-592.24,-533.7,-569.19,-416.98))
     reserve(rect(-572.11,-519.91,-473.06,-490.51))
     m=Mesh('13 西区街景','西区东门 · 饭堂前场及西一沿街')
-    storefronts(m);food_front(m);court_street(m);lamps(m)
+    trim=Mesh('14 门窗细节','西一 · 店铺灯带和柜台')
+    storefronts(m,trim);food_front(m);court_street(m);lamps(m)
     avenue_crossings(m);court_details(m)
-    sc.finish(m)
+    sc.finish(m);sc.finish(trim)
+    sc.poi('西一沿街',-533.33,-418.7,1.73,29.,.11,.16,'生活西区','体验馆 社会主义核心价值观教育体验馆 商铺 西一底商')
     m=Mesh('13 西区街景','西一至西三 · 外廊和架空门厅')
     west_blocks(m)
     covered_link(m,-430.76,True)
@@ -489,13 +465,6 @@ def survey(sc):
     sc.finish(m)
     sc.poi('西三宿舍',-562.83,-502.12,3.32,27,-1.545,.186,'生活西区','西三门廊 西三栋 健身区')
     sc.poi('生活西区东门',-489.,-406.5,1.6,73,1.48,.32,'生活西区','西区东门 西生活区东门')
-    # The seasonal welcome arch is not modelled as a permanent gate.
-    m=Mesh('13 西区街景','西区东门 · 路侧标识')
-    for y in (-413.5,-399.2):
-        m.box(-487.8,y,.05,.56,1.54,1.77,'706a62')
-        m.box(-487.76,y,1.82,.77,1.7,.155,'8c322e')
-        sign(m,'eastWest','生活西区',-487.49,y,.89,1.34,.38,(0,1),'f6f3e8')
-    sc.finish(m)
 
 def parked_bikes(sc,cycles):
     rng=random.Random(771)

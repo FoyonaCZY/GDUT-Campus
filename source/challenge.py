@@ -120,11 +120,6 @@ def teaching_end(m):
     for yy in seq(-118.9,-97.2,18):m.box(128.86,yy,.18,.147,.116,3.71,'c5d3d3')
     m.box(128.76,-108.04,3.29,.35,22.48,.78,'355555')
     sign(m,'maker','国家级创新创业教育实践基地 · 工大创谷',128.51,-108.,3.31,18.6,.79,(0,-1),'edd9ac')
-    # Qiushi is identified at the ground-level lobby.
-    m.box(485.38,-166.86,3.42,23.14,.35,1.36,'e6e6d9')
-    sign(m,'qslab','求是科技楼',485.38,-166.63,3.53,8.66,1.21,(-1,0),'886333')
-
-
 def diagram():
     """A small local campus diagram from CAD polygons, for the map panel."""
     from PIL import Image,ImageDraw

@@ -5,7 +5,7 @@ uniform sampler2D sceneDepth;
 uniform float farLog;
 uniform vec2 lens;
 vec3 viewPos(vec2 screen){
-    float d=texture2D(sceneDepth,screen).r;
+    float d=textureLod(sceneDepth,screen,0.).r;
     float z=exp2(d*farLog)-1.;
     return vec3((2.*screen-1.)*lens,-1.)*z;
 }

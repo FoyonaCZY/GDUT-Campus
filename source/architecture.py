@@ -45,7 +45,7 @@ def column_grid(m,a,b,count,z,h,r,c=ivory,roundcol=True):
         if roundcol and h>9 and r>.41:m.column(x,y,z,r,h,'stucco',1,14)
         elif roundcol:m.pole(x,y,z,r,h,c,10)
         else:m.box(x,y,z,2*r,2*r,h,c)
-def edge_columns(m,shell,z,h,stride,r,c,roundcol=False):
+def edge_columns(m,shell,z,h,stride,r,c,roundcol=False,omit=None):
     seen=set()
     for a,b,d,n in edges(shell):
         if d<3:continue
@@ -53,6 +53,7 @@ def edge_columns(m,shell,z,h,stride,r,c,roundcol=False):
             x,y=at(a,b,t)
             tag=(round(x),round(y))
             if tag in seen:continue
+            if omit is not None and omit.covers(Point(x,y)):continue
             seen.add(tag)
             if roundcol:m.pole(x,y,z,r,h,c,10)
             else:m.box(x,y,z,2*r,2*r,h,c)
@@ -91,9 +92,17 @@ def block(m,g,n,style='office',tone='e4dfd2',trim='d3cbbb',fh=4.15,lift=0,top=Tr
     inner=clean(dil(g,-inset))
     if inner.is_empty:inner=g
     h=lift+n*fh
-    bottom=lift+fh if openfloor else lift
+    ground_level=openfloor or m.meta.get('shop_front',False)
+    bottom=lift+fh if ground_level else lift
     if openfloor or lift>.1:
-        edge_columns(m,dil(g,-1.38),0,bottom,7.8,.34 if dom else .46,ivory,not dom)
+        from frontage import shop_clearance
+        omit=shop_clearance(m.meta.get('cad'))
+        if dom and m.layer.startswith('05 '):
+            from residence_entry import choose
+            u,v,side,d=choose(m.name[:2],int(m.name[2:-1]),g)
+            clear=rect(u-d/2-.17,v-1.19,u+d/2+.17,v+4.5) if side[0]>0 else rect(u-d/2-.17,v-4.5,u+d/2+.17,v+1.19)
+            omit=clear if omit is None else omit|clear
+        edge_columns(m,dil(g,-1.38),0,bottom,7.8,.34 if dom else .46,ivory,not dom,omit)
         # Enclose lift/stair cores while freeing the ground-level galleries.
         corepieces=[]
         for p in parts(g):
@@ -103,6 +112,7 @@ def block(m,g,n,style='office',tone='e4dfd2',trim='d3cbbb',fh=4.15,lift=0,top=Tr
                 corepieces.append(rect(cx-3.4,y+2,cx+3.4,min(y+13,Y-2)))
         if corepieces:
             cores=union(corepieces).intersection(inner)
+            if omit is not None:cores=cores-omit
             m.prism(cores,.02,bottom-.03,tint(tone,.86),'b2b3ad')
             for a,b,d,norm in edges(cores):
                 if d>4 and abs(norm[1])>.8:
@@ -111,19 +121,19 @@ def block(m,g,n,style='office',tone='e4dfd2',trim='d3cbbb',fh=4.15,lift=0,top=Tr
     for a,b,d,norm in edges(inner):
         if d>4.3 and (abs(norm[1])>.53 or not dom or d>20):
             tex='dorm' if dom else 'glazing' if modern else 'office'
-            m.wall(a,b,bottom,h-bottom,'ffffff' if modern else tone,tex,max(.25,round(d/(15.4 if dom else 14.2)*4)/4),(n-int(openfloor))/(2 if modern else 1))
+            m.wall(a,b,bottom,h-bottom,'ffffff' if modern else tone,tex,max(.25,round(d/(15.4 if dom else 14.2)*4)/4),(n-int(ground_level))/(2 if modern else 1))
         else:m.wall(a,b,bottom,h-bottom,tone,'clad',max(1,d/6),n)
     if n>=2:
         articulate(m,g,inner,n,bottom,fh,style,random.Random(int(abs(g.centroid.x)*412)))
     # Floor plates and railings are visible from both the air and the ground.
     outer=list(edges(g))
-    for j in range(int(openfloor),n):
+    for j in range(int(ground_level),n):
         z=lift+fh*j
         for a,b,d,norm in outer:
             if not modern and d>4:
                 rail(m,offset(a,norm,-.06),offset(b,norm,-.06),z+.08,1.05,'a6afae' if dom else '929e9d')
             m.wall(a,b,z-(.32 if dom else .46),(.46 if dom else .62),trim if j else ivory)
-        if j==int(openfloor):
+        if j==int(ground_level):
             m.poly(g,z-.31,'a1a19a',flip=True)
         if not modern:
             m.poly(g,z+.069,'aea99e')
@@ -167,7 +177,11 @@ def residences(sc):
             if bid==112:
                 from calibration import west_court
                 west_court(m)
-            h=block(m,p,7,'dorm',tone,trim,3.26,openfloor=True)
+            from west_fronts import ENCLOSED,occupied
+            enclosed=iswest and idx in ENCLOSED
+            if enclosed:m.meta['shop_front']=True
+            h=block(m,p,7,'dorm',tone,trim,3.26,openfloor=not enclosed)
+            if enclosed:occupied(sc,m,idx,p)
             # Roof building number and covered vertical cores.
             for sx in (x+7,X-7):
                 if not p.intersects(Point(sx,cy)):continue
@@ -207,6 +221,8 @@ def residences(sc):
             prev.append((x,cy,X,Y))
             sc.poi(name,(x+X)/2,cy,11,143,.26,.41,zone,district[0]+str(idx)+' 宿舍'+(" 西三宿舍 西三栋" if iswest and idx==3 else ""))
             sc.finish(m)
+            from residence_entry import residence
+            residence(sc,district,idx,p)
 
 def ancillary(sc):
     for name,bid,floors,kind in [
@@ -262,6 +278,9 @@ def ancillary(sc):
                 west_four(m)
             paved(dil(g,5))
         sc.finish(m)
+        if kind=='dorm':
+            from residence_entry import apartments
+            apartments(sc,name,bid,g)
         if bid==18:sc.poi(name,-35.3,-348.,4.,37.,1.04,.31,zone)
         elif bid==84:sc.poi(name,-536.,-382.,4.6,59.,2.74,.33,zone,"西三饭堂 三饭堂 西三食堂")
         elif bid==118:sc.poi(name,-943.,-348.,4.,43.,-.35,.27,zone)

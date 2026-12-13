@@ -30,9 +30,10 @@ export async function daylight(scene,dome,ambient,light,sunDir,refresh){
  const options=new URLSearchParams(location.hash.slice(1))
  const periods=['晴天','傍晚','夜景']
  const glow={
+   '橱窗灯箱':[0xfff2d1,.09,.64,1.11],'展示柜玻璃':[0xfff3e2,.056,.36,.698],
    '西区廊灯':[0xc9e9ff,0,.97,1.71],'西区暖光':[0xffb75b,0,.94,1.43],
-   '庭院灯罩':[0xffe9ba,0,.96,1.89],'西区橱窗':[0xffead1,0,.48,1.17],
-   '西三落地窗':[0xfff3db,0,.41,.86],
+   '庭院灯罩':[0xffe9ba,0,.96,1.89],
+   '西三落地窗':[0xfff8ea,0,.397,.746],
    '图书馆采光顶':[0xdce9ff,1.3,.92,.43],'馆内灯带':[0xe7f3ff,1.12,1.63,1.92],
    '门厅暖光':[0xffdfa0,1.16,1.78,2.2],
    '图书馆穿孔遮阳屏':[0xd9edff,0,.12,1.72],
@@ -40,7 +41,7 @@ export async function daylight(scene,dome,ambient,light,sunDir,refresh){
    '玻璃幕墙':[0xffbf6a,0,.17,.135],'教室窗':[0xffbf6a,0,.096,.07],
    '宿舍窗及空调机':[0xffbf6a,0,.087,.058]
  }
- for(const name of ['便利店','营业厅','图文服务','生活服务','社区服务','快递服务'])
+ for(const name of ['便利店','营业厅','图文服务','生活服务','社会主义核心价值观教育体验馆','饮品','东一文印室','菜鸟驿站','西六打印店','阿里之门','麦当劳'])
     glow[name]=[0xfff1da,0,1.1,1.44]
  const emit=new Map()
  scene.traverse(o=>{

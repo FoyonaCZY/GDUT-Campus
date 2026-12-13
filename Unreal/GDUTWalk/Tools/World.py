@@ -124,12 +124,16 @@ def fixture(position,p,label,layer,radius,tint,reach,source):
 
 def reading_lights(position):
     data=json.loads((ART/'lamps.json').read_text(encoding='utf8'))
-    lamps=[p for p in data if is_reading(*p)]
+    lamps=[p for p in data if len(p)==3 and is_reading(*p)]
     for i,(x,h,z) in enumerate(lamps):
         near=x>237.
         tint=(1.,.74,.49) if near else (.79,.91,1.)
         fixture(position,[x,h,z],'中庭灯 %03d'%i,'光照/馆内',7.4 if near else 9.,tint,72.,32.)
-    return len(lamps)
+    doors=[p for p in data if len(p)==4]
+    for i,(x,h,z,kind) in enumerate(doors):
+        tint=(1.,.71,.4) if kind=='warm' else (.82,.93,1.)
+        fixture(position,[x,h,z],'檐下灯 %03d'%i,'光照/门廊',5.64,tint,54.,22.)
+    return len(lamps)+len(doors)
 
 def evening_lights(position):
     # The room, street and garden lamps never create additional shadow maps.
@@ -139,8 +143,8 @@ def evening_lights(position):
            (96,0),(95,-245),(320,67),(456,554),(365,329),(-710,-407),
            (222,46),(199,-502),(234,266),(411,395)]
     general=[];marked=[];special=0
-    for x,h,z in data:
-        if is_reading(x,h,z):continue
+    for x,h,z,*traits in data:
+        if traits or is_reading(x,h,z):continue
         if h>7.:
             general.append((x,h,z));continue
         if h<2.35:tone=(1.,.88,.62);radius=5.3
@@ -175,17 +179,17 @@ def balance(evening,night=False):
             setprop(light,'light_source_angle',1.52 if evening else 1.15)
             if night:
                 actor.set_actor_rotation(u.Rotator(roll=0.,pitch=-21.,yaw=118.),False)
-                light.set_intensity(.318)
-                light.set_light_color(u.LinearColor(.41,.60,1.,1.))
+                light.set_intensity(.709)
+                light.set_light_color(u.LinearColor(.451,.641,1.,1.))
                 setprop(light,'light_source_angle',1.72)
             setprop(light,'cloud_shadow_strength',.19)
             setprop(light,'indirect_lighting_intensity',1.18)
         elif isinstance(actor,u.SkyLight):
             sky=actor.get_component_by_class(u.SkyLightComponent)
-            sky.set_intensity(.86 if night else (2.45 if evening else 2.75))
+            sky.set_intensity(1.683 if night else (2.45 if evening else 2.75))
             setprop(sky,'real_time_capture',True)
             setprop(sky,'lower_hemisphere_color',u.LinearColor(.036,.040,.045,1.) if evening else u.LinearColor(.055,.061,.059,1.))
-            if night:setprop(sky,'lower_hemisphere_color',u.LinearColor(.012,.019,.036,1.))
+            if night:setprop(sky,'lower_hemisphere_color',u.LinearColor(.026,.041,.075,1.))
             if hasattr(sky,'recapture_sky'):sky.recapture_sky()
         elif isinstance(actor,u.PointLight):
             lamp=actor.get_component_by_class(u.PointLightComponent)
@@ -198,6 +202,8 @@ def balance(evening,night=False):
                 height=actor.get_actor_location().z/100.+.17
                 power=2.27 if height<2.35 else (3.15 if height<3. else (7.5 if height<4.71 else 22.))
                 if not night:power*=.82
+            if label.startswith('檐下灯'):power=2.84 if night else 3.28
+            elif night and (label.startswith('校道路灯') or (label.startswith('庭院灯') and actor.get_actor_location().z>520.)):power=32.
             lamp.set_intensity(power)
             stats['lamps']+=1
         elif isinstance(actor,u.PostProcessVolume):
@@ -213,10 +219,10 @@ def balance(evening,night=False):
                      'motion_blur_amount':0.,
                      'color_saturation':u.Vector4(1.,1.,1.,.92)}
             if night:
-                options.update(auto_exposure_min_brightness=-1.28,auto_exposure_max_brightness=2.49,
-                               auto_exposure_bias=-.39,bloom_intensity=.268,vignette_intensity=.16,
+                options.update(auto_exposure_min_brightness=-1.82,auto_exposure_max_brightness=2.49,
+                               auto_exposure_bias=.095,bloom_intensity=.235,vignette_intensity=.16,
                                local_exposure_highlight_contrast_scale=.81,
-                               local_exposure_shadow_contrast_scale=.78)
+                               local_exposure_shadow_contrast_scale=.648)
             for key,value in options.items():
                 try:stats['baseline'][key]=str(p.get_editor_property(key))
                 except Exception:pass

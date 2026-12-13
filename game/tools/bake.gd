@@ -20,7 +20,12 @@ func _initialize() -> void:
         quit(1)
         return
     var lamps=PackedVector3Array()
-    for q in coords:lamps.append(Vector3(q[0],q[1],q[2]))
+    var doors={}
+    for q in coords:
+        var p0=Vector3(q[0],q[1],q[2])
+        if q.size()==4:doors[p0]=q[3]
+        else:lamps.append(p0)
+    world.set_meta("door_lamps",doors)
     world.set_meta("campus_lamps",lamps)
     for mat in state.materials:
         if mat is StandardMaterial3D:
@@ -63,6 +68,10 @@ func _initialize() -> void:
         else:
             for obj in layer.get_children():
                 if obj is MeshInstance3D:
+                    if layer.name.begins_with("14 "):
+                        obj.visibility_range_end=208.+obj.get_aabb().size.length()*.53
+                        obj.visibility_range_end_margin=38.
+                        continue
                     if obj.name.contains("涌水面"):
                         obj.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
                         continue

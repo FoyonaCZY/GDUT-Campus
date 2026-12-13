@@ -62,15 +62,16 @@ GLOW={
     '图书馆采光顶':('Laylight',2.18,1.29,.84),
     '馆内灯带':('HallLight',2.34,2.62,2.96),
     '门厅暖光':('Reception',2.34,2.69,3.20),
+    '橱窗灯箱':('MenuBox',.03,.46,1.11),
+    '展示柜玻璃':('DisplayRack',.021,.232,.563),
     '西区廊灯':('GalleryLight',.021,1.87,3.53),
     '西区暖光':('Amber',.014,1.42,2.53),
     '庭院灯罩':('Garden',.032,2.17,4.34),
-    '西区橱窗':('Shop',0.,.62,1.59),
-    '西三落地窗':('Canteen',0.,.48,1.19),
+    '西三落地窗':('Canteen',0.,.446,.958),
     '教室窗':('Classroom',0.,.043,.062),
     '宿舍窗及空调机':('Dormitory',0.,.038,.057)
 }
-for i,title in enumerate(['便利店','营业厅','图文服务','生活服务','社区服务','快递服务']):
+for i,title in enumerate(['便利店','营业厅','图文服务','生活服务','社会主义核心价值观教育体验馆','饮品','东一文印室','菜鸟驿站','西六打印店','阿里之门','麦当劳']):
     GLOW[title]=('ShopSign%d'%i,0.,1.07,2.22)
 
 def get_or_create(name, typ, factory):
@@ -331,6 +332,6 @@ def apply_period(actors,period):
                 active[key]=mat
             comp.set_material(i,active[key])
             total+=1
-    if not {'LibraryScreen','Stacks','GalleryLight','Shop','Canteen','Reception'}.issubset(active):
+    if not {'LibraryScreen','Stacks','GalleryLight','DisplayRack','MenuBox','Canteen','Reception'}.issubset(active):
         raise RuntimeError('Missing lighting masters: '+str(sorted(active)))
     return total
