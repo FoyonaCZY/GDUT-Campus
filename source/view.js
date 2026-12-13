@@ -289,7 +289,7 @@ async function start(){
     if(o.material.name==='草坪与落叶')o.material.color.setRGB(1.12,1.13,.95)
     if(o.material.name==='小叶榕枝叶')o.material.alphaTest=.49
     if(o.material.name==='图书馆穿孔遮阳屏'){
-       o.material.metalness=.48;o.material.roughness=.18
+       o.material.metalness=.99;o.material.roughness=.976;o.material.normalScale.setScalar(.518)
     }
     if(o.material.aoMap?.channel===1){
       o.material.onBeforeCompile=shader=>{

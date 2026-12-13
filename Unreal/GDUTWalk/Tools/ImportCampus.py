@@ -137,6 +137,8 @@ def populate(rec,mesh):
             if group[:2] in ('15','19','20','21'):
                 distance={'15':(6120,8420),'19':(2600,4220),'20':(27100,36000),'21':(8450,12300)}
                 comp.set_cull_distances(*distance[group[:2]])
+            elif group.startswith('11 ') and name=='自行车':
+                comp.set_cull_distances(12400,18000)
             comp.add_instances([xform(place) for place in rows],False,True,False)
             mark(a,name,group)
             report['instances']+=len(rows);report['batches']+=1

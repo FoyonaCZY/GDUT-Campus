@@ -34,8 +34,12 @@ func _initialize() -> void:
     world.set_meta("lit_finishes",grade.shades)
     world.set_meta("door_lamps",doors)
     world.set_meta("campus_lamps",lamps)
+    var render_coat
+    var render_frame
     for mat in state.materials:
         if mat is StandardMaterial3D:
+            if mat.resource_name=="柱廊饰面":render_coat=mat
+            if mat.resource_name=="立面与构件":render_frame=mat
             if mat.ao_enabled:
                 mat.ao_light_affect=.72
                 if mat.ao_on_uv2 and mat.emission_texture:
@@ -52,8 +56,8 @@ func _initialize() -> void:
                 mat.backlight_enabled=true
                 mat.backlight=Color(.45,.48,.26)
             if mat.resource_name in ["幕墙玻璃","图书馆穿孔遮阳屏"]:
-                mat.metallic=.53 if mat.resource_name=="图书馆穿孔遮阳屏" else .28
-                mat.roughness=.23 if mat.resource_name!="图书馆穿孔遮阳屏" else .174
+                mat.metallic=1. if mat.resource_name=="图书馆穿孔遮阳屏" else .28
+                mat.roughness=.23 if mat.resource_name!="图书馆穿孔遮阳屏" else .978
             if mat.resource_name in ["柱廊饰面","花岗岩铺地","混凝土人行砖"]:
                 mat.albedo_color=Color(1.21,1.31,1.43)
             if mat.resource_name=="天然花岗石":
@@ -71,6 +75,18 @@ func _initialize() -> void:
             if mat.resource_name=="湖水":
                 mat.roughness=.11
                 mat.metallic=.46
+    # Use the shared plaster's high-frequency detail for the plain-colour
+    # structures. Triplanar mapping follows a metre grid across separate meshes.
+    if render_frame and render_coat:
+        render_frame.uv1_triplanar=true
+        render_frame.uv1_world_triplanar=true
+        render_frame.uv1_scale=Vector3(.317,.317,.317)
+        render_frame.normal_enabled=true
+        render_frame.normal_texture=render_coat.normal_texture
+        render_frame.normal_scale=.287
+        render_frame.roughness_texture=render_coat.roughness_texture
+        render_frame.roughness_texture_channel=render_coat.roughness_texture_channel
+        render_frame.roughness=.944
     # Mesh transforms for repeated props go into spatially bounded MultiMeshes.
     for layer in world.get_children():
         if layer.name.begins_with("12 校外远景"):

@@ -16,7 +16,7 @@ def crossing(m,cx,cy,heading,span):
     count=round(span/.741)
     for j in range(count):
         q=(j-(count-1)/2)*.741
-        m.box(cx+q*cos(heading),cy+q*sin(heading),.113,.382,3.612,.018,'ecebe0',angle=heading)
+        m.box(cx+q*cos(heading),cy+q*sin(heading),.061,.382,3.612,.006,'ecebe0',angle=heading)
 
 def street_lamps(m,d,x,y,ang):
     m.pole(x,y,.109,.093,4.256,'647277',10,.067)

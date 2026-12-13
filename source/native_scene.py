@@ -126,7 +126,7 @@ def enrich_greenery(sc,folder):
             scale=item['scale'][0];h=item['scale'][1]
             angle=-2.*math.atan2(item['rotation'][1],item['rotation'][3])
             near=priority(x,y)
-            if item['name']=='常绿乔木' and rng.random() < (.498 if near else .041):
+            if item['name']=='常绿乔木' and rng.random() < (.679 if near else .047):
                 # Shorter tree forms at the banks, larger ones in the avenues.
                 avenue=abs(y+406.5)<13.3 or abs(y-67.1)<17.3 or abs(y+148.4)<16.
                 k=rng.choices([0,1,2],[.55,.39,.06] if avenue else [.24,.49,.27])[0]
@@ -137,7 +137,7 @@ def enrich_greenery(sc,folder):
                 sc.node(STEMS,'树干',mesh=stem,translation=item['translation'],scale=factor,rotation=item['rotation'])
                 sc.node(LEAVES,'树叶',mesh=leaves,translation=item['translation'],scale=factor,rotation=item['rotation'])
                 stats[['broad','oval','bank'][k]]+=1
-            elif item['name']=='灌木' and rng.random()<(.593 if near else .082):
+            elif item['name']=='灌木' and rng.random()<(.666 if near else .098):
                 item.update(mesh=rng.choice(shrubs),name='绿篱')
                 sc.node(LEAVES,'绿篱',mesh=item['mesh'],translation=item['translation'],scale=item['scale'],rotation=item['rotation'])
                 stats['hedges']+=1
@@ -223,6 +223,8 @@ def compile_native():
     sc=restore(SOURCE)
     before=sc.ntri
     stats={'sharedTriangles':before,'commonSHA256':sc.g['asset']['extras']['commonSHA256']}
+    import native_bikes
+    stats["bicycles"]=native_bikes.upgrade(sc)
     import native_letters
     stats['raisedSigns']=native_letters.make(sc,data)
     stats['rail']=upgrade_rails(sc)

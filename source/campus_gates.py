@@ -167,7 +167,7 @@ def create(sc):
     junction(m,d)
     # East pavement crossing in front of the side entrance.
     for i in range(14):
-        m.box(-483.81,-406.5+(i-6.5)*.661,.106,2.701,.329,.017,'f2ead5')
+        m.box(-483.81,-406.5+(i-6.5)*.661,.061,2.701,.329,.004,'f2ead5')
     sc.finish(m);sc.finish(d)
     m=Mesh('08 道路桥梁','南门两侧与校名石前场')
     d=Mesh(TRIM_LAYER,'南门 · 灯具及引导标识')

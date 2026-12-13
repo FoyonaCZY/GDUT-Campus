@@ -53,7 +53,7 @@ npm run unreal
 
 `model/GDUT.glb` 是共享层，`model/GDUT-UE.glb` 保留高精度实体几何和整校布置。虚幻导入时的局部原点网格库与实例变换分别在 `Library.glb` 和 `placements.json` 中。检查时会对比每个三角面的顶点属性和坐标转换，灯光与碰撞还需在引擎内验证。不要把虚幻自动生成的 Content、Saved、Intermediate 或构建缓存直接加入普通 Git 历史。
 
-完成对应提交的原生模型生成与核对后，运行 `python tools/map_release.py --tag v0.6.0`，把版本号换成实际发布的标签。工具按文件清单生成开发包、独立 GLB 和散列记录到 `.work/developer-kit`。解压到新目录并运行包内校验工具后，把三件附件放入同一 GitHub Release。网页 `main` 的自动部署不上传这些文件。
+完成对应提交的原生模型生成与核对后，运行 `python tools/map_release.py --tag v0.6.0`，把版本号换成实际发布的标签。工具按文件清单生成开发包、独立 GLB 和散列记录到 `.work/developer-kit`。解压到新目录并运行包内校验工具后，把三件附件放入同一 GitHub Release。网页 `main` 的自动部署不上传这些文件。摄影档默认使用 125% 的内部渲染比例，画面设置中可以手动调整为 58% 到 150%。输出分辨率与内部比例分开选择。
 
 ## 发布
 

@@ -16,7 +16,7 @@ sealed partial class WalkLauncher {
     bool closeViews, showOptions;
     int quality=1, sizeIndex, scaleIndex, frameIndex, windowMode;
     readonly string[] presets={"流畅","均衡","高清","极致","摄影"};
-    readonly int[] baseScale={66,77,88,100,125};
+    readonly int[] baseScale={67,85,88,100,125};
     readonly int[] scales={0,58,67,77,88,100,125,150};
     readonly int[] caps={0,30,45,60,90,120};
     readonly List<Size> sizes=new List<Size>();
@@ -63,7 +63,7 @@ sealed partial class WalkLauncher {
         int[] levels={1,2,3,3,4};
         int[] lumens={1,2,3,3,4};
         int[] shadows={1,2,3,3,4};
-        int[] histories={100,125,150,175,200};
+        int[] histories={100,125,125,150,200};
         int[] pool={900,1400,1700,2048,2400};
         string[] bias={"0.5","-0.5","-0.75","-1","-1.5"};
         string[] error={"2.2","1.5","1.15","0.85","0.55"};
@@ -86,6 +86,13 @@ sealed partial class WalkLauncher {
             "r.Nanite.MaxPixelsPerEdge "+error[q],
             "r.Shadow.Virtual.ResolutionLodBiasDirectional "+bias[q],
             "r.Lumen.Reflections.DownsampleFactor "+(q<=2?2:1),
+            "r.Lumen.ScreenProbeGather.DownsampleFactor "+new[]{32,32,24,16,16}[q],
+            "r.VolumetricCloud.ShadowMap.MaxResolution "+new[]{512,1024,1024,1536,2048}[q],
+            "r.VolumetricCloud.ShadowMap.RaySampleMaxCount "+new[]{32,48,48,72,128}[q],
+            "r.VolumetricFog.GridPixelSize "+new[]{18,16,13,11,8}[q],
+            "r.VolumetricFog.GridSizeZ "+new[]{48,64,80,96,128}[q],
+            "r.Shadow.Virtual.SMRT.RayCountDirectional "+new[]{3,6,6,8,12}[q],
+            "r.Shadow.Virtual.SMRT.SamplesPerRayDirectional "+new[]{3,4,4,6,8}[q],
             "r.MaxAnisotropy "+(q==0?8:16),
             "r.Streaming.PoolSize "+pool[q],
             "r.ViewDistanceScale "+density[q],

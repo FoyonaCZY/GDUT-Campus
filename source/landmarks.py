@@ -124,8 +124,8 @@ def library(sc):
                     m.beam(pt(u,.61),pt(v,.61),z-.37,.09,.085,'2b3842')
                     for t in seq(u,v,round((v-u)/1.38))[:-1]:
                         m.box(*pt(t,.62),z-.36,.037,.037,pitch+.02,'344250')
-                    for v1 in (pitch*.173,pitch*.416,pitch*.676):
-                        m.beam(pt(u,.605),pt(v,.605),z+v1,.042,.042,'455366')
+                    for v1 in seq(0,pitch,6)[1:-1]:
+                        m.beam(pt(u,.605),pt(v,.605),z+v1,.034,.029,'384858')
                     if side and (k+side+2*j)%4==2:
                         m.wall(pt(u+.57,.635),pt(u+3.24,.635),z+1.39,.85,'455c6a','glass')
                         m.beam(pt(u+.54,.79),pt(u+3.27,.79),z+2.16,.5,.11,'3f515b')
@@ -133,8 +133,8 @@ def library(sc):
             u,v=spans[k:k+2]
             # Perimeter screening around the roof terrace
             # The upper terrace is open behind the horizontal aluminium louvres.
-            for z in seq(35.55,37.92,9):
-                m.beam(pt(u,.59),pt(v,.59),z,.097,.061,'c9c8c1')
+            for z in seq(35.503,38.068,11):
+                m.beam(pt(u,.59),pt(v,.59),z,.152,.084,'aeafac')
             for t in seq(u,v,round((v-u)/3.82))[:-1]:
                 m.box(*pt(t,.51),35.49,.089,.089,2.39,'d8d7cf')
             m.beam(pt(u,.54),pt(v,.54),38.05,.106,.081,'e5e3da')
@@ -196,9 +196,9 @@ def library(sc):
     reserve(g);paved(g)
     m.surface(g,.163,'plaza')
     for u in range(104,183,3):
-        m.surface(rect(259,u,352.6,u+1.12),.182,'plaza','c5c7c9')
+        m.surface(rect(259,u,352.6,u+.846),.168,'plaza','d5d6d4')
     for u in (115,136,167):
-        m.surface(rect(259,u,352.6,u+11),.204,'plaza','d5d8d5')
+        m.surface(rect(259,u,352.6,u+11),.173,'plaza','e0dfda')
     for u in range(10):
         r=41+u*4
         m.surface(frame(rect(cx-r,cy-r,cx+r,cy+r),.87).intersection(g).difference(front),.187,'plaza','b6bac2')

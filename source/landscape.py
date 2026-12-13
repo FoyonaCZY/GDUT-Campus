@@ -16,10 +16,13 @@ def stripe_line(m,line,z,c,w=.14,dash=4,gap=6):
         a,b=[line.interpolate(d).coords[0] for d in (pos,pos+dash)]
         m.stroke([a,b],z,w,c)
         pos+=dash+gap
-def zebra(m,x,y,width=7,vertical=True):
+def zebra(m,x,y,cycle,vertical=True):
     for j in range(-4,5):
         xx=x+(.72*j if vertical else 0);yy=y+(0 if vertical else .72*j)
-        m.box(xx,yy,.103,.37 if vertical else 3.65,3.65 if vertical else .37,.016,'fcfae8')
+        sx,sy=(.185,1.825) if vertical else (1.825,.185)
+        stripe=rect(xx-sx,yy-sy,xx+sx,yy+sy)
+        m.poly(stripe-cycle,.065,'e9e6d9')
+        m.poly(stripe&cycle,.083,'e9e6d9')
 def viaduct(sc):
     """Separated road decks at the GDUT passage."""
     m=Mesh('08 道路桥梁','中环西路 · 广工通道')
@@ -118,7 +121,7 @@ def streets(sc):
     for name,w,l,k in roads:
         route=l-skip_dashes
         if name=='西苑横路':route=route-rect(-592.,-415.,-466.,-399.)
-        if k in ('main','axis','cycle','outer'):stripe_line(m,route,.097,'f2bf56',.166,4.3,4.6)
+        if k in ('main','axis','cycle','outer'):stripe_line(m,route,.069,'f2bf56',.166,4.3,4.6)
         if k=='ring':
             # Break both median and lane lines across the offset intersection.
             where=l.difference(bridgepatch).difference(rect(-519.71,-259,-466.06,-208)) if l==mid else l
@@ -129,8 +132,8 @@ def streets(sc):
     marking(m,asphalt)
     for x,y in [(359.6,67),(95.8,-406.5),(610,67),(-581.4,-406.5)]:
         for i in (-1,1):
-            zebra(m,x,y+11,7,True) if i==1 else zebra(m,x,y-11,7,True)
-            zebra(m,x+11*i,y,7,False)
+            zebra(m,x,y+i*11,cycle,True)
+            zebra(m,x+11*i,y,cycle,False)
     for x in [359.6]:
         for y in [96,189,225,340]:
             for j in range(-5,6):m.box(x+j*.81,y,.101,.69,2.3,.042,'eac256' if j%2 else '393c3f')

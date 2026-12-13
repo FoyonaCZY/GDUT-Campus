@@ -7,7 +7,7 @@ def panes():
     # Two facade bays, one storey. Store an independent, dark-at-rest light map.
     # All windows are drawn, not cut out of the recording.
     file='stacklights.jpg'
-    materials['screen'].update(light=file,metal=.48)
+    materials['screen'].update(light=file,finish='screen',metal=1.,rough=.972,normal=.483)
     materials['reading']={**materials['glazing'],'name':'图书馆内窗','light':file}
     canvas=Image.new('RGB',(1024,512),'#03070b')
     d=ImageDraw.Draw(canvas)

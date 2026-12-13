@@ -142,13 +142,13 @@ def build():
             small,w,h=raster(bits,768 if role=='color' else (256 if role=='arm' else 384),role)
         elif key.endswith(('_relief','_orm','_lamps')):
             role='normal' if key.endswith('_relief') else 'arm' if key.endswith('_orm') else 'color'
-            wide=key.startswith(('glazing','dorm','office'))
+            wide=key.startswith(('glazing','dorm','office','screen'))
             side=(768 if role=='color' else 640) if wide else (384 if role=='normal' else 256)
             small,w,h=raster(bits,side,role)
-        elif key in ('distant','pool','concrete','copper','roof'):
+        elif key in ('distant','pool','concrete','copper','roof','asphalt','hedge'):
             # Spare the lettering and alpha silhouettes. These low-frequency
             # tones are seen at distance or paired with geometric trim.
-            small,w,h=raster(bits,640 if key=='roof' else 512,'color')
+            small,w,h=raster(bits,640 if key in ('roof','hedge') else 512,'color')
         elif key.startswith('sign_'):
             small,w,h=signage(bits,key)
         elif key in ('reading','glazing','outerland','grass','west_brick','east_pier0','east_pier1'):

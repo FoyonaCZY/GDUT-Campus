@@ -127,8 +127,6 @@ def cafe(m,d):
     f.block(0,-1.243,.061,7.627,.127,3.144,'635344',True)
     f.block(0.,.208,2.975,8.194,3.193,.361,'e1dbca',True)
     f.block(0,.456,2.376,7.535,.428,.661,'e6ded3')
-    label='COFFEE'
-    f.letters(label,0.,.717,2.526,1.769,.366,'615b55',True)
     f.block(.11,-1.101,.191,7.228,.098,1.873,'bb8257',mat='铺内木纹')
     for u in (-3.651,-2.692,-1.581,-.935,0,.935,1.581,2.692,3.651):
         f.block(u,.139,.056,.055,.091,2.327,'8a847a',True)
@@ -157,6 +155,16 @@ def cafe(m,d):
         f.fixture(0.,v,2.942,False)
     for v in (4.849,7.833):
         for u in (-3.417,3.417):column(f,u,v)
+    # Flat illuminated fascia, hanging clear strips and a menu stand.
+    f.block(0,.629,2.389,2.472,.331,.613,'d8d9d2',mat='西七灯片')
+    f.letters('COFFEE',0.,.849,2.522,1.765,.356,'504f45')
+    for u in seq(-.763,.763,7):
+        f.pane(u,.222,.261,.208,1.924,False)
+        f.block(u+.097,.237,.293,.011,.013,1.883,'b1bab2',mat='extrusion')
+    f.info(-1.419,1.081,.138,.548,.857,'525b54','e9e0bd')
+    f.block(-1.432,1.084,.058,.663,.354,.096,'454a43')
+    f.block(2.712,1.243,.048,.323,.318,.754,'d6b547')
+    f.letters('COFFEE',-2.264,.241,1.28,.613,.143,'bb4e4c')
     # Warm garden lights along the paths off the open central line.
     for x in (-7.74,7.74):
         for v in (-105.8,-88.86):
@@ -179,6 +187,8 @@ def create(sc):
     outdoor_tables(m,d)
     north_entrance(m,d)
     cafe(m,d)
+    from garden_details import garden_gallery
+    garden_gallery(m,d)
     sc.finish(m);sc.finish(d)
     for name,x,z,eye,alias in [
         ('创谷成果展',219.255,14.12,[219.31,23.11,.176,0.,5.],'创新创业教育成果展 创新创业学院'),

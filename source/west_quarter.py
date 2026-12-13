@@ -451,6 +451,8 @@ def survey(sc):
     m=Mesh('13 西区街景','西区东门 · 饭堂前场及西一沿街')
     trim=Mesh('14 门窗细节','西一 · 展厅栏板和展柜')
     storefronts(m,trim);food_front(m);court_street(m);lamps(m)
+    from garden_details import west_stand
+    west_stand(m,trim)
     avenue_crossings(m);court_details(m)
     sc.finish(m);sc.finish(trim)
     sc.poi('西一沿街',-533.33,-418.7,1.73,29.,.11,.16,'生活西区','体验馆 西一体验馆 社会主义核心价值观教育体验馆 展厅 友善馆 诚信馆 敬业馆 爱国馆 西一底商')

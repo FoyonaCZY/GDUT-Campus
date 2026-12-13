@@ -57,17 +57,17 @@ KINDS={
 # Semantic overrides on the level, independent of glTF material ordering.
 # Values are linear gains for day, dusk and night respectively.
 GLOW={
-    '图书馆穿孔遮阳屏':('LibraryScreen',0.,.095,1.81),
-    '图书馆内窗':('Stacks',0.,.21,2.17),
+    '图书馆穿孔遮阳屏':('LibraryScreen',0.,.133,.966),
+    '图书馆内窗':('Stacks',0.,.19,1.021),
     '图书馆采光顶':('Laylight',2.18,1.29,.84),
     '馆内灯带':('HallLight',2.34,2.62,2.96),
     '门厅暖光':('Reception',2.34,2.69,3.20),
     '橱窗灯箱':('MenuBox',.03,.46,1.11),
     '展示柜玻璃':('DisplayRack',.021,.232,.563),
-    '西区廊灯':('GalleryLight',.021,1.87,3.53),
+    '西区廊灯':('GalleryLight',.019,1.29,2.342),
     '西区暖光':('Amber',.014,1.42,2.53),
     '庭院灯罩':('Garden',.032,2.17,4.34),
-    '西三落地窗':('Canteen',0.,.446,.958),
+    '西三落地窗':('Canteen',0.,.319,.59),
     '玻璃幕墙':('GlazedWall',0.,.237,.649),
     '教室窗':('Classroom',0.,.391,.913),
     '宿舍窗及空调机':('Dormitory',0.,.329,.812)
@@ -80,7 +80,7 @@ street=json.loads((Path(__file__).resolve().parents[3]/'source'/'west_street.jso
 for i,(title,(_,dusk,night)) in enumerate(street['shades'].items()):
     GLOW[title]=('FrontLit%d'%i,.041,dusk,night)
 for i,title in enumerate(street['whiteSigns']+street['redSigns']):
-    GLOW[title]=('ShopSign%d'%i,0.,1.07,2.22)
+    GLOW[title]=('ShopSign%d'%i,.04,.791,1.623 if title in street['whiteSigns'] else 1.21)
 
 def get_or_create(name, typ, factory):
     path=BASE+'/'+name
@@ -218,6 +218,15 @@ def build_master(row,textures,style,by_title):
         surf.pipe(uv,detail,'UVs')
         # The same occlusion field modulates daylight across client renderers.
         base=surf.times(base,surf.op('Add',surf.scalar('Bounce',.19),surf.times(detail,surf.scalar('Occlusion',.81))))
+    if key in (1,7,11,71,73):
+        # Slow changes of aggregate and weathering should not repeat with
+        # every brick. Sample an independent scan at a much larger scale.
+        detail=surf.sample('Weathering',textures[by_title['清水混凝土']['albedo']])
+        coords=surf.make('TextureCoordinate')
+        surf.pipe(surf.times(coords,surf.scalar('WeatheringScale',.273 if key==1 else .193)),detail,'UVs')
+        lightness=surf.op('Add',surf.scalar('WeatheringFloor',.902 if key==1 else .858),
+                          surf.times(detail,surf.scalar('WeatheringVariation',.766 if key==1 else .983)))
+        base=surf.times(base,lightness)
     if key==74:
         # Absorption is stronger in the green and blue channels of the imported
         # cyan albedo. Let Lumen and the sky determine the reflected hue.
@@ -247,7 +256,7 @@ def build_master(row,textures,style,by_title):
         variation=surf.times(plaster,surf.scalar('AggregateGain',1.267))
         base=surf.times(base,surf.op('Add',weight,variation))
     if row['title'].startswith('实景木质_'):gain=.947
-    if row['title'].startswith('实景枝叶_'):gain=1.048
+    if row['title'].startswith('实景枝叶_'):gain=1.217
     if key==86 or row['title']=='紫风铃花序' or row['title'].startswith('实景枝叶_'):
         surveyed=row['title'].startswith('实景枝叶_')
         surf.m.set_editor_property('opacity_mask_clip_value',.378 if surveyed else .494)
@@ -260,10 +269,15 @@ def build_master(row,textures,style,by_title):
     if row['orm'] is not None:
         orm=surf.sample('ORM',textures[row['orm']],'MASKS')
         surf.link(orm,'AMBIENT_OCCLUSION','R')
-        surf.link(orm,'ROUGHNESS','G')
+        if key in (7,11,71):
+            grain=surf.make('Multiply')
+            surf.pipe(orm,grain,'A','G')
+            surf.pipe(surf.scalar('FinishRoughness',.914 if key==71 else .819),grain,'B')
+            surf.link(grain,'ROUGHNESS')
+        else:surf.link(orm,'ROUGHNESS','G')
     else:surf.link(surf.scalar('Roughness',rough),'ROUGHNESS')
     surf.link(surf.times(base,surf.scalar('AlbedoScale',gain)),'BASE_COLOR')
-    if row['orm'] is not None and key in (0,12,29):
+    if row['orm'] is not None and key in (0,4,12,29):
         surf.link(orm,'METALLIC','B')
     else:surf.link(surf.scalar('Metalness',metal),'METALLIC')
     if row['title'] in GLOW:

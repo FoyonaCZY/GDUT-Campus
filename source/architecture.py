@@ -63,7 +63,18 @@ def walkway(m,g,height=5.1,cover=False,omit=None):
     m.prism(g,height-.67,.67,'c1bfb4','d7d6ce',bottom=True)
     edge_columns(m,dil(g,-.75),0,height-.6,11,.44,ivory,True,omit)
     for a,b,d,n in edges(g):
-        if d>5:rail(m,a,b,height)
+        if d>5:
+            rail(m,a,b,height)
+            # A continuous edge beam, dark drip and separate coping course.
+            # The underside stays above the clear height of the street.
+            if d>8. and height>4.86:
+                m.beam(offset(a,n,-.273),offset(b,n,-.273),height-.814,.394,.193,'b2af9e')
+                m.beam(offset(a,n,.021),offset(b,n,.021),height-.647,.041,.056,'928e81')
+                m.beam(offset(a,n,-.063),offset(b,n,-.063),height-.071,.174,.092,'dedac9')
+                if d>12.:
+                    for t in seq(.025,.975,max(1,round(d/7.865))):
+                        x,y=at(a,b,t)
+                        m.box(x,y,height-.612,.033,.036,.517,'a3a297')
     if cover:
         edge_columns(m,dil(g,-.55),height,4.4,10,.2,'9a9f9d')
         m.prism(g,height+4.4,.28,'c8d1cb','e7ebe6',bottom=True)
@@ -274,6 +285,7 @@ def ancillary(sc):
                         if (round(xx),round(yy)) in seen:continue
                         if bid==18 and xx>-37:continue
                         if bid==84 and (xx<-568 or xx> -501.7 or yy<-387.71):continue
+                        if bid==118 and -944.<xx< -933.4 and yy< -394.1:continue
                         if bid==118 and -947.9<xx<-938.5 and yy>-347.:continue
                         seen.add((round(xx),round(yy)))
                         m.pole(xx,yy,.05,.38,h+.5,ivory,12)

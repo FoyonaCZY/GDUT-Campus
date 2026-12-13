@@ -118,7 +118,10 @@ def passage(m,x,y,Y,width=3.81,levels=(1,2,3,4)):
         if j<4:
             for dx in (-1,1):
                 u=x+dx*(width*.5-.039)
-                gallery(m,(u,y),(u,Y),z,TRIM)
+                if abs(x-236.784)<.02 and y< -98. and j==1 and dx>0:
+                    # Actual glass rail and timber seats are built in garden_details.
+                    m.beam((u,y),(u,Y),z-.442,.141,.461,TRIM)
+                else:gallery(m,(u,y),(u,Y),z,TRIM)
     for sign1 in (-1,1):
         u=x+sign1*(width*.5-.383)
         for v in seq(y+.25,Y-.25,3):
@@ -177,6 +180,12 @@ def courtyard(m,x,X,y,Y,palms=False):
     cx,cy=(x+X)/2,(y+Y)/2
     paths=rect(x,cy-1.105,X,cy+1.105)|rect(cx-1.483,y,cx+1.483,Y)
     m.surface(paths&outer,.171,'walk','fcf0d9')
+    if palms and abs(cx-219.3)<.1 and -99.<cy< -97.:
+        from frontage import prepare
+        from garden_details import palm_court
+        prepare()
+        palm_court(m,x,X,y,Y)
+        return
     for plot in parts(garden-paths.buffer(.068)):
         if plot.area<4.:continue
         m.prism(frame(plot,.172),.165,.162,'aba389','d5d5c9')

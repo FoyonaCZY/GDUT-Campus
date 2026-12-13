@@ -7,7 +7,8 @@ import shop_fittings as fittings
 def staff(sc,m,g):
     prepare()
     d=Mesh(TRIM_LAYER,'教师宿舍 · 面包、文印和维修橱窗')
-    outer=dil(g,-.17)
+    import faculty_front
+    outer=dil(g,-.17)-rect(-833.21,-387.22,-826.651,-382.884)
     bays=[(-826.75,-811.96),(-847.49,-833.16)]
     for a,b in bays:outer=outer-rect(a,-387.1,b,-382.87)
     # The exterior shows terracotta ground-floor cladding below a pale tile band.
@@ -42,6 +43,7 @@ def staff(sc,m,g):
             f.pane(s*(w*.25+.484),.025,.196,w*.5-1.04,2.115)
             f.fit(fittings.door_pull,s*.069,.082,.772)
         if not i:
+            faculty_front.cafe(f)
             label(f,'Bread',-1.263,2.862,1.091,.179,'ffcf76',.867)
             label(f,'DearMill',-.156,2.407,3.12,.486,'fffdf2',.855)
             for u in [-5.6,-2.98,2.968,5.566]:
@@ -86,6 +88,8 @@ def staff(sc,m,g):
         for u in [-.608,.608]:
             m.box(q+u,-395.37,.164,.787,.219,.189,'876d39')
             d.box(q+u,-395.48,.164,.341,.037,.201,'3f4138')
+    faculty_front.lobby(m,d)
+    faculty_front.forecourt(m,d)
     reserve(park);paved(park)
     sc.finish(d)
     sc.poi('西区教师宿舍沿街',-829.88,-386.27,1.73,25.9,3.144,.134,'生活西区',
@@ -96,7 +100,8 @@ def fourth(sc):
     prepare()
     m=Mesh('06 生活西区配套','西四 · 临街平台与台阶')
     d=Mesh(TRIM_LAYER,'西四 · 玻璃转角与饮品柜台')
-    deck=rect(-978.42,-399.13,-926.31,-383.65)-rect(-933.07,-393.01,-924.73,-388.85)
+    deck=rect(-978.42,-399.926,-926.31,-383.65)-rect(-933.07,-393.01,-924.73,-388.85)
+    deck-=rect(-945.987,-400.29,-943.537,-397.645)
     # Platform is higher than the pavement. Leave the continuous low walk by the road.
     z=1.239
     m.prism(deck,.016,z-.026,'cabb96','d7cbb8')
@@ -106,50 +111,32 @@ def fourth(sc):
             h=.154+(z-.154)*(k+1)/7
             m.box(x+s*(6.5-k)*.312,-396.02,.063,.316,5.82,h-.063,'b2aba1','d1c9ba')
         rail(m,(x,-398.81),(x+2.19*s,-398.81),z,1.04,'4f7569')
-    for dz in (.301,.619,.906,1.233):
-        m.box(-952.364,-399.04,z+dz,52.048,.113,.083,'4f745e')
-    for x in seq(-978.37,-926.39,18):m.box(x,-399.04,z,.081,.097,1.258,'497460')
+    from west_terrace import north_terrace,north_drinks
+    north_terrace(m,d,z)
     # A shallow ramp beside the first stair, shown along the glass shopfront.
     a=-933.127;b=-921.31
     m.face([(a,-393.009,z+.021),(b,-393.009,.154),(b,-388.856,.154),(a,-388.856,z+.021)],'cec6bc')
     m.face([(a,-393.,.159),(b,-393.,.159),(a,-393.,z)],'bcab92','fabric')
     for k in range(6):
         m.pole(-925.121,-390.13+k*1.42,.149,.146,.671,'abaca4',12)
-    # Recess the red shop sign at the east corner. Only the wordmark is modelled.
-    f=Front(m,d,-933.93,-389.397,EAST,z)
-    f.block(0,-.818,.018,8.625,1.683,2.69,'796650',True,mat='吧台暖墙')
-    f.block(0,.971,2.922,9.18,3.754,.305,'d5d1bd',True)
-    f.block(0,.25,2.112,6.589,.346,1.063,'cb1725',True,mat='暖红墙')
-    label(f,'蜜雪冰城',0,2.301,3.25,.629,offset=.485)
-    for u in (-3.614,3.614):f.fixture(u,1.154,2.502,True)
-    for q in seq(-4.261,4.261,8):f.block(q,.144,.041,.058,.091,2.477,'666a69')
-    f.block(0,.144,1.843,8.52,.114,.054,'686e69')
-    f.block(.411,.437,.08,3.662,.586,.762,'c64e46',True)
-    f.poster(.391,.756,.165,3.492,.59,'display','f5eee1',.723)
-    f.glow(0.,1.011,2.91,3.676,.212,.065,False)
-    h=Front(m,d,-954.663,-394.26,NORTH,z)
-    h.block(0,.446,3.151,43.993,1.811,.383,'dadbce',True)
-    for q in seq(-21.7,21.7,26):h.block(q,.061,.17,.066,.08,2.991,'637477')
-    for q in seq(-21.43,21.43,10):
-        h.glow(q,.661,3.081,.26,.32,.087,False)
-        h.fixture(q,.621,2.83,False)
-    for q in (-11.29,11.37):
-        h.block(q,.126,.053,3.488,.283,2.995,'656b65',True)
-        h.poster(q,.281,.072,3.288,2.881,'glazing','b8bfbb',.432)
-    h.lintel(.57,.62,3.341,7.148,.594,'bcc6c3','广工西四食堂','3b504f',.401)
-    # Short green shelters protect the bicycles, not the main passage.
-    for u in (-6.,6.07):
-        h.block(u,.852,2.536,3.671,1.677,.073,'478368',True)
-        for du in (-1.685,1.685):h.block(u+du,1.569,.05,.053,.054,2.487,'547062')
+    north_drinks(m,d,z)
     reserve(dil(deck,2.7));paved(dil(deck,3.152))
     sc.finish(m);sc.finish(d)
-    sc.poi('西四临街平台',-935.104,-391.843,3.14,24.,1.118,.235,'生活西区','西四饭堂 蜜雪冰城 饮品')
-    sc.landmarks[-1]['arrival']=[-924.29,-392.43,.178,-107.,7.]
+    sc.poi('西四临街平台',-938.862,-394.873,3.289,24.,1.118,.235,'生活西区','西四饭堂 蜜雪冰城 饮品')
+    sc.landmarks[-1]['arrival']=[-930.914,-397.493,1.239,-108.6,6.1]
 
 def parking(sc,cars,cycles):
     rng=random.Random(8623)
     for i,x in enumerate(seq(-878.,-779.,33)):
-        if -836.<x<-825. or i%7 in (1,6):continue
+        if -836.<x<-820. or -799.<x<-772. or i%7 in (1,6):continue
         sc.place(cars[rng.choice((0,1,2,3,5))],'11 单车与停车','停车',x,-398.22,.164,pi/2+rng.uniform(-.054,.054))
+    for a,b,z in [(-797.3,-765.22,-393.112),(-817.44,-800.3,-391.124),
+                  (-844.13,-834.8,-390.315),(-966.384,-947.772,-398.508)]:
+        for i,x in enumerate(seq(a,b,round((b-a)/.784))):
+            if i%8==4:continue
+            scale=rng.uniform(.929,1.048)
+            sc.place(cycles[rng.choice([0,0,1,4,2])],'11 单车与停车','单车',
+                     x+rng.uniform(-.049,.056),z+rng.uniform(-.163,.168),
+                     1.24 if a< -950 else .167,pi*.5+rng.uniform(-.247,.212),scale)
     for x in seq(-913.19,-891.17,26):
         sc.place(cycles[rng.choice([0,0,1,4])],'11 单车与停车','单车',x,-395.921,.195,pi/2+rng.uniform(-.24,.27))

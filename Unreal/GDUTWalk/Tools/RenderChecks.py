@@ -43,7 +43,12 @@ if os.environ.get('GDUT_COMPARE'):
               'teaShot53','teaShot72','teaShot86','roadShot58','roadShot82','roadShot122',
               'roadShot182','dShot35','dShot48','dShot72','dShot98','dShot121',
               'dShot145','dShot168','dShot182','dShot208',
-              'posters7','stores7','optics7','service7'):
+              'posters7','stores7','optics7','service7',
+              'palmSteps','fusion','Aroom','benches','cafeShop','blueGate','rainStand',
+              'staffShot75','staffShot155','staffShot193','fourShot67','fourShot94','fourShot119',
+              'mxNorth','westSideSteps','timber','gateN6','cornerN','displayWest','sideHall',
+              'showcase','firstDPillar','well2','parkTable','collegeRear','marketSide','ringSign','ringLane','teacherBread','westCorner',
+              'greenCenter','patriot','learner','lowerReturn','deck4','sportW'):
         if k in survey:queue.append(('CampusNight',k,'Match_'+k+'_night'))
 # Use the real player origin and orientation for the launcher previews.
 # Save previews independently from survey screenshots so either set can be rerun.

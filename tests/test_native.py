@@ -74,6 +74,8 @@ class Detail(unittest.TestCase):
         self.assertLess(grade['cut'][1],cam['下沉商街'][1])
         self.assertGreater(cam['下沉商街'][2],grade['terrace'])
         self.assertLess(grade['printer'],grade['school'])
+        self.assertGreater(cam['西四平台'][2],1.)
+        self.assertTrue({'融合中心','COFFEE','廣工西四食堂'}<=materials.keys())
         self.assertGreater(grade['upperSign'],grade['printer'])
 
     @unittest.skipUnless((ROOT/'model/GDUT-UE.glb').is_file(),'Run the native build for the full audit')
@@ -85,6 +87,13 @@ class Detail(unittest.TestCase):
         self.assertEqual(d['commonSHA256'],graph['asset']['extras']['commonSHA256'])
         self.assertEqual(d['nativePlacements'],sum('mesh' in r for r in graph['nodes']))
         self.assertGreater(d['raisedSigns'],60)
+        copies=[node for node in graph['nodes'] if node['name']=='单车']
+        self.assertEqual(d['bicycles'],len(copies))
+        self.assertEqual(len({node['mesh'] for node in copies}),5)
+        for idx in {node['mesh'] for node in copies}:
+            tris=sum(graph['accessors'][r['indices']]['count']//3 for r in graph['meshes'][idx]['primitives'])
+            self.assertGreater(tris,5000)
+        self.assertGreater(sum(d['greenery'][k] for k in ['broad','oval','bank']),1200)
         self.assertGreater(d['rail']['modules'],10000)
         self.assertTrue(all(mesh['primitives'] for mesh in graph['meshes']))
 

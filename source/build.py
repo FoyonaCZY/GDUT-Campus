@@ -31,6 +31,8 @@ def build(draft=False):
             task(sc)
             print(task.__name__,round(time.time()-t,2),sc.ntri,flush=True)
     if not draft:
+        from parking_grade import seat_cycles
+        seat_cycles(sc)
         import ground_light
         ground_light.make(sc)
     sc.save('model/GDUT.glb')

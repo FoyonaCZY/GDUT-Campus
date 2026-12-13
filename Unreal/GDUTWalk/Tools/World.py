@@ -182,14 +182,14 @@ def balance(evening,night=False):
             setprop(light,'light_source_angle',1.52 if evening else 1.15)
             if night:
                 actor.set_actor_rotation(u.Rotator(roll=0.,pitch=-21.,yaw=118.),False)
-                light.set_intensity(.709)
+                light.set_intensity(.386)
                 light.set_light_color(u.LinearColor(.451,.641,1.,1.))
                 setprop(light,'light_source_angle',1.72)
             setprop(light,'cloud_shadow_strength',.19)
             setprop(light,'indirect_lighting_intensity',1.18)
         elif isinstance(actor,u.SkyLight):
             sky=actor.get_component_by_class(u.SkyLightComponent)
-            sky.set_intensity(1.683 if night else (2.45 if evening else 2.75))
+            sky.set_intensity(1.361 if night else (2.336 if evening else 2.584))
             setprop(sky,'real_time_capture',True)
             setprop(sky,'lower_hemisphere_color',u.LinearColor(.036,.040,.045,1.) if evening else u.LinearColor(.055,.061,.059,1.))
             if night:setprop(sky,'lower_hemisphere_color',u.LinearColor(.026,.041,.075,1.))
@@ -205,8 +205,11 @@ def balance(evening,night=False):
                 height=actor.get_actor_location().z/100.+.17
                 power=2.27 if height<2.35 else (3.15 if height<3. else (7.5 if height<4.71 else 22.))
                 if not night:power*=.82
-            if label.startswith('檐下灯'):power=2.84 if night else 3.28
-            elif night and (label.startswith('校道路灯') or (label.startswith('庭院灯') and actor.get_actor_location().z>520.)):power=32.
+            if label.startswith('檐下灯'):
+                h=actor.get_actor_location().z/100.
+                power=(2.067 if h<2.5 else 2.76 if h<4.21 else 4.614) if night else (2.035 if evening else 1.549)
+                setprop(lamp,'specular_scale',.083)
+            elif night and (label.startswith('校道路灯') or (label.startswith('庭院灯') and actor.get_actor_location().z>520.)):power=24.
             lamp.set_intensity(power)
             stats['lamps']+=1
         elif isinstance(actor,u.PostProcessVolume):
@@ -214,16 +217,16 @@ def balance(evening,night=False):
             options={'auto_exposure_min_brightness':-1.45 if evening else .35,
                      'auto_exposure_max_brightness':3.55 if evening else 5.,
                      'auto_exposure_bias':.55 if evening else .49,
-                     'auto_exposure_speed_up':3.4,'auto_exposure_speed_down':1.65,
+                     'auto_exposure_speed_up':2.87,'auto_exposure_speed_down':1.486,
                      'bloom_intensity':.076,'vignette_intensity':.15,
                      'local_exposure_highlight_contrast_scale':.76,
                      'local_exposure_shadow_contrast_scale':.67,
                      'local_exposure_detail_strength':1.02,
                      'motion_blur_amount':0.,
-                     'color_saturation':u.Vector4(1.,1.,1.,.92)}
+                     'color_saturation':u.Vector4(1.,1.,1.,.967)}
             if night:
                 options.update(auto_exposure_min_brightness=-1.82,auto_exposure_max_brightness=2.49,
-                               auto_exposure_bias=.095,bloom_intensity=.235,vignette_intensity=.16,
+                               auto_exposure_bias=.157,bloom_intensity=.159,vignette_intensity=.124,
                                local_exposure_highlight_contrast_scale=.81,
                                local_exposure_shadow_contrast_scale=.648)
             for key,value in options.items():

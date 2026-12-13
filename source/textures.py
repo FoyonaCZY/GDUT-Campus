@@ -186,6 +186,7 @@ def generate():
             a*=np.tile(np.linspace(.79,1.05,h//2),2)[:,None,None]
         if k in ('office','dorm'):
             a*=np.minimum(1,.57+np.arange(h)/310)[:,None,None]
+        if k=='screen':a=surface_finish.library_panels(a)
         if k in surface_finish.WINDOWS:a=surface_finish.windows(k,a,panes)
         save(k,a)
 if __name__=="__main__":generate()
