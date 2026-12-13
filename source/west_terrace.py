@@ -4,13 +4,13 @@ from west_six import label
 import shop_fittings as fittings
 
 def stone_ball(m,d,x,y,z,r=.279):
-    m.pole(x,y,z,.396,.086,'888780',18,.311)
-    m.pole(x,y,z+.076,.286,.078,'b8b3a3',18,.224)
+    m.pole(x,y,z,.249,.069,'888780',18,.205)
+    m.pole(x,y,z+.067,.224,.051,'b8b3a3',18,.224)
     for i in range(10):
         a=-1.157+.271*i;b=a+.271
-        d.pole(x,y,z+.391+r*sin(a),r*cos(a),r*(sin(b)-sin(a)),'bcb8a8',18,max(.007,r*cos(b)))
+        d.pole(x,y,z+.308+r*sin(a),r*cos(a),r*(sin(b)-sin(a)),'bcb8a8',18,max(.007,r*cos(b)))
     # A simple upright collider preserves the gaps between the three bollards.
-    m.pole(x,y,z+.151,.192,.382,'b1a98b',9)
+    m.pole(x,y,z+.115,.163,.267,'b1a98b',9)
 
 def north_drinks(m,d,z):
     # The glass front faces the same street as the main dining room. The
@@ -50,8 +50,10 @@ def north_drinks(m,d,z):
     f.block(0,-.217,.137,4.693,.313,3.145,'41484b',True)
     f.poster(.03,-.048,.193,4.546,3.072,'glazing','abaea3',.376)
     for u in seq(-2.281,2.29,4):f.block(u,.018,.167,.049,.083,3.108,'757f7d')
-    f.block(.746,.082,1.944,1.492,.147,.702,'c81d27',mat='暖红墙')
-    f.letters('蜜雪冰城',.754,.176,2.082,1.238,.347,'fff2e5',True)
+    # The side elevation has dark transoms. The red sign runs across
+    # the north face only, as seen while approaching the three stone balls.
+    for z1 in (.28,1.963,2.81):
+        f.block(.024,.03,z1,4.601,.053,.074,'3c484b',mat='extrusion')
     f.fixture(1.51,.674,3.066,False)
     f.block(.199,.133,3.648,4.846,1.304,.236,'cbc7b9',True)
     f.block(-1.732,.244,.083,.46,.546,.081,'5a534d')
@@ -59,31 +61,133 @@ def north_drinks(m,d,z):
     for u in (-.825,1.773):
         f.block(u,.485,3.606,.309,.126,.066,'f4e9da',mat='west_strip')
 
+# Longitudinal grade from the three bollards up to the glass shop.
+EAST_FOOT=-924.243
+EAST_HEAD=-935.796
+STREET_EDGE=-399.926
+FRONT_LIP=-394.412
+
+def level(x,z=1.239):
+    t=max(0.,min(1.,(EAST_FOOT-x)/(EAST_FOOT-EAST_HEAD)))
+    return .156+(z-.156)*t
+
+def corner_approach(m,d,z):
+    import pavement
+    from street_surfaces import STONE
+    # The cross-street entrance is flush. The separate stair faces the road.
+    a,b=EAST_HEAD,EAST_FOOT
+    forecourt=rect(b-.022,-401.3,-913.687,-388.856)
+    m.poly(forecourt,.147,'dededf','road',3.5)
+    for sy in (-399.42,-395.46):
+        d.box(b+.337,sy,.148,.512,.047,.009,'d0ad5a')
+    edge=STREET_EDGE
+    m.tile([(a,edge,z),(b,edge,.156),(b,FRONT_LIP,.156),(a,FRONT_LIP,z)],
+           'ebe7e5',STONE,(b-a)/3.31,(FRONT_LIP-edge)/3.31)
+    m.face([(a,edge,.125),(b,edge,.125),(b,edge,.156),(a,edge,z)],'bbaea1')
+    m.wall((a,edge+.02),(a,FRONT_LIP),.158,z-.158,'ad9f8d')
+    # An edge planter at the dining room return separates the two paths.
+    for k,(x1,x2) in enumerate(zip(seq(a,b,8),seq(a,b,8)[1:])):
+        h1=level(x1,z);h2=level(x2,z)
+        for y in [FRONT_LIP-.013,FRONT_LIP+1.124]:
+            m.face([(x1,y,.128),(x2,y,.128),(x2,y,h2+.368),(x1,y,h1+.368)],'b4aa94')
+            d.tile([(x1,y-.032,h1+.373),(x2,y-.032,h2+.373),
+                    (x2,y+.056,h2+.373),(x1,y+.056,h1+.373)],'d9d4c4','rock',.356,.037)
+        m.tile([(x1,FRONT_LIP,h1+.328),(x2,FRONT_LIP,h2+.328),
+                (x2,FRONT_LIP+1.131,h2+.328),(x1,FRONT_LIP+1.131,h1+.328)],
+               '829668','lawn',.38,.38)
+        d.fitting(pavement.leaf_fall,(x1+x2)*.5,FRONT_LIP+.545,(h1+h2)*.5+.338,.03*k,.387)
+        d.box(x2,FRONT_LIP-.023,.155,.009,.005,h2+.192,'746e64')
+    for x in (a,b):
+        m.box(x,FRONT_LIP+.555,.094,.035,1.134,level(x,z)+.272,'bfb9a8')
+    # The white lane line follows the grade and the short transverse tile band.
+    for y in (-398.041,-399.573):
+        w=.061 if y>-399 else .017
+        d.face([(a,y,z+.006),(b,y,.162),(b,y+w,.162),(a,y+w,z+.006)],'e8e3cf')
+        d.box(-938.807,y+w*.5,z+.005,6.001,w,.004,'e8e3cf')
+    for x,y in [(-930.66,-397.718),(-929.392,-398.763)]:
+        d.tile([(x+dx,y+dy,level(x+dx,z)+.008)
+                for dx,dy in ((-.297,-.288),(.297,-.288),(.297,.288),(-.297,.288))],
+               '786d61','rock',.149,.149)
+        for i in range(10):
+            xx=x-.238+i*.052
+            d.box(xx,y,level(xx,z)+.011,.023,.452,.006,'443f38')
+    # Rounded corner of the brick tree strip and painted yellow kerb.
+    for i in range(12):
+        a0,b0=(-pi/2+j*pi/24 for j in (i,i+1))
+        points=[(-925.968+r*cos(t),-399.789+r*sin(t),.176)
+                for r,t in ((1.632,a0),(1.632,b0),(1.701,b0),(1.701,a0))]
+        d.face(points,'dcb358')
+    for y in (-398.324,-396.947,-395.368):
+        stone_ball(m,d,EAST_FOOT+.011,y,.153,.213)
+    # Blue parking sign next to the short wall.
+    d.pole(-925.853,-393.948,.699,.029,2.06,'8d9084',9)
+    d.box(-925.842,-393.974,2.053,.038,.526,.629,'345069')
+    f=Front(m,d,-925.819,-393.97,EAST,.153)
+    for i in range(4):f.block(0,.02,1.97+i*.039,.376,.004,.012,'c1d1d8')
+    f.rod((0,.019,2.311),(0,.033,2.311),.129,'e4e2d1',18)
+    f.rod((0,.035,2.311),(0,.046,2.311),.106,'37536c',18)
+
+def cone(m):
+    m.box(0,0,.003,.292,.298,.045,'444541')
+    profile=[(0,.131,'c35246'),(.106,.115,'dfddd2'),(.23,.091,'b8463b'),
+             (.321,.073,'e3ded3'),(.448,.055,'b94e40'),(.529,.041,'b94d44')]
+    for (z,r,c),(b,s,_) in zip(profile,profile[1:]):
+        m.pole(0,0,z+.046,r,b-z,c,12,s)
+    m.pole(0,0,.575,.042,.016,'793e35',12)
+
+def terrace_guard(m,d,z):
+    # Straight flight towards the narrow brick sidewalk. No knee-high side
+    # walls extend through the walking area at the tea shop.
+    for j in range(6):
+        sy=STREET_EDGE+.186+j*.348
+        h=.157+(z-.157)*(j+1)/6.
+        m.box(-944.76,sy,.105,2.443,.353,h-.105,'918b80','aea99e')
+        d.box(-944.76,sy-.159,h+.001,2.439,.036,.006,'645f53')
+        for dz in (.013,.023,.033):
+            d.box(-944.76,sy-.117+dz,h+.002,2.429,.003,.003,'777261')
+    edge=STREET_EDGE-.015
+    for a,b in [(-978.417,-946.043),(-943.468,-941.035)]:
+        for dz in (.301,.642,.994):
+            m.rod((a,edge,z+dz),(b,edge,z+dz),.041,'39534a',10)
+        for x in seq(a,b,max(1,round((b-a)/2.163))):
+            m.pole(x,edge,z,.046,1.02,'40594e',10)
+            d.box(x,edge,z+.026,.171,.178,.029,'686d6a')
+            for t in (-.057,.057):d.pole(x+t,edge+.048,z+.053,.015,.011,'80847d',7)
+    # Retaining-wall coping with stains and expansion joints below the handrail.
+    for a,b in [(-978.417,-946.043),(-943.48,EAST_HEAD)]:
+        d.wall((a,edge+.006),(b,edge+.006),.157,z-.164,'ddd5c3','west_stucco',(b-a)/7.3,.91)
+        d.box((a+b)*.5,edge,z-.061,b-a,.093,.07,'adaba5','a3a199')
+        for x in seq(a+.1,b-.12,max(1,round((b-a)/2.97))):
+            d.box(x,edge-.006,.166,.014,.015,z-.249,'746d60')
+    # Red cloth banner has shallow folds and separate metal ties.
+    f=Front(m,d,-951.863,edge,NORTH,z)
+    for k in range(32):
+        a=-3.712+k*.232;b=a+.232
+        f.d.face([f.point(u,.061+.023*sin(u*8.324),h+.012*cos(u*4.721))
+                  for u,h in ((b,.267),(a,.267),(a,.995),(b,.995))],
+                 tint('a84334',.965+.093*sin(a*8.324)))
+    f.letters('文明停车',0,.092,.439,3.043,.376,'e2be68')
+    for x in (-3.66,-1.38,1.38,3.66):
+        for h in (.29,.972):f.rod((x,.097,h),(x,-.044,h+.065),.009,'cec7ae')
+    # Cyan lean-to visible through the western end of the dark green guard.
+    for x in (-966.083,-962.807,-959.506):
+        m.pole(x,-399.286,z,.047,2.447,'566762',9)
+        d.rod((x,-399.487,z+2.398),(x,-397.145,z+2.641),.043,'697776')
+    for i in range(6):
+        u=-966.155+1.123*i
+        d.face([(u,-399.461,z+2.437),(u+1.114,-399.461,z+2.437),
+                (u+1.114,-397.111,z+2.679),(u,-397.111,z+2.679)],'438a81')
+        d.rod((u,-399.497,z+2.442),(u,-397.093,z+2.68),.018,'6e8582')
+    for y,h in [(-399.469,2.41),(-397.115,2.657)]:
+        d.box(-962.776,y,z+h,6.857,.054,.074,'49665e')
+
 def north_terrace(m,d,z):
     import pavement
-    # Steps interrupt the wall and the railing, leaving a continuous passage
-    # between the upper flight and the doors. The landing stays outside the road.
-    for j in range(7):
-        sy=-399.925+j*.353
-        h=.153+(z-.153)*(j+1)/7.
-        m.box(-944.76,sy,.08,2.49,.374,h-.08,'9d9788','bfb8a7')
-        d.box(-944.76,sy-.145,h+.001,2.492,.036,.008,'76746b')
-    for x in (-946.037,-943.48):
-        m.box(x,-398.774,.106,.153,2.672,1.125,'a19a87')
-        for j in range(3):
-            t=z+.366+j*.377
-            m.rod((x,-399.921,t),(x,-397.693,t),.039,'466352',8)
-        for sy in (-399.941,-397.704):m.pole(x,sy,z-.039,.048,1.151,'547966',9)
-    edge=-399.916
-    for a,b in [(-978.426,-946.017),(-943.492,-941.296)]:
-        for dz in (.323,.651,1.021):
-            m.rod((a,edge,z+dz),(b,edge,z+dz),.048,'426d5a',9)
-        for x in seq(a,b,max(1,round((b-a)/2.698))):
-            m.pole(x,edge,z,.051,1.06,'466853',10)
-            d.box(x,edge,z+.036,.188,.19,.059,'697767')
+    terrace_guard(m,d,z)
+    corner_approach(m,d,z)
     # A row of rough brick tree beds along the outside of the retaining wall.
-    m.poly(rect(-981.44,-401.453,-925.084,-400.125),.156,'b6a195','west_brick',2.294)
-    for x in [-977.271,-971.664,-965.48,-959.498,-953.59,-947.822,-941.175,-933.617]:
+    m.poly(rect(-981.44,-401.453,-925.084,-399.948),.156,'b6a195','west_brick',2.294)
+    for x in [-977.271,-971.664,-965.48,-959.498,-953.59,-947.822,-941.175,-934.751,-929.904]:
         m.box(x,-400.727,.15,.925,.897,.061,'71563c')
         tree(x,-400.721,'broad',.823,.18)
         for u in (-.511,.511):d.box(x+u,-400.719,.16,.128,.968,.068,'9d7d6a')
@@ -91,11 +195,14 @@ def north_terrace(m,d,z):
     for x in (-943.09,-952.547,-966.113):
         d.fitting(pavement.cover,x,-397.796,z+.003,.035)
     for x in (-977.514,-972.644,-962.932,-956.661,-948.752,-940.266,-936.39):
-        m.pole(x,-401.314,.162,.159,.041,'a84f43',10)
-        d.pole(x,-401.314,.186,.127,.547,'af4835',12,.043)
-        for j in range(2):
-            d.pole(x,-401.314,.279+.202*j,.12-.032*j,.072,'f7ecd9',11,.107-.032*j)
-    for y in (-398.324,-396.947,-395.368):stone_ball(m,d,-924.251,y,.148)
+        d.fitting(cone,x,-401.214,.168,x*.072,.973)
+    for y in (-400.911,-399.541,-398.033):
+        d.fitting(cone,-919.426,y,.165,y*.027,.96)
+    for x in (-972.461,-965.937,-952.336,-940.386,-934.453):
+        d.box(x,-401.385,.159,.612,.241,.034,'414444')
+        for j in range(13):
+            d.box(x-.276+.046*j,-401.385,.193,.016,.231,.007,'81847c')
+    d.box(-950.398,-401.462,.171,48.89,.047,.009,'e1bd63')
     # The gap by the curb, the short slope beside the shop and the west end
     # steps are three independent ways onto the raised terrace.
     h=Front(m,d,-957.788,-394.402,NORTH,z)

@@ -42,7 +42,10 @@ for index,nd in enumerate(j['nodes']):
             v=get(prim['attributes']['POSITION'],3)
             f=get(prim['indices'],1).reshape(-1,3)
             above=v[f,1]+p[1]
-            ceiling=40.0 if name=='图书馆 · 校史馆' else 18.8
+            # West 3 reaches a walkable seventh-floor gallery at 19.629 m.
+            if name=='图书馆 · 校史馆':ceiling=40.
+            elif name in ('西区3栋','西三栋 · 天井双跑楼梯'):ceiling=21.85
+            else:ceiling=18.8
             # Only the authored recessed arcade may contain walking faces below ground.
             lowest=-1.21 if nd.get('extras',{}).get('lowerArcade') else -.2
             f=f[(above.min(1)<ceiling)&(above.max(1)>lowest)]

@@ -140,6 +140,10 @@ def build():
             upgrades[base].append((role,bytes(bits)))
             with Image.open(io.BytesIO(bits)) as sourceimage:dims[base].append(sourceimage.size)
             small,w,h=raster(bits,768 if role=='color' else (256 if role=='arm' else 384),role)
+        elif key in ('arcade_panel','salt_granite','shelf_stock'):
+            # Keep original close-range maps in the native asset library.
+            side={'arcade_panel':512,'salt_granite':384,'shelf_stock':416}[key]
+            small,w,h=raster(bits,side,'color')
         elif key.endswith(('_relief','_orm','_lamps')):
             role='normal' if key.endswith('_relief') else 'arm' if key.endswith('_orm') else 'color'
             wide=key.startswith(('glazing','dorm','office','screen'))

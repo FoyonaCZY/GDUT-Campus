@@ -121,50 +121,8 @@ def north_entrance(m,d):
             if v in (-121.836,-75.094):m.meta.setdefault('soffit',[]).append([x,3.376,v,'warm'])
 
 def cafe(m,d):
-    import shop_fittings as gear
-    # Orientation and setback within the courtyard are inferred.
-    f=Front(m,d,233.64,-97.89,WEST,.171)
-    f.block(0,-1.243,.061,7.627,.127,3.144,'635344',True)
-    f.block(0.,.208,2.975,8.194,3.193,.361,'e1dbca',True)
-    f.block(0,.456,2.376,7.535,.428,.661,'e6ded3')
-    f.block(.11,-1.101,.191,7.228,.098,1.873,'bb8257',mat='铺内木纹')
-    for u in (-3.651,-2.692,-1.581,-.935,0,.935,1.581,2.692,3.651):
-        f.block(u,.139,.056,.055,.091,2.327,'8a847a',True)
-    for u in (-2.273,2.273):
-        f.block(u,-.611,.012,2.2,.686,.913,'876045',True)
-        f.poster(u,-.961,1.149,1.398,.716,'display','d8d5be',.489)
-        f.fixture(u,.12,2.277,True)
-        f.block(u,-.622,.924,2.317,.757,.058,'c7baa4')
-        f.pane(u,.161,.115,2.609,2.198)
-        f.fit(gear.brewer,u-.19,-.591,.985,scale=.891)
-        f.fit(gear.payment,u+.71,-.518,.985,rotation=-.216)
-        for j in range(3):f.fit(gear.tea,u-.97+j*.121,-.438,.982)
-        for j in range(9):f.block(u-.978+j*.247,-.246,.126,.033,.071,.746,'b07c56')
-        f.block(u,-.194,.847,2.216,.027,.032,'eac17c',mat='west_amber')
-    for s in (-1,1):
-        f.fit(gear.door_pull,s*.098,.195,.749)
-        f.pane(s*.452,.173,.086,.887,2.153)
-    f.block(1.177,1.133,.044,.685,.161,.918,'c7b9a4',True)
-    f.info(1.177,1.23,.288,.448,.536,'6a9880')
-    for u in (-3.139,3.139):f.planter(u,1.166,0.,.67)
-    for u in (-3.413,3.413):
-        column(f,u,1.821)
-    for v in [2.623,5.03,7.64]:
-        f.block(0,v,3.253,7.415,2.497,.295,'e9e2d9',True)
-        f.glow(0,v,3.174,5.488,.109,.071,False)
-        f.fixture(0.,v,2.942,False)
-    for v in (4.849,7.833):
-        for u in (-3.417,3.417):column(f,u,v)
-    # Flat illuminated fascia, hanging clear strips and a menu stand.
-    f.block(0,.629,2.389,2.472,.331,.613,'d8d9d2',mat='西七灯片')
-    f.letters('COFFEE',0.,.849,2.522,1.765,.356,'504f45')
-    for u in seq(-.763,.763,7):
-        f.pane(u,.222,.261,.208,1.924,False)
-        f.block(u+.097,.237,.293,.011,.013,1.883,'b1bab2',mat='extrusion')
-    f.info(-1.419,1.081,.138,.548,.857,'525b54','e9e0bd')
-    f.block(-1.432,1.084,.058,.663,.354,.096,'454a43')
-    f.block(2.712,1.243,.048,.323,.318,.754,'d6b547')
-    f.letters('COFFEE',-2.264,.241,1.28,.613,.143,'bb4e4c')
+    from court_kiosk import kiosk
+    kiosk(m,d)
     # Warm garden lights along the paths off the open central line.
     for x in (-7.74,7.74):
         for v in (-105.8,-88.86):

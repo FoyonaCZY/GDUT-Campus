@@ -51,6 +51,7 @@ test('the corridor and stairs remain traversable across regions',async()=>{
  const paths=[
    ['西区东门',-470.6,-406.5,.07,-90,111,.08],
    ['西四平台',-981.41,-396.36,.146,90.,31,1.239],
+   ['西四石球入口',-922.42,-397.639,.16,-90,15,1.239],
    ['西四转角坡道',-920.8,-390.853,.146,-90.,12,1.204],
    ['三饭绿棚坡道',-495.193,-389.217,.146,-178.298,51,5.322],
    ['三饭绿棚下行',-496.416,-339.011,5.322,1.702,49,.23],
@@ -106,6 +107,35 @@ test('the corridor and stairs remain traversable across regions',async()=>{
    assert.ok(Math.hypot(foot.x-x,foot.z-z)>len-.52,title+' blocked at '+foot.toArray())
    assert.ok(Math.abs(foot.y-end)<.33,title+' wrong landing '+foot.toArray())
  }
+ g.clear()
+})
+
+test('West 3 is connected from the yellow line to the top gallery and back',async()=>{
+ const g=await ground()
+ await g.prepare(-568.54,-505.83)
+ const foot=new Vector3(-568.54,g.floor(-568.54,.192,-505.83,.8,.4),-505.83)
+ async function walkTo(x,z,h){
+   const dx=x-foot.x,dz=z-foot.z
+   const n=Math.ceil(Math.hypot(dx,dz)/.05)
+   for(let i=0;i<n;i++){
+     g.update(foot)
+     if(g.jobs.size)await flush(g)
+     g.step(foot,dx/n,dz/n)
+   }
+   assert.ok(Math.hypot(foot.x-x,foot.z-z)<.11,'Blocked at '+foot.toArray()+' approaching '+x+','+z)
+   assert.ok(Math.abs(foot.y-h)<.08,'Unexpected step height '+foot.y+' at '+x+','+z)
+ }
+ await walkTo(-568.54,-526.686,.192)
+ await walkTo(-565.11,-526.686,.192)
+ const route=[[-565.11,-526.686,.192]]
+ for(let i=0;i<6;i++){
+   const lo=i===0 ? .192 : i*3.26+.069,hi=(i+1)*3.26+.069,mid=(lo+hi)/2
+   route.push([-560.4,-526.686,mid],[-560.4,-529.296,mid],[-565.11,-529.296,hi])
+   if(i!==5)route.push([-565.11,-526.686,hi])
+ }
+ for(const p of route.slice(1))await walkTo(...p)
+ // A real return journey catches one-sided risers and walls across the landing.
+ for(const p of route.slice(0,-1).reverse())await walkTo(...p)
  g.clear()
 })
 

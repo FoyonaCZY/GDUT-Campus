@@ -218,11 +218,9 @@ def threshold(m):
         if side<0:
             m.box(x-3.01,yy-.971,1.75,.12,1.79,.41,'3d7499')
             sign(m,'westentry3','西三栋',x-3.084,yy-.971,1.78,1.39,.36,(0,-1),'e6f1ee')
-    tiles=rect(-571.12,-524.25,-565.76,-504.36)
-    m.poly(tiles,.192,'fcfcf7','west_tile',2.48)
-    for xx in [-570.93,-566.05]:m.box(xx,-514.26,.191,.088,19.63,.009,'e0ad38')
-    for sy in (-513.6,-518.8):
-        m.box(x+2.28,sy,.191,.34,1.37,.05,'8f8d78')
+    tiles=rect(-570.08,-498.66,-566.984,-490.04)
+    m.poly(tiles,.192,'e7e5dd','west_tile',2.459)
+    for xx in (x-1.09,x+1.09):m.box(xx,-494.36,.192,.107,8.599,.007,'d2a13d')
     reserve(roof.buffer(.49))
     # Shade-side small lanterns and the low garden bed stay off the route.
     for xx in [-562.,-549.5,-536.5,-523.5,-510.5,-497.5,-484.5]:
@@ -475,6 +473,33 @@ def parked_bikes(sc,cycles):
             idx=rng.choice((0,0,0,0,2,3,4,4))
             sc.place(cycles[idx],'11 单车与停车','单车',sx,sy,.22,
                      axis+pi/2+rng.uniform(-.38,.38),rng.uniform(.9,1.05))
+    # Keep the planted strip, stair landing and the central path clear.
+    for x,y,count in ((-566.954,-522.16,8),(-570.002,-522.29,6),
+                      (-566.192,-498.35,8),(-557.061,-527.192,7)):
+        for j in range(count):
+            if j==4:continue
+            sc.place(cycles[(0,4,1,0,3,1,4,2)[j]],'11 单车与停车','单车',
+                     x+.054*sin(j*7),y+.792*j,.193,pi+.23*sin(j*.861),.962+.06*cos(j))
+    for x,y,idx,a in [(-569.916,-514.021,1,1.67),(-569.91,-511.529,4,1.55),
+                      (-567.058,-510.72,0,1.17),(-566.793,-508.643,0,1.36),
+                      (-567.199,-494.7,3,1.47),(-567.188,-492.477,0,1.636)]:
+        sc.place(cycles[idx],'11 单车与停车','单车',x,y,.188,a,.947)
+    # The upper entry, the lower passage and the exposed glass at Dining 3.
+    for i,(x,y,a) in enumerate(((-492.885,-379.216,2.012),(-492.975,-378.39,1.997),
+                                (-494.131,-350.71,.179),(-495.876,-339.22,.094),
+                                (-497.218,-338.126,.12),(-497.141,-337.61,-.041),
+                                (-497.56,-336.773,.207),(-497.762,-336.256,-.04),
+                                (-497.53,-335.694,.217),(-937.478,-398.821,1.119),
+                                (-939.317,-397.983,.212),(-941.749,-398.522,.976))):
+        sc.place(cycles[(4,2,4,1,3,4)[i%6]],'11 单车与停车','单车',x,y,
+                 1.246 if x< -900 else .173,a,.979)
+    # Clusters at the West 7 kerb. The central pavement and doors are clear.
+    for i,(x,count) in enumerate([(-643.07,3),(-635.982,3),(-625.426,2),
+                                  (-618.024,7),(-611.49,8)]):
+        for j in range(count):
+            sc.place(cycles[0 if (j+i)%5 else 2],'11 单车与停车','单车',
+                     x+.813*j,-413.118+.132*cos(3.*j+i),.165,
+                     1.217+.216*sin(j*5.+i),.971+.058*sin(j*7.136))
     # Bikes parked beside the raised terrace, with gaps at the stairs.
     for a,b in [(-655.13,-638.72),(-634.32,-622.43),(-617.61,-606.36),(-602.59,-597.25)]:
         row(a,-401.968,int((b-a)/.717),spacing=.715)

@@ -165,16 +165,16 @@ def library_panels(albedo):
     edge=np.minimum(np.minimum(u,1-u),np.minimum(v,1-v))
     change=rng.normal(0.,1.,(h//128,w//128,3))[y.astype(int)//128,x.astype(int)//128]
     tint=field(rng,h,w,7,3)*3.65+change[:,:,2]*3.219
-    angle=(field(rng,h,w,5,4)*.007+change[:,:,0]*.021)
+    angle=(field(rng,h,w,5,4)*.009+change[:,:,0]*.013)
     waviness=(np.sin(u*math.pi)*np.sin(v*math.pi))
     depth=waviness*(1.14+change[:,:,1]*.46)+(u-.5)*angle*23.
     depth=np.where(edge<.018,-.346,depth*.561).astype('f4')
     grime=np.clip(field(rng,h,w,232,12),-.3,2.1)*np.exp(-v*6.)
-    rough=57.+grime*18.+np.clip(change[:,:,1]*8.,-15,15)
+    rough=48.+grime*12.+np.clip(change[:,:,1]*5.,-10,10)
     maps('screen',depth,249.-np.where(edge<.024,32.,0.),
          np.where(edge<.026,139.,rough),np.where(edge<.026,55.,113.+change[:,:,0]*6.))
     # Leave broad changes of colour to the live environment reflection.
-    a=a*.288+np.float32([33.,48.,65.])+tint[:,:,None]-5.12*grime[:,:,None]
+    a=a*.246+np.float32([39.,52.,63.])+tint[:,:,None]-5.12*grime[:,:,None]
     a[edge<.011]*=.535
-    a[(y.astype('i4')%5)==0]*=.865
+    a[(y.astype('i4')%5)==0]*=.953
     return a

@@ -82,17 +82,33 @@ def palm_court(m,x,X,y,Y):
         m.pole(x1,y1,.211,.104,.051,'414f44',8)
         m.box(x1,y1,.258,.109,.103,.026,'e9d498',mat='west_amber')
     room=Front(m,m,211.167,-110.943,SOUTH,.159)
-    room.block(0,-.109,.072,11.611,.135,3.185,'837b6c',True)
-    room.poster(.011,-.036,.214,11.447,2.397,'glazing','cccfca',.96)
+    room.block(0,-.296,.072,11.611,.126,3.185,'444745',True)
+    room.poster(0,-.222,.157,11.45,2.426,'glazing','6c7670',.94)
     room.block(0,.148,2.492,11.731,.504,.717,'ebebdf',True)
     room.letters('融合中心',1.688,.452,2.721,2.199,.398,'2d353d',True)
-    for x1 in seq(-5.669,5.669,11):
-        room.block(x1,.067,.186,.047,.137,2.378,'373e40')
-    room.block(0,.093,1.817,11.423,.063,.034,'383f45')
-    room.block(0,.117,1.034,11.397,.034,.064,'6d939e')
+    room.block(0,.073,.139,11.431,.118,.074,'334044')
+    # Black frames, the recessed curtain behind the mullions, and a narrow
+    # blue safety stripe across the full-width glass, with a break at the doors.
+    for i in range(10):
+        u=(i-4.5)*1.127
+        room.pane(u,.056,.189,1.099,2.262,False)
+        room.block(u,.098,1.057,1.093,.011,.086,'72afbe')
+        for j in range(5):
+            room.block(u-.401+j*.201,.108,1.089,.072,.006,.018,'c3dfe2')
+        if i in (0,1,7,8,9):
+            for j in range(8):
+                room.block(u-.496+j*.141,-.134,.198,.046,.047,2.195,
+                           '7e837b' if j%3 else '8c9288')
+        if i in (4,5):
+            x=u+(.437 if i==4 else -.437)
+            room.rod((x,.207,.682),(x,.207,1.463),.024,'646d6c',10)
+            for z in (.739,1.416):room.rod((x,.065,z),(x,.207,z),.013,'515554',7)
+    for x in seq(-5.634,5.634,10):room.block(x,.067,.186,.048,.137,2.378,'252f31')
+    room.block(0,.093,1.987,11.423,.063,.038,'2a3030')
+    room.block(0,1.087,3.422,12.786,2.743,.158,'e3dfd0',True)
     for x1 in (-4.292,-1.398,1.398,4.292):
-        room.glow(x1,.604,3.48,1.661,.083,.047,False)
-        room.fixture(x1,.612,3.237)
+        room.glow(x1,1.477,3.374,1.225,.056,.038,False)
+        room.fixture(x1,1.249,3.141,False)
 
 def garden_gallery(m,d):
     # Timber benches and the glass overlook with clamped metal uprights;
@@ -104,16 +120,26 @@ def garden_gallery(m,d):
         f.block(v,-1.176,3.577,1.467,.181,.104,'ede6db',mat='west_strip')
         f.fixture(v,-1.311,3.176,True)
     for u in (-8.377,-2.906,2.863,8.279):
-        for x in (u-2.517,u-1.27,u,u+1.27,u+2.517):
-            f.block(x,.068,.026,.044,.097,1.132,'a9aeab',mat='extrusion')
-            for h in (.239,.886):f.block(x,.115,h,.081,.049,.074,'9fa19d')
-        f.pane(u,.054,.113,5.375,1.01,True)
-        f.rod((u-2.746,.056,1.139),(u+2.746,.056,1.139),.035,'b3b4a9',9)
+        for x in (u-2.677,u-1.339,u,u+1.339,u+2.677):
+            f.block(x,.068,.026,.038,.067,1.089,'a9aeab',mat='extrusion')
+            f.block(x,.061,.041,.153,.156,.027,'9ca3a3',mat='extrusion')
+            for h in (.243,.911):
+                f.block(x,.113,h,.128,.037,.041,'9fa19d',mat='extrusion')
+                for side in (-1,1):
+                    f.rod((x+.052*side,.017,h+.02),(x+.052*side,.148,h+.02),.013,'afb4ac',7)
+        for j in range(4):f.pane(u+(j-1.5)*1.338,.054,.136,1.313,.893,True)
+        f.rod((u-2.746,.056,1.108),(u+2.746,.056,1.108),.029,'b3b4a9',11)
         if abs(u)>4:
-            for j in range(5):
-                f.block(u,-1.218+.137*j,.383,4.184,.124,.081,'ad8051')
-            for a in (-1.536,1.536):
-                for b in (-.721,-1.111):f.block(u+a,b,.036,.076,.071,.374,'655e54')
+            # The real wooden seat runs low along the granite overlook.
+            for j in range(8):
+                f.block(u,-1.32+.104*j,.126,4.893,.094,.046,
+                        tint('a8784c',.931+.064*cos(j*2.851)))
+                for x in (-2.084,.0,2.084):
+                    f.rod((u+x,-1.32+.104*j,.172),(u+x,-1.32+.104*j,.175),.006,'484340')
+            for a in (-2.084,0.,2.084):
+                f.block(u+a,-.951,.047,.052,.746,.081,'555952')
+            for b in (-.643,-1.246):
+                f.block(u,b,.071,4.751,.038,.049,'5b5648')
     # A-level hall in the lower court, opposite the glass edge.
     f=Front(m,d,259.413,-111.076,SOUTH,.169)
     f.block(0,-.079,.082,11.488,.312,3.361,'525e5a',True)

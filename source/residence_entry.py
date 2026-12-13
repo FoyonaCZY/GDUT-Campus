@@ -88,6 +88,8 @@ def lobby(f,width,tone,number,district,idx,gate):
             f.block(w-.881,.572,sy,.632,.045,.028,'a6b1ac')
 
 def residence(sc,district,idx,g):
+    # West 3 has a continuous tiled passage to the courtyard stairs.
+    if district=='西区' and idx==3:return
     prepare()
     x,y,side,width=choose(district,idx,g)
     name=district+str(idx)+'栋'

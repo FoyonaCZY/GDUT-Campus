@@ -7,6 +7,8 @@ reconstructions. Absolute scale is inferred from the stair, not surveyed.
 """
 from frontage import *
 import shop_fittings as parts6
+import arcade_detail
+import street_surfaces
 from pathlib import Path
 import json
 
@@ -31,10 +33,11 @@ def storefront(m,d,x,w,h):
     return Front(m,d,x,LINE,NORTH,h)
 
 def threshold(m,d):
+    street_surfaces.prepare()
     top=rect(STRIP_WEST,FRONT,STRIP_EAST,LINE+.14)
     base=top-CUT
     m.prism(base,.052,TOP-.07,'b9b7ab','b8b3a6',bottom=True)
-    m.surface(base,TOP,'walk','e6e2d6')
+    m.poly(base,TOP,'e2e2e0','west_tile',4.378)
     # Three broad risers from the brick cycle parking apron.
     for j in range(3):
         y=FRONT-.887+j*.337
@@ -52,7 +55,7 @@ def threshold(m,d):
     # A broad solid deck along the street and a separate lower aisle.
     m.meta['lowerArcade']=True
     m.prism(CUT,LOW-.249,.232,'787b78','aca69b',bottom=True)
-    m.surface(CUT,LOW,'walk','cac7b6')
+    m.poly(CUT,LOW,'eff2f5',street_surfaces.STONE,3.049)
     for x,s in ((XE,-1),(XW,1)):
         for i in range(N):
             height=TOP-(i+1)*RISE
@@ -61,19 +64,16 @@ def threshold(m,d):
                   height-LOW+.102,'b2afa7','cecabe')
             d.box(cx+s*(RUN*.5-.039),(EDGE+LINE)*.5,height+.002,.033,LINE-EDGE-.138,.006,'797b74')
     m.box(MIDDLE,EDGE+.104,LOW-.083,WIDTH,.214,TOP-LOW+.06,'c6c7bf')
-    m.wall((XE,EDGE+.225),(XW,EDGE+.225),LOW,TOP-LOW,'f2f0eb','entry_plaster',WIDTH/2.4,.566)
+    arcade_detail.aisle(m,d,XW,XE,EDGE,TOP,LOW)
     m.box(MIDDLE,EDGE+.093,TOP-.024,WIDTH+.087,.306,.108,'cacbbe')
     for j in range(4):
         z=TOP+.183+j*.316
         m.rod((XW,EDGE+.087,z),(XE,EDGE+.087,z),.045,GREEN,8)
-    for x in seq(XW,XE,10):
-        m.pole(x,EDGE+.092,TOP+.036,.061,1.127,GREEN,12)
-        d.box(x,EDGE+.084,TOP+.031,.173,.189,.073,'708675')
     # Open ends and a single slotted drain against the light tiled retaining wall.
     floor_width=WIDTH-2*N*RUN
-    m.box(MIDDLE,EDGE+.513,LOW,.316+floor_width,.304,.017,'86867f')
+    m.box(MIDDLE,EDGE+.513,LOW,.316+floor_width,.304,.017,'757978')
     for x in seq(XW+N*RUN,XE-N*RUN,round(floor_width/.107)):
-        d.box(x,EDGE+.514,LOW+.018,.036,.204,.007,'454747')
+        d.box(x,EDGE+.514,LOW+.018,.028,.206,.006,'373c3e')
     # Trolleys on the upper path, not across the lower walking line.
     for cx in [-611.67,-613.44]:
         d.fitting(parts6.trolley,cx,EDGE-.457,TOP,pi)
@@ -84,9 +84,7 @@ def threshold(m,d):
         d.box(x,EDGE+.088,TOP+.082,.007,.301,.005,'6d7067')
     for x in (-617.36,-618.31,-623.308):
         d.fitting(parts6.carton,x,EDGE+.14,TOP+.092,.14,scale=.576)
-    for x in (-617.17,-616.633,-623.4):
-        d.fitting(parts6.carton,x,EDGE+.524,LOW+.025,-.062)
-    d.fitting(parts6.basket,-619.825,EDGE+.468,LOW+.023,pi*.532)
+    d.fitting(parts6.basket,-619.825,EDGE+.468,LOW+.023,pi*.532,1.031,1.415)
     # Black nosing on the one-step platform at the pastry case.
     a,b=XE+.034,CONFIG['split']+.041
     plinth=rect(a,LINE-2.512,b,LINE+.048)
@@ -133,15 +131,33 @@ def freezer(f,x,v,w,clr):
             u=x+(i-3.5)*w*.107
             c=['dfbf8a','be864d','90bd74','f9dfc4','68aace','cc8d62','cc4551'][(i+j*2)%7]
             f.block(u,v+(j-1)*.194,.885,w*.094,.17,.019,c,rotation=.037*(j-i%3))
-            f.block(u,v+(j-1)*.194,.905,w*.06,.042,.007,'f5e9ce')
+            du=w*.041
+            center=v+(j-1)*.194
+            arcade_detail.ticket(f.d,(i+5*j)%16,
+                [f.point(u+a,center+b,.906) for a,b in ((-du,-.081),(du,-.081),(du,.081),(-du,.081))])
+            f.block(u-du,v+(j-1)*.194,.904,.006,.156,.006,'e9dec8')
     f.d.face([f.point(x+a*w,v+b,.929) for a,b in ((-.488,-.33),(.488,-.33),(.488,.33),(-.488,.33))],
              '9ec5d1','shop_glass')
     for t in (-1,1):
         f.block(x,v+.349*t,.876,w,.052,.068,'ccdad9',mat='extrusion')
         f.block(x+.065*t,v+.248*t,.93,.051,.146,.031,'aeb8ba')
-    for j in range(5):f.block(x+w*.395,v+.391,.155+j*.039,w*.137,.015,.021,'49565a')
+    for j in range(8):f.block(x+w*.395,v+.391,.155+j*.025,w*.137,.015,.012,'465052')
+    for i in (-1,1):
+        f.block(x+i*w*.39,v+.293,.048,.119,.075,.071,'3d4747')
+        f.rod((x+i*w*.39,v+.259,.055),(x+i*w*.39,v+.31,.055),.051,'333e3d',10)
+        f.block(x+i*w*.46,v+.387,.139,.019,.016,.683,'d0d9d7',mat='extrusion')
+        f.block(x+i*w*.456,v+.397,.55,.027,.006,.047,'68797b')
+    f.block(x,v+.386,.765,w-.045,.011,.017,'edf3ef')
     for k in (-.5,0.,.5):f.block(x+w*k,v,.876,.043,.707,.064,'d3e3df')
-    for k in range(4):f.block(x+(k-1.5)*w*.194,v+.392,.289,.131,.027,.272,['c27654','f3d482','d6dfbc','5c9fa7'][k])
+    if clr!='e2e7e3':
+        for k in range(4):
+            u=x+(k-1.5)*w*.164
+            f.block(u,v+.392,.289,.131,.027,.272,'eee0c1')
+            arcade_detail.ticket(f.d,k+2,[f.point(u+dx,v+.407,z)
+                for dx,z in ((.063,.289),(-.063,.289),(-.063,.561),(.063,.561))])
+    else:
+        label(f,'冰杯',x-.157,.507,.275,.123,'a63831',v+.402)
+        label(f,'冰袋',x-.157,.362,.275,.119,'a63831',v+.402)
 def upper_shops(m,d):
     from shops import register
     rng=random.Random(17821)
@@ -275,10 +291,13 @@ def groceries(m,d):
     bay(f,w,2.805,'8b7b63')
     for t in seq(-w/2+1.13,w/2-1.13,8):
         shelf(f,t,-2.321,.139,2.214,rng,1.926)
-    f.block(0,.011,2.481,w,.219,.986,'108d69',True,mat='零食绿底')
+    f.block(0,.011,2.481,w,.219,.986,'117a4c',True,mat='零食绿底')
+    # Shallow, scalloped underside, the painted shutter track and register slots.
+    f.block(0,.112,2.45,w,.061,.035,'416254',mat='extrusion')
+    for u in seq(-w/2+.43,w/2-.28,12):
+        f.block(u,.133,2.492,.004,.003,.936,'237959')
+        f.block(u-.106,.15,3.431,.19,.046,.022,'8a9590')
     f.block(0,.06,3.457,w,.291,.169,'898985',mat='extrusion')
-    for x in seq(-w*.485,w*.485,16):
-        f.block(x,.131,2.491,.013,.017,.967,'1b614f')
     # Origin retained at the first cooler. The long view continues six metres
     # further west than initially inferred from the close pass.
     f=storefront(m,d,-616.575,w,LOW)
@@ -314,30 +333,15 @@ def groceries(m,d):
     # First treads conceal the lower portion of the highest stack.
     for j in range(4):
         f.fit(parts6.carton,-6.562,.448,.037+j*.307,rotation=.033*j)
-    for x in (-2.306,-1.873):
+    arcade_detail.entry_stock(f)
+    for x in (-2.105,-1.714):
         for k in range(3):
             f.fit(parts6.packed_water,x,.387,.049+k*.238)
             f.fit(parts6.packed_water,x,.207,.049+k*.238)
-        f.fit(parts6.carton,x,.265,.764,scale=.94)
+        f.fit(arcade_detail.water_red,x,.275,.764,scale=.934)
         f.block(x,.282,.017,.382,.039,.716,'425970',True)
     for j in range(5):
-        u=-.931+j*1.115
-        f.block(u,.111,.028,1.101,.824,2.083,'c5cccb',True)
-        shelf(f,u,.355,.187,.991,rng,1.664)
-        for s in (-.495,0,.495):
-            f.block(u+s,.625,.113,.036,.069,1.836,'c4cfcb')
-            f.block(u+s+.036,.667,.744,.024,.033,.524,'6a6d66')
-        f.pane(u,.624,.197,1.014,1.668,False)
-        for r in range(5):
-            f.fit(parts6.canned,u+(.242 if (r+j)%2 else -.242),.563,.214+r*.321,
-                  scale=.825,height=1.257)
-            f.block(u,.654,.179+r*.321,1.047,.028,.024,'d0d7d5',mat='extrusion')
-        for s in (-.434,.434):
-            f.block(u+s,.642,.243,.022,.048,1.584,'dbebf3',mat='冰柜柜面')
-        f.block(u,.602,1.936,1.095,.097,.174,'dde8ed',mat='冰柜柜面')
-        f.glow(u,.641,1.933,.987,.062,.039,False)
-        f.block(u,.659,2.007,.542,.031,.031,'bc5545')
-        if j in (0,4):f.fixture(u,.87,1.916,False)
+        arcade_detail.cooler(f,-.931+j*1.115,j)
     # Shallow timber cubbies visible before the driving school.
     shelf(f,5.63,-.092,.139,3.564,rng,1.949)
     for z in (.17,.566,.96,1.358,1.753):
@@ -470,7 +474,10 @@ def market(m,d):
     full=Front(m,d,(STRIP_WEST+XE)/2,LINE,NORTH,TOP)
     length=XE-STRIP_WEST
     full.block(0,1.27,2.198,length,3.78,.164,'cfcdc2',True)
-    full.block(0,3.06,2.355,length,.314,.734,'dfab38',True,mat='黄檐招牌')
+    full.block(0,3.06,2.355,length,.314,.734,'cc982f',True,mat='黄檐招牌')
+    full.block(0,3.218,3.038,length,.051,.048,'78674d',mat='extrusion')
+    for u in seq(-length*.5+.16,length*.5-.16,30):
+        full.block(u,3.22,2.436,.011,.013,.596,'a97b30')
     full.block(0,3.231,2.333,length,.153,.063,'9b3d36')
     full.lintel(full.x-CONFIG['upperSign'],3.252,2.334,2.55,.788,'973952','阿里之门','faf5ec',.432,depth=.112)
     for v in (-13.817,16.48):

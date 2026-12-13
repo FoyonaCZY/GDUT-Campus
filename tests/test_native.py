@@ -67,6 +67,13 @@ class Detail(unittest.TestCase):
             self.assertEqual(m['emissiveTexture']['texCoord'],1)
             self.assertNotEqual(m['emissiveTexture']['index'],m['occlusionTexture']['index'])
         self.assertEqual(materials['沿街清玻璃']['alphaMode'],'BLEND')
+        for name in ('西六浅灰大面砖','商街芝麻灰花岗岩'):
+            mat=materials[name]
+            self.assertIn('normalTexture',mat)
+            self.assertIn('occlusionTexture',mat)
+            self.assertIn('metallicRoughnessTexture',mat['pbrMetallicRoughness'])
+        self.assertIn('饮品及冷柜包装',materials)
+        self.assertIn('西三栋 · 天井双跑楼梯',{obj['name'] for obj in g['meshes']})
         cam=starts()
         self.assertEqual(len(cam),30)
         grade=json.loads((ROOT/'source/west_street.json').read_bytes())

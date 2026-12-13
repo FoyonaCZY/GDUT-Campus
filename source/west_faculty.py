@@ -100,30 +100,33 @@ def fourth(sc):
     prepare()
     m=Mesh('06 生活西区配套','西四 · 临街平台与台阶')
     d=Mesh(TRIM_LAYER,'西四 · 玻璃转角与饮品柜台')
-    deck=rect(-978.42,-399.926,-926.31,-383.65)-rect(-933.07,-393.01,-924.73,-388.85)
-    deck-=rect(-945.987,-400.29,-943.537,-397.645)
+    from west_terrace import north_terrace,north_drinks,level,EAST_HEAD
+    from street_surfaces import prepare as street_materials,STONE
+    street_materials()
+    deck=rect(-978.42,-399.926,-926.31,-383.65)
+    deck-=rect(EAST_HEAD,-400.01,-924.73,-393.01)
+    deck-=rect(-933.07,-393.01,-924.73,-388.85)
+    deck-=rect(-945.987,-400.29,-943.537,-397.827)
     # Platform is higher than the pavement. Leave the continuous low walk by the road.
     z=1.239
     m.prism(deck,.016,z-.026,'cabb96','d7cbb8')
-    m.surface(deck,z,'walk')
-    for s,x in ((-1,-978.42),(1,-926.31)):
+    m.poly(deck,z,'e4e1dd',STONE,3.31)
+    for s,x in ((-1,-978.42),):
         for k in range(7):
             h=.154+(z-.154)*(k+1)/7
             m.box(x+s*(6.5-k)*.312,-396.02,.063,.316,5.82,h-.063,'b2aba1','d1c9ba')
         rail(m,(x,-398.81),(x+2.19*s,-398.81),z,1.04,'4f7569')
-    from west_terrace import north_terrace,north_drinks
     north_terrace(m,d,z)
     # A shallow ramp beside the first stair, shown along the glass shopfront.
     a=-933.127;b=-921.31
     m.face([(a,-393.009,z+.021),(b,-393.009,.154),(b,-388.856,.154),(a,-388.856,z+.021)],'cec6bc')
     m.face([(a,-393.,.159),(b,-393.,.159),(a,-393.,z)],'bcab92','fabric')
-    for k in range(6):
-        m.pole(-925.121,-390.13+k*1.42,.149,.146,.671,'abaca4',12)
     north_drinks(m,d,z)
-    reserve(dil(deck,2.7));paved(dil(deck,3.152))
+    clear=rect(-936.5,-401.52,-915.1,-392.763)
+    reserve(dil(deck,2.7)|clear);paved(dil(deck,3.152)|clear)
     sc.finish(m);sc.finish(d)
     sc.poi('西四临街平台',-938.862,-394.873,3.289,24.,1.118,.235,'生活西区','西四饭堂 蜜雪冰城 饮品')
-    sc.landmarks[-1]['arrival']=[-930.914,-397.493,1.239,-108.6,6.1]
+    sc.landmarks[-1]['arrival']=[-934.124,-398.153,round(level(-934.124),4),-121.2,8.9]
 
 def parking(sc,cars,cycles):
     rng=random.Random(8623)

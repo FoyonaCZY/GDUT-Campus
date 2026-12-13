@@ -98,6 +98,8 @@ def block(m,g,n,style='office',tone='e4dfd2',trim='d3cbbb',fh=4.15,lift=0,top=Tr
     """Typical open-gallery facade, pilotis, parapet and inset window walls."""
     g=clean(g.simplify(.32))
     if record:register(g)
+    west_three=m.meta.get('cad')==115
+    if west_three:from west_stairs import court_side
     dom=style=='dorm';lab=style=='lab';modern=style=='glazing'
     inset=1.37 if dom else (1.95 if lab else (.42 if modern else 1.38))
     inner=clean(dil(g,-inset))
@@ -130,6 +132,9 @@ def block(m,g,n,style='office',tone='e4dfd2',trim='d3cbbb',fh=4.15,lift=0,top=Tr
                     p=offset(at(a,b,.5),norm,.03)
                     m.wall((p[0]-1.4,p[1]),(p[0]+1.4,p[1]),.05,2.9,'bed1d3','glazing',.25,.36) if norm[1]<0 else m.wall((p[0]+1.4,p[1]),(p[0]-1.4,p[1]),.05,2.9,'bed1d3','glazing',.25,.36)
     for a,b,d,norm in edges(inner):
+        if west_three and court_side(a,b):
+            m.wall(a,b,bottom,h-bottom,'e6e2d8','stucco',d/3.6,(h-bottom)/3.6)
+            continue
         if d>4.3 and (abs(norm[1])>.53 or not dom or d>20):
             tex='dorm' if dom else 'glazing' if modern else 'office'
             count=max(1,round(d/(3.85 if dom else 3.55)))
@@ -150,6 +155,12 @@ def block(m,g,n,style='office',tone='e4dfd2',trim='d3cbbb',fh=4.15,lift=0,top=Tr
     for j in range(int(ground_level),n):
         z=lift+fh*j
         for a,b,d,norm in outer:
+            if west_three and court_side(a,b):
+                # The open edge at the west end leads to a real half landing.
+                # Do not place a cut-out balcony or a beam across its entrance.
+                if abs(a[0]+518.12)<.06 and abs(b[0]+518.12)<.06:
+                    rail(m,a,b,z+.08,1.05,'607766')
+                continue
             if not modern and d>4:
                 rail(m,offset(a,norm,-.06),offset(b,norm,-.06),z+.08,1.05,'a6afae' if dom else '929e9d')
             m.wall(a,b,z-(.32 if dom else .46),(.46 if dom else .62),trim if j else ivory)
@@ -158,7 +169,10 @@ def block(m,g,n,style='office',tone='e4dfd2',trim='d3cbbb',fh=4.15,lift=0,top=Tr
         if not modern:
             m.poly(g,z+.069,'aea99e')
     if not modern:
-        edge_columns(m,dil(g,-.45),bottom,h-bottom,7.8 if dom else 8.5,.16 if dom else .23,tone)
+        # West 3 has measured piers at the court edge in west_stairs.
+        # Repeating the generic inset row would obstruct the galleries.
+        court=rect(-566.17,-531.667,-517.5,-524.318) if west_three else None
+        edge_columns(m,dil(g,-.45),bottom,h-bottom,7.8 if dom else 8.5,.16 if dom else .23,tone,omit=court)
     for a,b,d,norm in outer:
         m.wall(a,b,h-.42,.81,trim)
         if d>3:rail(m,a,b,h+.35,.68,'a5afad')
@@ -184,7 +198,9 @@ def residences(sc):
             depth=22.1 if iswest else (22.8 if idx==11 else 19.4)
             p=B[bid].intersection(rect(-1100,cy-depth/2-.4,1100,cy+depth/2+.4))
             if bid==111:p=p.intersection(rect(-575,-450,-480,-410))
-            if bid==115:p=p.intersection(rect(-574,-552,-460,-515))
+            if bid==115:
+                from west_stairs import opening
+                p=opening(p.intersection(rect(-574,-552,-460,-515)))
             if bid==81:p=p-rect(89,-405,103,-363)
             if bid in (72,79):p=p-rect(89.15,-400,102.75,-270)
             # Keep narrow light wells and leave eastern passage unobstructed.
@@ -202,6 +218,9 @@ def residences(sc):
             if enclosed:m.meta['shop_front']=True
             h=block(m,p,7,'dorm',tone,trim,3.26,openfloor=not enclosed)
             if enclosed:occupied(sc,m,idx,p)
+            if bid==115:
+                from west_stairs import create
+                create(sc)
             # Roof building number and covered vertical cores.
             for sx in (x+7,X-7):
                 if not p.intersects(Point(sx,cy)):continue

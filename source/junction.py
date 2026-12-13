@@ -8,7 +8,7 @@ from architecture import *
 X=95.8
 Y=-155.6
 PANEL=rect(51.,-197.07,137.5,-139.04)
-BLUE='49b6d9'
+BLUE='55a5c1'
 TILE='d1d0c5'
 PAINT='f1f1de'
 EDGE='d4d9cd'
@@ -37,10 +37,69 @@ def profile(bike):
             (X-3.63,-206.),(X+3.63,-206.),(X+3.63,-196.82),(X+4.705,-180.)])
     return clean(p.buffer(r,quad_segs=14).buffer(-r,quad_segs=14),.005)
 
+def awning(m,colour,striped):
+    """A light canopy with an articulated scissor frame and rolled valance."""
+    radius=1.264
+    for i in range(4):
+        a0=i*pi*.5
+        def loc(u,v,z):
+            return (u*cos(a0)-v*sin(a0),u*sin(a0)+v*cos(a0),z)
+        # The fabric eases in towards the centre, with a little sag at the edge.
+        def canopy(q,t):
+            return loc(radius*q*t,-radius*t,2.049+.865*(1.-t)**1.69-.053*(1-q*q)*t)
+        for j in range(4):
+            u=-1.+j*.5;v=u+.5
+            c=colour if not striped or j in (0,3) else 'efece3'
+            for a,b in ((.032,.341),(.341,.72),(.72,1.)):
+                m.face([canopy(u,b),canopy(v,b),canopy(v,a),canopy(u,a)],c,'fabric')
+            m.face([canopy(u,1.),canopy(v,1.),loc(radius*v,-radius,1.859),
+                    loc(radius*u,-radius,1.859)],tint(c,.931),'fabric')
+        m.rod(loc(-radius,-radius,1.876),loc(radius,-radius,1.876),.014,'adaeaa',5)
+        for u,v in ((-1.,-.5),(-.5,0.),(0.,.5),(.5,1.)):
+            for z,h in ((1.737,1.999),(1.999,1.737)):
+                m.rod(loc(radius*u,-1.158,z),loc(radius*v,-1.158,h),.009,'8d918c',5)
+        m.rod(loc(-radius,-radius,2.018),(0,0,2.835),.016,'b7bdb9',6)
+    m.pole(0,0,2.808,.041,.112,'acaeaa',7)
+    for s in (-1,1):
+        m.box(0,.237,.723,1.66,.624,.04,'bb855e' if striped else '944140')
+        for y in (-.017,.484):
+            m.rod((s*.647,y,.711),(s*.223,y,.024),.021,'8f9390',6)
+            m.rod((s*.647,y,.021),(s*.223,y,.723),.019,'b1b6af',6)
+        m.box(0,.548,.484,1.646,.014,.244,colour)
+    for x in (-.673,.068,.612):m.box(x,.294,.762,.277,.203,.018,'dae0d7')
+
+def blue_shelter(m):awning(m,'395f9b',False)
+def red_shelter(m):awning(m,'bb4243',True)
+
+def bridge_apron(m):
+    # The tents are an arrangement seen in the recording, not permanent
+    # buildings. Keep them off both cycle lanes and clear of the turning path.
+    for i,(x,y) in enumerate(((77.044,-168.533),(77.045,-171.102),
+                              (76.46,-176.763),(76.46,-179.323),(76.18,-182.199))):
+        m.fitting(red_shelter if i in (2,3) else blue_shelter,x,y,.157,-pi/2)
+        for u in (-1.158,1.158):
+            for v in (-1.159,1.159):
+                m.box(x+v,y+u,.159,.041,.041,2.077,'c7ced1')
+                m.box(x+v,y+u,.16,.182,.184,.091,'979892')
+                m.box(x+v,y+u,1.567,.058,.056,.117,'777f8b')
+    # Recessed concrete surrounds parallel to the temporary stalls.
+    for a,b in [(-177.771,-174.633),(-181.076,-177.964),(-184.388,-181.269)]:
+        m.poly(rect(79.364,a,80.794,b),.162,'978a76','rock',2.7)
+        for y in (a,b):
+            m.box(80.073,y,.163,1.558,.134,.129,'bfbeb4','d0c9bc')
+        for x in (79.326,80.811):
+            m.box(x,(a+b)*.5,.163,.129,b-a,.129,'b3b6b2','cbc6bb')
+    for x,y in ((112.37,-161.96),(116.46,-161.771),(109.82,-162.109)):
+        sphere(m,x,y)
+    # The island beyond the crossing forms a dense green backdrop.
+    for i in range(9):
+        tree(69.721+.657*cos(i),-164.42-i*3.351,'broad',.884+.165*sin(1.27*i),.088)
+        for d in (-.59,.84):hedge(72.518,-164.42-i*3.351+d,.83+.113*sin(i),.098)
+
 def curbs(m,outer):
     # A shallow forecourt on the side next to the bridge. The pitches of the
     # paving and the row of granite spheres follow the curve of the cycle path.
-    aprons=union([outer.buffer(2.52),rect(78.,-184.32,91.,-159.14),
+    aprons=union([outer.buffer(2.52),rect(72.431,-188.623,91.,-159.14),
                   rect(99.81,-181.12,130.49,-157.96),rect(54.,-154.55,92.,-138.92),
                   rect(115.,-152.89,127.87,-138.84)]).intersection(PANEL)
     reserve(aprons.buffer(.213))
@@ -61,10 +120,10 @@ def curbs(m,outer):
         tree(x,y,'palm',.726 if x>85 else .849,.185)
     for x,y,size in [(85.91,-153.02,.567),(82.02,-160.43,.679),(71.6,-154.46,.531),
                     (68.67,-161.37,.697),(57.28,-156.04,.651),(50.22,-163.81,.95),
-                    (35.01,-157.66,.87),(65.42,-173.64,1.27),(77.,-176.09,1.18),
+                    (35.01,-157.66,.87),(65.42,-173.64,1.27),(72.26,-173.864,1.084),
                     (58.96,-186.04,1.09),(74.2,-189.22,1.24),(108.52,-142.53,.759)]:
         tree(x,y,'broad',size,.151)
-    for xp,yp in [(108.49,-162.43),(91.12,-149.04),(88.16,-142.13)]:
+    for xp,yp in [(111.97,-161.515),(91.12,-149.04),(88.16,-142.13)]:
         solar(m,xp,yp)
     # Tree wells, short curb and a pair of boards beside the far crossing.
     for sx,sy in [(84.46,-159.89),(82.88,-160.49)]:
@@ -135,6 +194,7 @@ def build(sc):
     motor=profile(False)
     outer=profile(True)
     curbs(m,outer)
+    bridge_apron(m)
     m.surface(motor & PANEL,.188,'road','cfcfcb')
     m.poly((outer-motor)&PANEL,.181,BLUE,'asphalt',4.4)
     m.poly((outer-motor)&PANEL&rect(87.11,-145.55,104.48,-139.04),.184,'c46a5e','asphalt',4.35)
@@ -143,4 +203,4 @@ def build(sc):
     sc.poi('广工通道南口',X,Y,1.,54.,1.59,.318,'道路','教六路口 挑战路 环教北路')
 
 def lights():
-    return [(x-.45,6.76,y+.91) for x,y in [(108.49,-162.43),(91.12,-149.04),(88.16,-142.13)]]
+    return [(x-.45,6.76,y+.91) for x,y in [(111.97,-161.515),(91.12,-149.04),(88.16,-142.13)]]

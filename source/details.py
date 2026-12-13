@@ -30,7 +30,9 @@ def articulate(m,g,inner,n,base,fh,style,rng):
     lift=int(base>=fh-.001)
     h=base+fh*(n-lift)
     if dom:outdoor_unit()
+    from west_stairs import court_side
     for a,b,d,v in edges(inner):
+        if m.meta.get('cad')==115 and court_side(a,b):continue
         if d<9 or abs(v[1])<.94:continue
         bays=max(1,round(d/(3.85 if dom else 3.55)))
         angle=atan2(b[1]-a[1],b[0]-a[0])
@@ -68,6 +70,7 @@ def articulate(m,g,inner,n,base,fh,style,rng):
                         cc=rng.choice(['b0c8cf','dcbea0','97b2c7','d9d3bf','c1b2c0','89a6a1'])
                         m.wall(pos(u-.64/d,.65),pos(u+.22/d,.65),z+1.47,.87,cc,'fabric')
     for a,b,d,v in edges(g):
+        if m.meta.get('cad')==115 and court_side(a,b):continue
         if d<11:continue
         for j in range(n-lift):
             z=base+j*fh

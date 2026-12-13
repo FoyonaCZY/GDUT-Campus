@@ -143,6 +143,46 @@ class OpenSpaces(unittest.TestCase):
         # There is an internal return path on the south side of the canteen.
         self.assertTrue(any(abs(h-.088)<.01 for h in self.heights(-548.,-286.98,street)))
 
+    def test_residence_three_landings_and_upper_walk(self):
+        # Sample both real treads and the return path. Check the top landing
+        # against the browser collision export, whose usual ceiling is 18.8 m.
+        import gzip
+        for k in range(6):
+            z0=.192 if k==0 else k*3.26+.069
+            z1=(k+1)*3.26+.069
+            mid=(z0+z1)*.5
+            for x,y,h in [(-564.92,-526.686,z0),(-560.41,-528.,mid),
+                          (-564.92,-529.296,z1),(-528.84,-524.47,z1)]:
+                hs=self.heights(x,y)
+                self.assertTrue(any(abs(v-h)<.004 for v in hs),(k,x,y,h,hs))
+                self.assertFalse(any(h+.31<v<h+1.84 for v in hs),(k,x,y,h,hs))
+            for i in range(10):
+                for x,y,start in [(-564.204+(i+.5)*.303,-526.686,z0),
+                                  (-561.174-(i+.5)*.303,-529.296,mid)]:
+                    h=start+(i+1)*(z1-z0)/20
+                    self.assertTrue(any(abs(v-h)<.003 for v in self.heights(x,y)),(k,i,h))
+        path=ROOT/'data/Walking.bin.gz'
+        mm=np.frombuffer(gzip.decompress(path.read_bytes()),'<i4').reshape(3,-1)
+        x,h,y=mm
+        top=(h==19629)&(x>=-565590)&(x<=-564140)&(y>-531000)&(y<-525000)
+        self.assertGreaterEqual(np.count_nonzero(top),6)
+
+    def test_dining_four_approach_rise(self):
+        steps=[]
+        for x in np.linspace(-924.18,-935.77,20):
+            hs=self.heights(x,-397.641,'西四 · 临街平台与台阶')
+            self.assertTrue(hs,x)
+            steps.append(max(h for h in hs if h<1.4))
+        self.assertLess(steps[0],.18)
+        self.assertGreater(steps[-1],1.22)
+        self.assertTrue(all(.047<b-a<.069 for a,b in zip(steps,steps[1:])),steps)
+
+    def test_east_library_openings(self):
+        # Recesses are stacked at staggered levels, not evenly spaced.
+        edge=self.heights(257.63,142.31,'图书馆 · 校史馆')
+        for h in (14.24,18.79,23.71):
+            self.assertTrue(any(abs(h-t)<.012 for t in edge),(h,edge))
+
     def test_both_west_six_levels_have_floors_and_no_false_lid(self):
         for x in (-629.49,-624.77,-618.231,-615.1,-612.24):
             hs=[h for h in self.heights(x,-394.524) if h<1.37]

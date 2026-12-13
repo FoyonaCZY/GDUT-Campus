@@ -29,13 +29,14 @@ if os.environ.get('GDUT_COMPARE'):
             survey[k]=list(map(float,fields.split(',')))
     queue=queue[:5]+[('Campus',k,'Match_'+k) for k in survey]+queue[5:]
     for k in ('westGate','diner','front','high','shop','westroad','arch','portal',
-              'fitness','lobby','path','north','shelf','hall','counter','junction','l2','maker',
+              'west3Run','west3Well','west3Turn','west3Hall','west3Exit',
+              'coolerRow','eastDoor','flower','libFront','fitness','lobby','path','north','shelf','hall','counter','junction','l2','maker',
               'foodCorner','counterBar','westGallery','westPrint','westMarket','west6End','westPaving',
               'mainEast','diningFour','foyerSix','westCard','parcel','retail','vbPath','cornerPatio',
               'eastWestGate','westNorthGate','westRiverGate','livingEast',
               'teaCounter','fruit6','lowerA','lowerB','print6','snack6',
               'marketTop','marketSide','teaWide','firstD','secondD','lowGreen',
-              'riseGreen','macEntrance','mcTurn','gate3','sportW','parkDeck',
+              'riseGreen','macEntrance','mcTurn','gate3','sportW','parkCorner','parkDeck',
               'exhibitTheatre','sevenPrint','sevenFruit','bakery','mobile101','iceWest',
               'showcase','well','lightEast','college','coffee','greenCenter',
               'inside','rotA','linkA','passTech','longA',
@@ -47,7 +48,7 @@ if os.environ.get('GDUT_COMPARE'):
               'palmSteps','fusion','Aroom','benches','cafeShop','blueGate','rainStand',
               'staffShot75','staffShot155','staffShot193','fourShot67','fourShot94','fourShot119',
               'mxNorth','westSideSteps','timber','gateN6','cornerN','displayWest','sideHall',
-              'firstDPillar','well2','parkTable','collegeRear','ringSign','ringLane','teacherBread','westCorner',
+              'firstDPillar','well2','vaultRun','parkTable','collegeRear','ringSign','ringLane','teacherBread','westCorner',
               'patriot','learner','lowerReturn','deck4'):
         if k in survey:queue.append(('CampusNight',k,'Match_'+k+'_night'))
 # Use the real player origin and orientation for the launcher previews.

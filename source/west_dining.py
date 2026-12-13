@@ -40,7 +40,87 @@ def vents(f,u,v,z,w,h):
     f.block(u,v-.049,z-.093,w,.282,.112,'854c3a',True)
     f.block(u,v-.049,z+h,w,.282,.073,'965c46',True)
 
+def icicle(m):
+    """Short clusters of staggered white LEDs along the canopy, not point lights."""
+    rng=random.Random(733)
+    for i in range(19):
+        x=(i-9)*.137
+        length=rng.uniform(.187,.599)
+        y=.021*cos(i*.789)
+        m.box(x,y,-length,.005,.006,length,'928f7d')
+        for j in range(max(1,int(length/.094))):
+            z=-.064-j*.093+rng.uniform(-.018,.019)
+            r=rng.uniform(.012,.022)
+            # Crossed diffusers ensure the strings read along an oblique ramp.
+            for dx,dy in ((r,0),(0,r)):
+                p=[(x-dx,y-dy,z),(x,y,z-r*1.41),(x+dx,y+dy,z),(x,y,z+r)]
+                c=rng.choice(('faf5e8','f8eadf','fff9f1','e8dee0'))
+                m.face(p,c,'west_strip');m.face(p[::-1],c,'west_strip')
+
+def ramp_return(m,d,p,span,half):
+    # Deep plastered edge, sill, inset joints and a dark drip groove. The
+    # walking line below remains outside the rising side of the slab.
+    for i in range(15):
+        a=span*i/15;b=span*(i+1)/15
+        bottom=lambda v:max(-.694,.166-p(half,v)[2])
+        ps=[p(half+.006,v,h) for v,h in ((a,bottom(a)),(b,bottom(b)),(b,-.037),(a,-.037))]
+        d.tile(ps,'d6d6c9','west_stucco',.471,.487,.117*(i%7),.231)
+        d.rod(p(half+.022,a,-.047),p(half+.022,b,-.047),.026,'807c6a',7)
+        d.rod(p(half+.024,a,-.114),p(half+.024,b,-.114),.011,'68665c',6)
+        for s in (-1,1):
+            x,y,z=p(s*1.335,(a+b)*.5,2.499)
+            d.fitting(icicle,x,y,z,pi*.5+.03)
+        if i%3==0:
+            d.rod(p(-1.391,a,2.51),p(1.391,a,2.51),.013,'878a81',6)
+            d.fitting(icicle,*p(0,a,2.489),0.,.897,.749)
+    for v in seq(0,span,30):
+        d.rod(p(half-.118,v,.019),p(half+.047,v,.019),.025,'777f81',7)
+        d.rod(p(half+.023,v,.017),p(half+.023,v,1.079),.021,'c4cac5',7)
+    for j in range(9):
+        v=j*.916
+        a=p(half,v);b=p(half,v+.917)
+        m.face([(a[0],a[1],.162),(b[0],b[1],.162),b,a],'969785')
+
+def lower_wall(m,d):
+    # Cool metal grille, service lines and compressors below the angled gallery.
+    for i,(x,y) in enumerate(((-499.379,-341.51),(-499.351,-337.238),(-499.337,-335.381))):
+        d.fitting(pavement.compressor,x,y,.189,-pi/2,.887)
+        d.box(x+.334,y,.209,.051,.957,.052,'7a7772')
+        d.pole(x+.121,y+.544,.16,.057,3.982,'8c948e',8)
+        for dz in (1.014,2.518,3.85):
+            d.pole(x+.121,y+.544,dz,.069,.041,'555e57',8)
+        d.box(x+.054,y-.331,.197,.358,.139,.089,'565b58')
+    # Recessed dark service strip and narrow coved threshold.
+    for x1,y1,x2,y2 in [(-495.217,-342.4,-495.787,-332.224),
+                          (-495.787,-332.224,-496.16,-328.392)]:
+        d.beam((x1,y1),(x2,y2),.178,.104,.035,'59534c')
+        d.beam((x1+.05,y1),(x2+.05,y2),.188,.018,.021,'bcb6af')
+    for x in [-499.58,-497.68]:
+        d.box(x,-330.201,4.381,.138,4.591,.064,'b0afa7')
+    for y in (-380.743,-377.113,-372.772):
+        d.stroke([(-493.81,y),(-492.046,y),(-492.046,y+1.588)],.164,.044,'d2af65')
+
+def brick_reveals(f,num):
+    # A full-width horizontal brick return, the narrow blue signs on piers,
+    # a suspended closer over each leaf and a recessed stainless sill.
+    for u in (-1.568,-.52,.52,1.568):
+        f.block(u,.264,2.271,.275,.061,.045,'798582',mat='extrusion')
+        f.rod((u-.063,.312,2.297),(u+.154,.362,2.403),.01,'777f79')
+        f.block(u,.247,.091,.993,.046,.081,'536061',mat='extrusion')
+        for h in (.351,1.789,2.218):
+            f.block(u-.487,.262,h,.026,.023,.077,'90968c')
+    for u in (-2.386,2.386):
+        f.block(u,.419,1.181,.19,.016,.286,'415863')
+        for k in range(3):f.block(u,.433,1.255+.061*k,.149,.009,.011,'dbd9cf')
+    if num==3:
+        f.block(-2.462,.442,.912,.119,.154,.113,'95866c',mat='extrusion')
+        for u in (-4.17,4.181):f.block(u,.206,.072,.04,.068,4.11,'724335')
+    for u in (-.956,.941):
+        f.block(u,.443,.066,1.819,.131,.028,'858980',mat='extrusion')
+        for t in range(4):f.block(u,.401+t*.024,.093,1.774,.008,.004,'494f50')
+
 def door(f,num):
+    brick_reveals(f,num)
     # Recessed double door, broad limestone reveal and alternating brick fins.
     width=5.24
     for u in (-3.424,3.424):
@@ -138,6 +218,7 @@ def ramp(m,d):
     c=(x1-x0)/span;s=(y1-y0)/span
     def p(u,v,h=0.):
         return (x0+s*u+c*v,y0-c*u+s*v,height+(5.319-height)*v/span+h)
+    ramp_return(m,d,p,span,half)
     for u in (-half,half):
         m.face([p(u,0,-.502),p(u,span,-.502),p(u,span),p(u,0)],'a7aa93','fabric')
         for z in (.27,.58,.849,1.123):
@@ -157,10 +238,10 @@ def ramp(m,d):
         m.face([arch(a,0),arch(b,0),arch(b,span),arch(a,span)],'489465','fabric')
     for v,w in zip(seq(0,span,15),seq(0,span,15)[1:]):
         for u in (-1.374,1.374):
-            d.tile([p(u,v,1.857),p(u,w,1.857),p(u,w,2.564),p(u,v,2.564)],'ffebb6','ramp_lights')
+            d.tile([p(u,v,1.857),p(u,w,1.857),p(u,w,2.564),p(u,v,2.564)],'fcf4ef','ramp_lights')
         if int(v)%2==0:
             x,y,z=p(.653,v,2.103)
-            m.meta.setdefault('soffit',[]).append([round(x,3),round(z,3),round(y,3),'warm'])
+            m.meta.setdefault('soffit',[]).append([round(x,3),round(z,3),round(y,3),'cool'])
     # Return above the entrance; the space below stays traversable.
     # The outer edge turns smoothly around the corner above the shop glazing.
     arc=[(-501.79+7.216*cos(t),-322.258+9.87*sin(t)) for t in seq(0,pi/2,14)]
@@ -227,7 +308,7 @@ def side_apron(m,d):
                            (-500.941,-341.45),(-501.513,-320.099)])
     # Follow the sidewalk under the eave, without any strips of grass
     # between the sloping slab and the separate ground-level route.
-    m.poly(apron,.153,'f0e5d1','west_tile',4.56)
+    m.poly(apron,.153,'e3e6e1','west_tile',4.24)
     edge=LineString([(-488.391,-389.21),(-489.043,-378.83),(-489.773,-365.79),
                      (-490.422,-350.594),(-490.74,-339.411)])
     d.stroke(list(edge.coords),.159,.089,'d7aa47')
@@ -235,6 +316,15 @@ def side_apron(m,d):
     for y in (-370.02,-364.61,-359.712,-354.308,-335.882):
         x=kerb.interpolate(kerb.project(Point(-480.,y))).x
         hedge(x+.693,y,.474,.131)
+    for i,y in enumerate((-380.87,-373.543,-366.135,-352.46,-342.738,-331.345)):
+        x=kerb.interpolate(kerb.project(Point(-480.,y))).x
+        tree(x+.767,y,'broad',.812+.044*(i%3),.124)
+    for i,y in enumerate(seq(-353.149,-324.086,23)):
+        x=kerb.interpolate(kerb.project(Point(-480.,y))).x
+        hedge(x+.73,y,.491+.091*cos(i*.621),.109)
+    for y in seq(-362.031,-349.721,13):
+        x=kerb.interpolate(kerb.project(Point(-480.,y))).x
+        d.fitting(pavement.leaf_fall,x-.384,y,.162,y*.111,.869)
     for a,b in zip(kerb.coords,list(kerb.coords)[1:]):
         d.beam(a,b,.151,.152,.124,'c9bfad')
     # Articulate the ground level of the long wall in the shade of the ramp.
@@ -305,6 +395,7 @@ def create(sc):
     arches(Front(m,d,-498.643,-322.447,EAST,.166))
     ramp(m,d)
     side_apron(m,d)
+    lower_wall(m,d)
     # Squared beams on the deep roof of the first entrance.
     for v in [-393.33,-391.18,-389.17]:
         d.box(-560.67,v,9.78,24.405,.272,.457,'d7d3bb')

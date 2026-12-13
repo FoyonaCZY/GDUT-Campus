@@ -108,6 +108,14 @@ def priority(x,y):
             (323.<x<481. and 86.<y<494.) or (416.<x<776. and 111.<y<469.) or
             (-679.<x<-285. and -278.<y<-154.))
 
+def streetside(x,y):
+    # Close to the paths photographed at walking height, even a single
+    # simplified crown silhouettes against the soffit of the next shop.
+    return ((-979.2<x<-482. and -419.35<y<-395.6) or
+            (-592.<x<-571.7 and -559.<y<-419.35) or
+            (-496.5<x<-482. and -389.4<y<-319.8) or
+            (204.<x<261. and -116.8<y<-74.6))
+
 def enrich_greenery(sc,folder):
     lib=flora.Nursery(sc)
     trees=[flora.tree(lib,folder,key)for key in flora.CULTIVARS]
@@ -126,13 +134,17 @@ def enrich_greenery(sc,folder):
             scale=item['scale'][0];h=item['scale'][1]
             angle=-2.*math.atan2(item['rotation'][1],item['rotation'][3])
             near=priority(x,y)
-            if item['name']=='常绿乔木' and rng.random() < (.679 if near else .047):
+            chosen=item['name']=='常绿乔木' and rng.random() < (.679 if near else .047)
+            if chosen or (item['name']=='常绿乔木' and streetside(x,y)):
+                # Extra trees use a separate seed so the silhouettes and
+                # understory away from this street do not all change.
+                species=rng if chosen else random.Random(round(x*1009)+round(y*43517))
                 # Shorter tree forms at the banks, larger ones in the avenues.
                 avenue=abs(y+406.5)<13.3 or abs(y-67.1)<17.3 or abs(y+148.4)<16.
-                k=rng.choices([0,1,2],[.55,.39,.06] if avenue else [.24,.49,.27])[0]
+                k=species.choices([0,1,2],[.55,.39,.06] if avenue else [.24,.49,.27])[0]
                 stem,leaves=trees[k]
                 t=.934 if k==0 else 1.047 if k==1 else 1.225
-                factor=[scale*t,h*rng.uniform(.972,1.102)*(1.23 if k==2 else 1.004),scale*t]
+                factor=[scale*t,h*species.uniform(.972,1.102)*(1.23 if k==2 else 1.004),scale*t]
                 item.update(mesh=stem,name='树干',scale=factor)
                 sc.node(STEMS,'树干',mesh=stem,translation=item['translation'],scale=factor,rotation=item['rotation'])
                 sc.node(LEAVES,'树叶',mesh=leaves,translation=item['translation'],scale=factor,rotation=item['rotation'])
