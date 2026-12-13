@@ -51,6 +51,8 @@ def prepare(gl, data, manifest, root):
     for k,m in enumerate(gl['materials']):
         pbr=m['pbrMetallicRoughness']
         meta.append(dict(id=k,title=m['name'],mask=m.get('alphaMode')=='MASK',two_sided=bool(m.get('doubleSided')),
+            opacity=pbr['baseColorFactor'][3] if m.get('alphaMode')=='BLEND' else None,
+            ground_radiance=m.get('emissiveTexture',{}).get('texCoord')==1,
             light=texture(m.get('emissiveTexture')),
             albedo=texture(pbr.get('baseColorTexture')),normal=texture(m.get('normalTexture')),
             orm=texture(pbr.get('metallicRoughnessTexture')),roughness=pbr['roughnessFactor'],

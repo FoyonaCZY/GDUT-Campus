@@ -30,16 +30,17 @@ def planter_tree(m,d,x,y,z,size,seed):
                    rng.choice(['e372af','f585bb','c16794']),'trumpet',.5,.5,.5*(j%2),.5*(i%2))
 
 def open_axis(sc):
+    from innovation_court import WELL,column_x
     m=Mesh('02 教学楼','中轴白棚 · 座椅和花台')
     d=Mesh(TRIM_LAYER,'中轴白棚 · 棚架、花木和地砖')
     # Square tile bays and two green-grey side bands. Matching ceiling
     # lights and the planter are centred on the uncovered lane.
-    m.poly(rect(204.18,-54.21,234.36,14.06),3.351,'e5e5da','west_tile',3.342)
-    for x in (211.23,216.72,221.823,227.19):d.box(x,-23.52,3.354,.133,59.41,.008,'788b82')
+    m.poly(rect(204.18,-54.21,234.36,14.06)-WELL,3.351,'e5e5da','west_tile',3.342)
+    for x in (211.23,216.72,221.823,227.19):d.poly(rect(x-.067,-53.225,x+.067,6.185)-WELL,3.362,'788b82')
     for s,xx in [(-1,214.297),(1,224.21)]:
         for k,y in enumerate(seq(-53.63,5.38,10)):
             for side in (-1,1):
-                u=xx+side*2.122
+                u=column_x(xx+side*2.122,y)
                 m.pole(u,y,3.352,.138,.189,'c3c5bc',8,.094)
                 d.pole(u,y,3.508,.086,2.45,'d2d4cd',9)
                 for dy in (-1,1):
@@ -53,13 +54,15 @@ def open_axis(sc):
             for q in (-1,1):
                 d.box(sx,sy+q*.906,3.347,.477,.105,.405,'516251')
                 d.box(sx+.281*s,sy+q*.906,3.692,.087,.093,.631,'56675b')
-            if k%3==1:
-                u=xx-s*2.126
-                d.pole(u,y,3.361,.108,1.798,'385862',10)
-                d.box(u,y,4.423,.269,.247,1.102,'506163')
-                for w in (-.124,.124):d.box(u+w,y,4.483,.036,.181,.93,'e3e9dd',mat='west_lamp')
+            # White double-sided light boxes on dark posts throughout both rows.
+            u=column_x(xx-s*2.126,y)
+            d.pole(u,y,3.361,.108,1.798,'385862',10)
+            d.box(u,y,4.393,.271,.247,1.329,'465959')
+            for w in (-.124,.124):d.box(u+w,y,4.479,.043,.197,1.147,'eedfae',mat='west_lamp')
+            for w in (-.123,.123):d.box(u,y+w,4.479,.192,.042,1.147,'eedfae',mat='west_lamp')
+            m.meta.setdefault('soffit',[]).append([round(u,3),5.507,round(y-.074,3),'cool'])
     # The route around the pots remains wide enough for two walkers.
-    for j,(sy,s) in enumerate([(-6.041,.856),(-27.714,1.032),(-43.112,.78)]):
+    for j,(sy,s) in enumerate([(-17.37,.856),(-27.714,1.032),(-43.112,.78)]):
         planter_tree(m,d,219.196,sy,3.358,s,917+j)
     sc.finish(m);sc.finish(d)
 
@@ -104,3 +107,5 @@ def create(sc):
     prepare()
     open_axis(sc)
     swimming(sc)
+    import learning_walk
+    learning_walk.create(sc)

@@ -1,9 +1,11 @@
 """Reload native assets, audit placements, and trace the documented walking routes."""
-import json,re,traceback
+import json,re,traceback,sys
 from pathlib import Path
 import unreal as u
 
 folder=Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
+sys.path.insert(0,str(folder/'Tools'))
+import NativeGeometry
 report=folder/'Saved'/'GDUT-validation.json'
 source=json.loads((folder/'SourceArt'/'placements.json').read_text(encoding='utf8'))
 state=json.loads((folder/'Saved'/'GDUT-import.json').read_text(encoding='utf8'))
@@ -63,11 +65,20 @@ def audit(name):
                     else:
                         assigned+=1
                         if mat.get_name().startswith(('MI_Night_','MI_Dusk_')):glows.add(mat.get_name())
-                try:
-                    if u.get_editor_subsystem(u.StaticMeshEditorSubsystem).get_nanite_settings(mesh).get_editor_property('enabled'):nanite+=1
-                except Exception:pass
+                settings=u.get_editor_subsystem(u.StaticMeshEditorSubsystem).get_nanite_settings(mesh)
+                layer=source['meshes'][idx]['layer'][:2]
+                enabled=settings.get_editor_property('enabled')
+                if enabled:nanite+=1
+                if layer in NativeGeometry.WALKABLE and enabled:
+                    if (settings.get_editor_property('fallback_target')!=u.NaniteFallbackTarget.PERCENT_TRIANGLES
+                        or settings.get_editor_property('fallback_percent_triangles')<.9999):
+                        summary['errors'].append([name,'incomplete walk geometry',idx])
+                if layer=='16' and enabled:
+                    summary['errors'].append([name,'unsupported translucent geometry',idx])
+                if layer=='18' and (not enabled or settings.get_editor_property('shape_preservation')!=u.NaniteShapePreservation.PRESERVE_AREA):
+                    summary['errors'].append([name,'invalid crown settings',idx])
             actual[idx]=actual.get(idx,0)+count
-            if mesh.get_name().startswith('CampusMesh_') and source['meshes'][idx]['layer'].startswith(('12 ','14 ')):
+            if mesh.get_name().startswith('CampusMesh_') and source['meshes'][idx]['layer'].startswith(('12 ','14 ','15 ','18 ','19 ','21 ')):
                 if str(comp.get_collision_profile_name())!='NoCollision':summary['errors'].append([name,'scenery must not block',idx])
     note.update(meshes=len(actual),placements=sum(actual.values()),nanite_meshes=nanite,complex_colliders=collisions,lamps=lamps)
     note.update(boundary_segments=boundaries,surface_slots=assigned)
@@ -111,13 +122,29 @@ def audit(name):
         ('图书馆进门',[258.,7.12,142.395],[233.21,7.12,142.395],False),
         ('馆内采光顶',[219.26,36.7,142.14],[219.26,34.,142.14],True),
         ('图书馆挑空',[219.26,34.02,142.14],[219.26,1.,142.14],False),
-        ('教学楼中轴',[220.55,4.98,11.16],[220.55,4.98,-52.6],False),
+        ('教学楼中轴北段',[220.55,4.98,-12.35],[220.55,4.98,-52.6],False),
+        ('白棚采光井',[219.21,5.34,-2.13],[219.21,.61,-2.13],False),
+        ('采光井绿栏杆',[219.19,4.263,8.85],[219.19,4.263,4.21],True),
         ('白棚西线',[214.297,4.98,11.16],[214.297,4.98,-52.6],False),
         ('白棚东线',[224.21,4.98,11.16],[224.21,4.98,-52.6],False),
         ('教四教六露天庭院',[219.25,26.,-96.72],[219.25,1.02,-96.72],False),
         ('教三教五露天走道',[219.25,26.,-23.58],[219.25,4.23,-23.58],False),
         ('教六花径',[168.21,1.64,-36.8],[168.21,1.64,-70.8],False),
         ('西生活区东门',[-470.6,1.6,-406.5],[-581.,1.6,-406.5],False),
+        ('西三绿棚坡面',[-495.61,3.717,-366.879],[-495.61,1.2,-366.879],True),
+        ('西三坡道净空',[-495.241,2.292,-378.83],[-496.416,6.979,-339.298],False),
+        ('创新科技楼桥下',[270.,1.61,-148.4],[454.,1.61,-148.4],False),
+        ('环教北路反向',[454.,1.61,-151.431],[271.,1.61,-151.431],False),
+        ('创新科技楼中庭',[357.837,1.61,-158.9],[357.837,1.61,-185.9],False),
+        ('三饭上层环廊',[-495.84,6.924,-338.837],[-495.84,6.924,-322.837],False),
+        ('西三沿街步道',[-489.07,1.618,-383.81],[-493.398,1.618,-347.069],False),
+        ('三饭实拍北段',[-490.974,1.611,-380.156],[-489.6561,1.612,-356.794],False),
+        ('三饭实拍弯道',[-489.6561,1.612,-356.794],[-491.775,1.612,-342.297],False),
+        ('三饭实拍转角',[-491.775,1.612,-342.297],[-491.585,1.61,-330.429],False),
+        ('西六底面',[-617.27,.926,-394.524],[-617.27,-.93,-394.524],True),
+        ('西六下沉商街',[-611.77,.76,-394.524],[-631.07,.76,-394.524],False),
+        ('西六上层',[-607.5,2.143,-398.19],[-649.5,2.143,-398.19],False),
+        ('西六挡墙',[-616.,.23,-394.524],[-616.,.23,-398.46],True),
         ('西区北行',[-581.35,1.51,-406.5],[-581.35,1.51,-502.],False),
         ('西三宿舍门廊',[-579.,1.4,-502.],[-478.,1.4,-502.],False),
         ('西三宿舍入口',[-568.,1.4,-502.],[-568.,1.4,-519.],False),
@@ -127,7 +154,7 @@ def audit(name):
         ('篮球场B区通道',[-334.5,1.41,5.65],[-334.5,1.41,107.65],False),
         ('湖西篮球场通道',[-24.87,1.41,115.8],[-24.87,1.41,212.8],False),
         ('湖西独立足球场',[16.4,1.42,97.66],[16.4,1.42,205.58],False),
-        ('白棚花钵',[219.196,4.8,-6.041],[219.196,3.7,-6.041],True),
+        ('白棚花钵',[219.196,4.8,-17.37],[219.196,3.7,-17.37],True),
         ('排球场通道',[-443.535,1.48,34.51],[-443.535,1.48,91.51],False),
         ('排球场横道',[-461.86,1.42,61.473],[-410.86,1.42,61.473],False),
         ('排球场分隔网',[-453.34,1.42,60.8],[-453.34,1.42,65.5],True),
@@ -138,7 +165,9 @@ def audit(name):
         ('西门河道上方',[-1010.1,1.48,-406.5],[-1010.1,-.31,-406.5],True),
         ('生活西区北门',[-581.39,1.51,-611.87],[-581.39,1.51,-555.87],False),
         ('教学区东门',[842.,1.51,63.72],[798.,1.51,67.4],False),
-        ('西北门',[-529.,1.4,-202.02],[-513.,1.4,-191.62],False),
+        ('西北门',[-511.42,1.4,-214.23],[-508.,1.4,-194.53],False),
+        ('环教西路',[-508.52,1.41,-193.88],[-508.52,1.41,-77.88],False),
+        ('西区南缘绿地',[-567.,1.4,-255.],[-545.,1.4,-221.],True),
         ('西区健身带旁',[-565,1.4,-502],[-481,1.4,-502],False),
         ('田径场看台底层',[-253,1.4,-123],[-274,1.4,-123],False),
         ('广工通道',[96,1.42,-185],[96,1.42,-243],False),
@@ -154,6 +183,8 @@ try:
     mode=u.EditorAssetLibrary.load_blueprint_class('/Game/FirstPerson/Blueprints/BP_FirstPersonGameMode')
     pawn=u.get_default_object(mode).get_editor_property('default_pawn_class')
     summary['pawn']=pawn.get_path_name() if pawn else ''
+    import Pace
+    summary['movement']=Pace.validate()
     if 'BP_FirstPersonCharacter' not in summary['pawn']:summary['errors'].append('Missing walking character')
     audit('Campus');audit('CampusEvening');audit('CampusNight')
     summary['completed']=not summary['errors']

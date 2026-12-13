@@ -13,12 +13,24 @@ def furniture(sc):
     m.pole(0,0,0,.195,.7,'676f75',8)
     m.rod((0,0,6.6),(1.37,0,7.56),.058,'9ba6a1')
     m.rod((0,0,7.25),(1.41,0,7.56),.049,'94a3a7')
-    m.box(1.53,0,7.54,1.09,.4,.17,'a5b2b5')
-    m.box(1.56,0,7.48,.89,.33,.064,'f8f7de')
+    m.box(1.53,0,7.54,1.09,.397,.153,'9ba6a5',mat='extrusion')
+    m.box(1.563,0,7.486,.896,.329,.068,'f8f7de',mat='west_strip')
+    for x in (1.196,1.41,1.651,1.906):
+        m.box(x,0,7.471,.018,.343,.039,'878e8d')
+    for z in (.133,.688,5.912,6.61,7.231):
+        m.pole(0,0,z,.139 if z<1. else .097,.061,'657475',10)
+    m.box(0,0,.011,.463,.457,.077,'767d74')
+    for x in (-.158,.158):
+        for y in (-.157,.157):m.pole(x,y,.088,.026,.038,'929991',6)
     lamp=sc.finish(m,True)
     m=Mesh('10 校园设施','景观灯')
     m.pole(0,0,0,.081,4.66,'565e64')
-    m.pole(0,0,4.64,.21,.36,'f0efda')
+    m.pole(0,0,4.64,.21,.36,'d2c9ae',12)
+    for i in range(12):
+        a=i*pi/6;b=a+pi/6
+        m.wall((.221*cos(a),.221*sin(a)),(.221*cos(b),.221*sin(b)),4.653,.326,'ffe4a3','west_lamp')
+        if i%3==0:m.pole(.219*cos(a),.219*sin(a),4.63,.014,.39,'536061',6)
+    m.pole(0,0,4.579,.241,.087,'556061',14)
     m.pole(0,0,5,.3,.16,'515a61',8,.075)
     bollard=sc.finish(m,True)
     m=Mesh('10 校园设施','木长椅')
@@ -84,11 +96,15 @@ def vehicles(sc):
     cycles=[bicycle(sc,c,i)for i,c in enumerate(['f5b942','55aaaf','42515a','e4e0db','478dc2'])]
     from west_quarter import parked_bikes
     parked_bikes(sc,cycles)
+    from innovation_lab import parked as lab_bikes
+    lab_bikes(sc,cycles)
     from bellflowers import bicycles
     bicycles(sc,cycles[0])
     park=[car(sc,c,i)for i,c in enumerate(['d2d5d0','536579','e5e4dd','565960','a2524b','eef2ef'])]
     from aerial import parked
     parked(sc,park)
+    from west_faculty import parking
+    parking(sc,park,cycles)
     m=Mesh('11 单车与停车','单车泊位')
     for x,y,n,d in [(239,92,31,0),(177,95,25,0),(158,173,14,0),(317,99,22,0),(179,46,24,0),(276,46,35,0),
                      (540,37,39,0),(473,37,24,0),(-118,-414,18,0),(-89,-414,30,0),(-71,-271,20,0),

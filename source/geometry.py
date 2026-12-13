@@ -74,6 +74,11 @@ class Mesh:
         self.name=name
         self.meta=meta
         self.batches=defaultdict(Batch)
+        self.fittings=[]
+    def fitting(self,part,x,y,z,angle=0.,scale=1.,height=None):
+        # Tiny repeating parts keep a true local pivot. They share a prototype
+        # in all viewers and never add a box collider across an open passage.
+        self.fittings.append((part,x,y,z,angle,scale,height))
     def face(self,ps,col,mat="base",uv=None):
         if mat in materials and materials[mat].get('tex') and not uv:
             uv=[(p[0]/8,-p[1]/8) for p in ps]
@@ -163,7 +168,7 @@ class Scene:
         self.g={'asset':{'version':'2.0','generator':'GDUT Campus | metres | source/geometry.py'},
             'scene':0,'scenes':[{'name':'大学城校区','nodes':[]}],'nodes':[],'materials':[],'meshes':[],
             'accessors':[],'bufferViews':[],'images':[],'textures':[],'samplers':[{'magFilter':9729,'minFilter':9987,'wrapS':10497,'wrapT':10497}]}
-        self.groups={};self.mats={};self.lighting={}
+        self.groups={};self.mats={};self.lighting={};self.fitting_library={}
         self.ntri=0
     def add(self,key,obj):
         self.g[key].append(obj)
@@ -184,9 +189,13 @@ class Scene:
             file=Path('data/textures')/m['tex']
             img=self.add('images',dict(bufferView=self.view(file.read_bytes()),mimeType="image/png" if file.suffix=='.png' else "image/jpeg",name=key))
             pbr["baseColorTexture"]={'index':self.add('textures',{'source':img,'sampler':0})}
-        if m.get('pbr'):
+        if m.get('pbr') or m.get('finish'):
             def texture(name):
-                f=Path('data/pbr')/(m["pbr"]+'_'+name+'.jpg')
+                if m.get('finish'):
+                    name='orm' if name=='arm' else 'relief'
+                    f=Path('data/textures')/(m['finish']+'_'+name+'.jpg')
+                else:
+                    f=Path('data/pbr')/(m['pbr']+'_'+name+'.jpg')
                 im=self.add('images',dict(bufferView=self.view(f.read_bytes()),mimeType="image/jpeg",name=key+'_'+name))
                 return self.add('textures',{'source':im,'sampler':0})
             arm=texture('arm')
@@ -200,6 +209,9 @@ class Scene:
                 self.lighting[file]=self.add('textures',{'source':img,'sampler':0})
             info['emissiveTexture']={'index':self.lighting[file]}
             info['emissiveFactor']=[0.,0.,0.]
+        if 'opacity' in m:
+            info['alphaMode']='BLEND'
+            pbr['baseColorFactor']=[1.,1.,1.,m['opacity']]
         if m.get('cut'):
             info.update(alphaMode='MASK',alphaCutoff=.42)
         self.mats[key]=self.add('materials',info)
@@ -212,6 +224,20 @@ class Scene:
         k=self.add('nodes',dict(name=name,**attrs))
         self.g['nodes'][self.groups[layer]]['children'].append(k)
     def finish(self,m,template=False):
+        for part,*placement in m.fittings:
+            if part not in self.fitting_library:
+                prop=Mesh('15 近景配件','近景件 · '+part.__name__)
+                part(prop)
+                self.fitting_library[part]=self.finish(prop,template=True)
+            label='近景件 · '+part.__name__+' '+str(len(self.g['nodes']))
+            self.place(self.fitting_library[part],'15 近景配件',label,*placement)
+        m.fittings.clear()
+        if 'shop_glass' in m.batches and not m.layer.startswith(('14 ','16 ')):
+            # The glass has its own non-Nanite components and collision sheet.
+            # A translucent material must not force the entire building to its fallback mesh.
+            glazing=Mesh('16 玻璃隔断',m.name+' · 门口清玻璃')
+            glazing.batches['shop_glass']=m.batches.pop('shop_glass')
+            self.finish(glazing)
         batches=[a for a in m.batches.values() if a.tris]
         if not batches:return None
         v=[np.frombuffer(b.verts,np.float32).reshape(-1,3) for b in batches]
@@ -242,7 +268,7 @@ class Scene:
                     normals=np.frombuffer(b.leaf_normals,np.float32).reshape(-1,3)
                     assert len(normals)==len(pos)
                     attrs['NORMAL']=self.acc(normals,5126)
-                if key in sets:
+                if key in sets or materials[key].get('finish'):
                     normals,tangents=basis(pos,uv,ix)
                     attrs['NORMAL']=self.acc(normals,5126)
                     attrs['TANGENT']=self.acc(tangents,5126,'VEC4')

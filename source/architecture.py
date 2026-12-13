@@ -57,11 +57,11 @@ def edge_columns(m,shell,z,h,stride,r,c,roundcol=False,omit=None):
             seen.add(tag)
             if roundcol:m.pole(x,y,z,r,h,c,10)
             else:m.box(x,y,z,2*r,2*r,h,c)
-def walkway(m,g,height=5.1,cover=False):
+def walkway(m,g,height=5.1,cover=False,omit=None):
     g=clean(g)
     if g.is_empty:return
     m.prism(g,height-.67,.67,'c1bfb4','d7d6ce',bottom=True)
-    edge_columns(m,dil(g,-.75),0,height-.6,11,.44,ivory,True)
+    edge_columns(m,dil(g,-.75),0,height-.6,11,.44,ivory,True,omit)
     for a,b,d,n in edges(g):
         if d>5:rail(m,a,b,height)
     if cover:
@@ -121,7 +121,16 @@ def block(m,g,n,style='office',tone='e4dfd2',trim='d3cbbb',fh=4.15,lift=0,top=Tr
     for a,b,d,norm in edges(inner):
         if d>4.3 and (abs(norm[1])>.53 or not dom or d>20):
             tex='dorm' if dom else 'glazing' if modern else 'office'
-            m.wall(a,b,bottom,h-bottom,'ffffff' if modern else tone,tex,max(.25,round(d/(15.4 if dom else 14.2)*4)/4),(n-int(ground_level))/(2 if modern else 1))
+            count=max(1,round(d/(3.85 if dom else 3.55)))
+            # Change the room grouping on successive floors, preserving the
+            # exact physical bay grid, so the lighting doesn't repeat in columns.
+            first=int(ground_level)
+            seed=round(abs(a[0]*97+b[1]*53))
+            for k in range(n-first):
+                shift=((seed+3*k+k//2)%4)*.25
+                v=.5 if modern else 1.
+                hue=['fffefa','f6f7fc','f1f0e9','f7f6f1'][(seed+k)%4] if modern else tone
+                m.wall(a,b,bottom+k*fh,fh,hue,tex,count*.25,v,shift,(k%2)*.5 if modern else 0.)
         else:m.wall(a,b,bottom,h-bottom,tone,'clad',max(1,d/6),n)
     if n>=2:
         articulate(m,g,inner,n,bottom,fh,style,random.Random(int(abs(g.centroid.x)*412)))
@@ -246,7 +255,13 @@ def ancillary(sc):
             sc.poi(name,185,-525,h*.4,81,-.423,.29,zone,'东一饭堂  东一食堂')
             sc.poi('东一一楼入口',208.48,-513.,3.61,22,-.52,.173,zone,'广工东一(1)楼食堂 东一正门')
             continue
-        h=block(m,g,floors,kind,'e3e1d7' if kind!='glazing' else 'fcf9f2','c2c6be',fh,openfloor=kind=='dorm')
+        if bid==142:
+            m.meta['shop_front']=True
+            fh=3.638
+        h=block(m,g,floors,kind,'e3e1d7' if kind!='glazing' else 'fcf9f2','c2c6be',fh,openfloor=kind=='dorm' and bid!=142)
+        if bid==142:
+            from west_faculty import staff
+            staff(sc,m,g)
         if '食堂' in name and floors>1 and bid!=17:
             # Broad canopies and second-storey terraces
             cap=dil(g,1.4)
@@ -258,13 +273,14 @@ def ancillary(sc):
                         xx,yy=at(a,b,t)
                         if (round(xx),round(yy)) in seen:continue
                         if bid==18 and xx>-37:continue
-                        if bid==84 and xx<-568:continue
+                        if bid==84 and (xx<-568 or xx> -501.7 or yy<-387.71):continue
                         if bid==118 and -947.9<xx<-938.5 and yy>-347.:continue
                         seen.add((round(xx),round(yy)))
                         m.pole(xx,yy,.05,.38,h+.5,ivory,12)
             else:edge_columns(m,dil(g,1.01),.05,h+.5,9,.38,ivory,True)
             for a,b,d,n in edges(g.simplify(1.2)):
                 if d<10 or (bid==18 and max(a[0],b[0])>-37):continue
+                if bid==84 and n[0]>.53 and a[0]>-504.:continue
                 rail(m,offset(a,n,1.24),offset(b,n,1.24),fh+.25)
                 m.beam(offset(a,n,.6),offset(b,n,.6),fh-.09,1.72,.25,white)
             if bid==18:

@@ -87,4 +87,57 @@ def make(scene):
         if name not in GROUND:continue
         scene.g['materials'][mid]['occlusionTexture']=dict(index=key,texCoord=1,strength=.96)
         applied+=1
+    evening_field(scene,gain)
     print('Contact map',SIZE,applied,'surfaces',len(out.getvalue()),'bytes')
+
+
+def evening_field(scene,sky):
+    """Low-frequency night irradiance on the same UV1 as the contact pass.
+
+    Static camera-independent footprints complement (not duplicate) the
+    small number of fully dynamic local lights. No image is loaded per lamp.
+    """
+    from lamp_plan import centres
+    w,h=2048,1536
+    scale=w/WIDTH
+    energy=np.zeros((h,w,3),'f4')
+    def add(x,z,r,strength,c):
+        offset=(x*scale+.5*w,z*scale+.5*h)
+        extent=r*scale
+        l,t=max(0,int(offset[0]-extent)),max(0,int(offset[1]-extent))
+        X,Y=min(w,int(offset[0]+extent+1)),min(h,int(offset[1]+extent+1))
+        if not (X>l and Y>t):return
+        yy,xx=np.ogrid[t:Y,l:X]
+        d2=((xx+.5-offset[0])**2+(yy+.5-offset[1])**2)/(extent*extent)
+        footprint=(np.maximum(0.,1.-d2)**2/(1.+2.6*d2))*strength
+        energy[t:Y,l:X]+=footprint[:,:,None]*np.float32(c)
+    warm=(1.,.678,.388)
+    cool=(.774,.864,1.)
+    for x,y,z,*key in centres(scene.g):
+        if key and y>9.2:continue
+        if 199.<x<259. and 125.<z<160.:continue
+        if key:
+            temp=warm if key[0]=='warm' else cool
+            radius=max(4.1,min(10.,y*1.68))
+            add(x,z,radius,.379 if y<4 else .301,temp)
+        elif y>7.:
+            add(x,z,17.4,.743,warm)
+            add(x,z,29.4,.13,(.943,.758,.57))
+        elif y>=4.66:
+            add(x,z,11.1,.553,(1.,.79,.529))
+        else:
+            add(x,z,max(5.,y*2.48),.401,warm if y<2.45 or y>=3. else cool)
+    # Keep the projection off places screened by masonry / foliage.
+    occlusion=np.asarray(Image.fromarray(sky).resize((w,h),Image.Resampling.LANCZOS),dtype='f4')/255.
+    flux=(1.-np.exp(-energy))*(.575+.425*occlusion[:,:,None])
+    rgb=np.clip(255.*np.maximum(0.,1.055*flux**(1./2.4)-.055),0,255).astype('u1')
+    rgb[:36,:36]=0
+    out=io.BytesIO()
+    Image.fromarray(rgb).save(out,'JPEG',quality=93,optimize=True,subsampling=0)
+    img=scene.add('images',dict(name='Campus_Dusk',bufferView=scene.view(out.getvalue()),mimeType='image/jpeg'))
+    tex=scene.add('textures',dict(source=img,sampler=0))
+    for name,mid in scene.mats.items():
+        if name not in GROUND:continue
+        material=scene.g['materials'][mid]
+        material.update(emissiveTexture=dict(index=tex,texCoord=1),emissiveFactor=[0.,0.,0.])
+    print('After-dark ground lighting',w,h,len(out.getvalue()),'bytes',flush=True)

@@ -4,6 +4,8 @@ const HEIGHT=1.66
 const STEP=.32
 const DROP=.49
 const RADIUS=.285
+var arcade_floor:float=-.1
+var arcade_bounds:=Rect2()
 var view:Camera3D
 var active=false
 var pitch=0.0
@@ -68,13 +70,14 @@ func surface(x:float,z:float,top:float,low:float) -> float:
     floor_query.from=Vector3(x,top,z)
     floor_query.to=Vector3(x,low,z)
     var hit=get_world_3d().direct_space_state.intersect_ray(floor_query)
-    if hit.is_empty() or hit.normal.y < .60 or hit.position.y<-.16:
+    var lowest=arcade_floor-.055 if arcade_bounds.has_point(Vector2(x,z)) else -.16
+    if hit.is_empty() or hit.normal.y < .60 or hit.position.y<lowest:
         return -1000.
     return hit.position.y
 
 func set_point(dest:Array):
-    var y=surface(dest[0],dest[1],dest[2]+.47,-.28)
-    if y<-.16: y=dest[2]
+    var y=surface(dest[0],dest[1],dest[2]+.47,minf(-.28,dest[2]-.52))
+    if y<=-999.: y=dest[2]
     global_position=Vector3(dest[0],y,dest[1])
     pitch=deg_to_rad(dest[4])
     heading=deg_to_rad(dest[3])

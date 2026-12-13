@@ -3,6 +3,7 @@ from architecture import *
 from shapely.ops import substring,triangulate
 from shapely import contains_xy
 import layout as land
+from west_six import CUT as shopping_court
 def band(line,width):
     return line.buffer(width*.5,quad_segs=6)
 def stripe_line(m,line,z,c,w=.14,dash=4,gap=6):
@@ -96,7 +97,12 @@ def streets(sc):
     cycle=clean((cycle-crossing)|((asphalt-asphalt.buffer(-3.52))&crossing))
     spine=rect(87.09,-138.22,104.51,49.1)
     red=clean((spine&asphalt)-rect(91.52,-139,100.08,50)-rect(84,-22,88.87,-14))
-    cycle=clean(cycle|red)
+    # The filmed front of Innovation A/B is asphalt right up to the yellow
+    # edge lines. Retain the painted lanes beyond this surveyed section.
+    cycle=clean((cycle|red)-rect(233.481,-156.,379.088,-140.18))
+    for y in (-154.013,-142.783):
+        right=354.119 if y>-145 else 378.95
+        m.box((right+233.5)*.5,y,.094,right-233.5,.09,.009,'d7ac47')
     sidewalk=clean(union(side).intersection(plot).difference(asphalt).difference(walk).simplify(.16))
     land.roadway=asphalt
     land.footpaths=walk
@@ -114,7 +120,8 @@ def streets(sc):
         if name=='西苑横路':route=route-rect(-592.,-415.,-466.,-399.)
         if k in ('main','axis','cycle','outer'):stripe_line(m,route,.097,'f2bf56',.166,4.3,4.6)
         if k=='ring':
-            where=l.difference(bridgepatch) if l==mid else l
+            # Break both median and lane lines across the offset intersection.
+            where=l.difference(bridgepatch).difference(rect(-519.71,-259,-466.06,-208)) if l==mid else l
             for part in getattr(where,'geoms',[where]):
                 if part.length<5:continue
                 m.poly(band(part,1.75),.106,'819856','grass')
@@ -160,12 +167,12 @@ def streets(sc):
     sc.poi('创新大道',359.6,244,3,110,.15,.23,'道路')
     sc.poi('知行大道',226,67.1,4,156,-1.22,.27,'道路')
     sc.poi('东门',828.08,65.48,2.95,55.,1.788,.192,'道路')
-    sc.poi('西北门',-521.39,-197.16,2.87,49.,-2.113,.183,'道路')
+    sc.poi('西北门',-508.79,-200.02,2.1,37.,-2.997,.157,'道路','教学区西北门 板球场西北门 环教西路 大学城中环西路')
 def terrain(sc):
     m=Mesh('00 地形水系','校区地块')
     # Bounded land surface with inset water and a slim, solid cut edge.
     m.prism(base,-12,10.7,'8a8679','738979',bottom=True)
-    soil=clean(base-water)
+    soil=clean(base-water-shopping_court)
     for a,b,d,v in edges(soil):m.wall(a,b,-1.31,1.31,'ffffff','wall',d/4,.35)
     m.surface(soil,0,'lawn','a5d79f')
     natural=clean(union(G)&soil)
@@ -215,7 +222,7 @@ def ground(sc):
     # Inset pedestrian aprons and courtyard walkways avoid z-fighting with streets.
     blocks=union(built)
     bedset=union(plantbeds)
-    paving=clean(union([blocks.buffer(2.87,quad_segs=3),*plazas]).difference(water).difference(land.roadway).difference(bedset))
+    paving=clean(union([blocks.buffer(2.87,quad_segs=3),*plazas]).difference(water).difference(land.roadway).difference(bedset).difference(shopping_court))
     m.surface(paving,.146,'walk')
     m.poly(bedset,.156,'9bb956','grass',8)
     for p in plantbeds:

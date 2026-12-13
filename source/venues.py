@@ -257,8 +257,9 @@ def courts(sc):
         reserve(rect(x,y,X,Y));paved(rect(x-2,y-2,X+2,Y+2))
     from arena import practice
     practice(sc,m,court,fence,lights,trim)
-    for x in [-749,-729]:
-        for y in [-480,-438]:court(m,x,y,'tennis')
+    from west_fitness import park
+    park(sc)
+    for x in [-749,-729]:court(m,x,-480,'basket',trim=trim)
     for x in [17,36,55,74]:
         for y in [-478,-444]:court(m,x,y,'basket',trim=trim)
     sc.finish(m)

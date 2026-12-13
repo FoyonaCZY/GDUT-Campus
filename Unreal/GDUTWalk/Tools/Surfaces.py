@@ -68,10 +68,18 @@ GLOW={
     '西区暖光':('Amber',.014,1.42,2.53),
     '庭院灯罩':('Garden',.032,2.17,4.34),
     '西三落地窗':('Canteen',0.,.446,.958),
-    '教室窗':('Classroom',0.,.043,.062),
-    '宿舍窗及空调机':('Dormitory',0.,.038,.057)
+    '玻璃幕墙':('GlazedWall',0.,.237,.649),
+    '教室窗':('Classroom',0.,.391,.913),
+    '宿舍窗及空调机':('Dormitory',0.,.329,.812)
 }
-for i,title in enumerate(['便利店','营业厅','图文服务','生活服务','社会主义核心价值观教育体验馆','饮品','东一文印室','菜鸟驿站','西六打印店','阿里之门','麦当劳']):
+# Each ground shader keeps its own UV0 maps; the evening field is on UV1.
+for i,title in enumerate(('混凝土人行砖','花岗岩铺地','草地','广场花岗岩','草坪与落叶','混凝土',
+                          '细粒沥青','校园沥青','深灰步道砖','步道砖')):
+    GLOW[title]=('PathBounce%02d'%i,0.,.152,.386)
+street=json.loads((Path(__file__).resolve().parents[3]/'source'/'west_street.json').read_bytes())
+for i,(title,(_,dusk,night)) in enumerate(street['shades'].items()):
+    GLOW[title]=('FrontLit%d'%i,.041,dusk,night)
+for i,title in enumerate(street['whiteSigns']+street['redSigns']):
     GLOW[title]=('ShopSign%d'%i,0.,1.07,2.22)
 
 def get_or_create(name, typ, factory):
@@ -124,6 +132,9 @@ def texture_set(root, rows):
         if key in normals or key in masks:
             obj.set_editor_property('compression_settings',kind.TC_NORMALMAP if key in normals else kind.TC_MASKS)
             obj.set_editor_property('srgb',False)
+            if key in normals and key!='lake':
+                # Input tangent normals use the glTF convention.
+                obj.set_editor_property('flip_green_channel',True)
         else:
             obj.set_editor_property('srgb',True)
         A.save_loaded_asset(obj,True)
@@ -186,6 +197,10 @@ class Surface:
 def build_master(row,textures,style,by_title):
     key=KINDS.get(row['title'],-1)
     surf=Surface(style,row['two_sided'],row['mask'])
+    if row.get('opacity') is not None:
+        surf.m.set_editor_property('blend_mode',u.BlendMode.BLEND_TRANSLUCENT)
+        surf.m.set_editor_property('translucency_lighting_mode',u.TranslucencyLightingMode.TLM_SURFACE)
+        surf.link(surf.scalar('GlazingOpacity',row['opacity']),'OPACITY')
     base=surf.make('VertexColor')
     sample=None
     if row['albedo'] is not None:
@@ -218,23 +233,27 @@ def build_master(row,textures,style,by_title):
     if row['normal'] is not None:
         normal=surf.sample('NormalMap',textures[row['normal']],'NORMAL')
         # Only the tangent-plane components need scaling.
-        strength={7:.42,11:.47,14:.3,17:.83,71:.42,73:.52,85:.74}.get(key,.49)
+        strength={0:.267,7:.56,11:.582,12:.444,14:.416,17:.86,29:.38,71:.651,73:.738,85:.864}.get(key,.491)
+        if row['title'].startswith('实景木质_'):strength=.853
         scale=surf.make('Constant3Vector',constant=u.LinearColor(strength,strength,1.,1.))
         surf.link(surf.times(normal,scale),'NORMAL')
     if key==1:
         # Non-textured structural members have dedicated real-scale UVs.
         scan=surf.sample('ConcreteNormal',textures[by_title['柱廊饰面']['normal']],'NORMAL')
-        soft=surf.make('Constant3Vector',constant=u.LinearColor(.165,.165,1.,1.))
+        soft=surf.make('Constant3Vector',constant=u.LinearColor(.323,.323,1.,1.))
         surf.link(surf.times(scan,soft),'NORMAL')
         plaster=surf.sample('FineAggregate',textures[by_title['柱廊饰面']['albedo']])
-        weight=surf.make('Constant3Vector',constant=u.LinearColor(.78,.78,.78,1))
-        variation=surf.times(plaster,surf.scalar('AggregateGain',.96))
+        weight=surf.make('Constant3Vector',constant=u.LinearColor(.70,.70,.70,1))
+        variation=surf.times(plaster,surf.scalar('AggregateGain',1.267))
         base=surf.times(base,surf.op('Add',weight,variation))
-    if key==86 or row['title']=='紫风铃花序':
-        surf.m.set_editor_property('opacity_mask_clip_value',.485)
+    if row['title'].startswith('实景木质_'):gain=.947
+    if row['title'].startswith('实景枝叶_'):gain=1.048
+    if key==86 or row['title']=='紫风铃花序' or row['title'].startswith('实景枝叶_'):
+        surveyed=row['title'].startswith('实景枝叶_')
+        surf.m.set_editor_property('opacity_mask_clip_value',.378 if surveyed else .494)
         try:
             surf.m.set_editor_property('shading_model',u.MaterialShadingModel.MSM_TWO_SIDED_FOLIAGE)
-            surf.link(surf.times(base,surf.scalar('Translucency',.39)),'SUBSURFACE_COLOR')
+            surf.link(surf.times(base,surf.scalar('Translucency',.445 if surveyed else .318)),'SUBSURFACE_COLOR')
         except Exception:
             # The masked diffuse shader is usable on non-foliage shading paths.
             surf.m.set_editor_property('shading_model',u.MaterialShadingModel.MSM_DEFAULT_LIT)
@@ -244,9 +263,14 @@ def build_master(row,textures,style,by_title):
         surf.link(orm,'ROUGHNESS','G')
     else:surf.link(surf.scalar('Roughness',rough),'ROUGHNESS')
     surf.link(surf.times(base,surf.scalar('AlbedoScale',gain)),'BASE_COLOR')
-    surf.link(surf.scalar('Metalness',metal),'METALLIC')
+    if row['orm'] is not None and key in (0,12,29):
+        surf.link(orm,'METALLIC','B')
+    else:surf.link(surf.scalar('Metalness',metal),'METALLIC')
     if row['title'] in GLOW:
         source=surf.sample('NightMask',textures[row['light']]) if row.get('light') is not None else base
+        if row.get('ground_radiance'):
+            surf.pipe(surf.make('TextureCoordinate',coordinate_index=1),source,'UVs')
+            source=surf.times(base,source)
         power=surf.scalar('WindowGlow',GLOW[row['title']][1])
         surf.link(surf.times(source,power),'EMISSIVE_COLOR')
     return surf.save()
@@ -310,9 +334,7 @@ def apply_period(actors,period):
     names={'M_'+g[0]:g for g in GLOW.values()}
     active={}
     total=0
-    for actor in actors:
-        if not isinstance(actor,u.StaticMeshActor):continue
-        comp=actor.static_mesh_component
+    for comp in (component for actor in actors for component in actor.get_components_by_class(u.StaticMeshComponent)):
         mesh=comp.get_editor_property('static_mesh')
         if not mesh or not mesh.get_name().startswith('CampusMesh_'):continue
         for i in range(comp.get_num_materials()):

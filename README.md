@@ -2,7 +2,13 @@
 
 [进入校园](https://gdut.czy.ee/)　[低负载模式](https://gdut.czy.ee/#eco)　[社区讨论](https://github.com/FoyonaCZY/GDUT-Campus/discussions)　[地图纠错](https://github.com/FoyonaCZY/GDUT-Campus/issues/new/choose)　[路线图](docs/roadmap.md)　[场景校对](docs/visuals.md)　[构建和部署](docs/build.md)
 
-从[西生活区东门](https://gdut.czy.ee/#view=生活西区东门&walk)往里走，左边是西三食堂。路口右转，过限高牌下的连廊，再向右进[西三宿舍](https://gdut.czy.ee/#view=西三宿舍&night&walk)旁的健身区。这个非官方项目用同一份校园模型生成网页版、Windows 轻量版和虚幻引擎场景。
+**[下载完整高精度地图和虚幻开发包](https://github.com/FoyonaCZY/GDUT-Campus/releases/latest)**　[导入与校验说明](docs/developer-map.md)
+
+- 用 Blender 或其他 glTF 软件打开整校场景，下载 `GDUT-UE.glb`。
+- 使用 UE 5.9 继续开发，下载 `GDUT-Campus-UE5.9.zip`。内含同版网格库、材质、变换、碰撞和关卡生成脚本，不需要私人参考资料。原版 SHA-256 见同一 Release。
+- 网页按需加载较轻的场景。高精度树木、实体护栏和立体字由专用构建流程生成，不会加入网页首屏。
+
+从[西生活区东门](https://gdut.czy.ee/#view=生活西区东门&walk)往里走，左边是西三食堂。路口右转，过限高牌下的连廊，再向右进[西三宿舍](https://gdut.czy.ee/#view=西三宿舍&night&walk)旁的健身区。这个非官方项目在同一套校园空间数据上生成网页、Windows 轻量版与虚幻高精度场景。
 
 [![从图书馆方向看教三、教五和工大创谷，虚幻引擎实机画面](docs/img/maker.jpg)](https://gdut.czy.ee/#view=工大创谷&walk)
 
@@ -20,15 +26,15 @@
 | [南门 · 晴天](https://gdut.czy.ee/#view=南门) | [全校 · 街区背景](https://gdut.czy.ee/#view=全校) |
 | ![大学城校区南门，UE 场景](docs/img/gate.jpg) | ![俯瞰校区与周边，UE 场景](docs/img/aerial.jpg) |
 
-[西一沿街](https://gdut.czy.ee/#view=西一沿街&walk)可以看到体验馆和饭堂对面的一排店面。继续向西走过天桥，左手边是[西六](https://gdut.czy.ee/#view=阿里之门&walk)。商铺开间、橱窗和相邻顺序仍在核对。[排球场](https://gdut.czy.ee/#view=排球场)北面保留了树木和弯曲的步道。
+[西一沿街](https://gdut.czy.ee/#view=西一沿街&walk)可以看到体验馆和饭堂对面的一排店面。继续向西走过天桥，左手边是[西六](https://gdut.czy.ee/#view=阿里之门&walk)。沿着[下沉走道](https://gdut.czy.ee/#view=西六下沉走道&night&walk)可看到可可零食、驾校与文印店。再到三饭[东侧坡道](https://gdut.czy.ee/#view=西三食堂东侧坡道&walk)，沿围栏可以走到三号门旁的转角餐厅。[排球场](https://gdut.czy.ee/#view=排球场)北面保留了树木和弯曲的步道。
 
 [东区东门](https://gdut.czy.ee/#view=生活东区东门&walk)在东一饭堂和东八附近，从广工一路顺着弯道往里走就是东苑三横路。还可以从[东区西门](https://gdut.czy.ee/#view=生活东区西门&walk)、[西区西门](https://gdut.czy.ee/#view=生活西区西门&walk)或[西区北门](https://gdut.czy.ee/#view=生活西区北门&walk)进入。西区西门过桥后，右手边是西四饭堂。
 
 ## 现在能玩什么
 
-- **浏览器**　搜索 118 个校园地点，旋转、缩放、俯瞰校区。点击「漫游」进入第一人称，按住鼠标左键环顾。WASD 移动，Shift 加速，T 依次切换晴天、傍晚和夜景，M 返回地图。支持触屏移动和环顾。
+- **浏览器**　搜索 134 个校园地点，旋转、缩放、俯瞰校区。点击「漫游」进入第一人称，按住鼠标左键环顾。WASD 移动，Shift 加速，T 依次切换晴天、傍晚和夜景，M 返回地图。支持触屏移动和环顾。
 - **Windows 轻量版**　Godot 4.7，20 个起点，支持地图跳转、步行碰撞、脚步声和画质切换。
-- **虚幻版**　UE 5.9 第一人称原型，包含晴天、傍晚和夜景三个关卡、校园材质、实例化植被、灯光、湖岸边界和 Windows 启动器。当前是单机漫游，联机校园生活仍在构想中。
+- **虚幻版**　UE 5.9 第一人称原型，30 个起点，包含晴天、傍晚和夜景三个关卡。Windows 启动器可独立选择画质、输出分辨率、渲染比例、帧率上限和显示模式。当前是单机漫游，联机校园生活仍在构想中。
 
 网页版按位置加载近景、步行碰撞及高清地表。[分区规则、性能预算和复测方法](docs/web.md)可以帮助定位加载与画质问题。
 
@@ -66,4 +72,4 @@ npm run serve
 
 校外背景采用 © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)、Overture Maps 和 [Q. Shi 等](https://doi.org/10.5281/zenodo.8174931) 的地理数据。[校外背景数据库及许可](data/NOTICE.md)与项目代码分开管理。
 
-本仓库公开项目源码，未指定开源许可证。保留各自作者的权利。Poly Haven 贴图和天空使用 [CC0 素材](https://polyhaven.com/license)。[Three.js](preview/Three-LICENSE.txt) 和 [three-mesh-bvh](preview/BVH-LICENSE.txt) 的声明随站点发布。虚幻引擎和模板由开发者通过本机合法安装取得，适用 [Unreal Engine 条款](https://www.unrealengine.com/eula/unreal)。不随仓库分发引擎、校方实拍原件或系统字体。
+本仓库公开项目源码，未指定开源许可证。保留各自作者的权利。Poly Haven 植被、贴图和天空使用 [CC0 素材](https://polyhaven.com/license)。[Three.js](preview/Three-LICENSE.txt) 和 [three-mesh-bvh](preview/BVH-LICENSE.txt) 的声明随站点发布。虚幻引擎和模板由开发者通过本机合法安装取得，适用 [Unreal Engine 条款](https://www.unrealengine.com/eula/unreal)。不随仓库分发引擎、校方实拍原件或系统字体。

@@ -1,3 +1,4 @@
+import {architecturalFinish} from './finishes.js'
 import {composeLocalView} from './photo_views.js'
 import {createStream} from './streaming.js'
 import {foliageDetail} from './foliage.js'
@@ -119,6 +120,7 @@ function trimByDistance(){
  }
 }
 function ranges(label,material){
+ if(label.includes('近景件'))return eco?[22,42]:[48,84]
  const tree=/乔木|花木|紫风铃/.test(label)
  if(tree&&material==='立面与构件')return eco?[78,108]:[146,223]
  if(tree&&material==='朴树树皮')return eco?[152,460]:[421,1190]
@@ -274,7 +276,11 @@ async function start(){
     facadeParts.push([o,bounds.center,bounds.radius])
   }
   const offsite=o.name.includes('校外')||o.parent?.name.startsWith('12_')||o.parent?.name.startsWith('12 ')
-  o.castShadow=!offsite;o.receiveShadow=true
+  o.castShadow=!offsite&&!o.material.transparent;o.receiveShadow=true
+  if(o.material.transparent){
+    o.material.depthWrite=false
+    o.material.forceSinglePass=true
+  }
   if(offsite)o.userData.offsite=true
   if(!o.geometry.attributes.normal){o.geometry.computeVertexNormals();o.material.flatShading=true}
   if(!o.material.userData.applied){
@@ -287,6 +293,10 @@ async function start(){
     }
     if(o.material.aoMap?.channel===1){
       o.material.onBeforeCompile=shader=>{
+        if(o.material.emissiveMap?.channel===1){
+          shader.fragmentShader=shader.fragmentShader.replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+            totalEmissiveRadiance*=clamp(diffuseColor.rgb*2.6,vec3(.14),vec3(1.15));`)
+        }
         shader.fragmentShader=shader.fragmentShader.replace('#include <aomap_fragment>',`#include <aomap_fragment>
           #ifdef USE_AOMAP
           reflectedLight.directDiffuse*=mix(1.0,ambientOcclusion,.72);
@@ -299,6 +309,7 @@ async function start(){
   if(!batches.has(key))batches.set(key,[])
   batches.get(key).push(o)
  })
+ for(const m of mats)if(m.name==='立面与构件')architecturalFinish(m,mats,eco)
  for(const group of batches.values()){
   const base=group[0]
   if(group.length<4&&!poses(base))continue

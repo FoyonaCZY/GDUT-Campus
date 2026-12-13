@@ -16,7 +16,7 @@ def choose(district,idx,g):
     # preferable to a solid frontage across a planted courtyard.
     x0=x+10.4 if idx%2==1 else X-10.4
     if district=='东区' and idx in (9,10,11):x0=118.37
-    if district=='西区' and idx==7:x0=-613.35
+    if west and idx==7:x0=-693.31
     choices=[x0,x+12.16,X-12.16,x+7.1,X-7.1,(x+X)*.5]
     for t in choices:
         if g.covers(rect(t-2.83,Y-5.08,t+2.83,Y-.486)):

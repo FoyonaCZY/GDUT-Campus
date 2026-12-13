@@ -125,7 +125,12 @@ async function run(){
       ['西六打印店','print'],['阿里之门','shop6'],['西三 · 麦当劳','mc'],['排球场','volley'],
       ['东门','eastgate'],['西北门','nwgate'],['生活东区东门','residence-east'],
       ['生活东区西门','east-west'],['生活西区西门','west-west'],['生活西区北门','west-north'],
-      ['篮球场','hoops'],['篮球场B区','hoops-b'],['湖西篮球场','hoops-lake']]
+      ['篮球场','hoops'],['篮球场B区','hoops-b'],['湖西篮球场','hoops-lake'],
+      ['西六下沉走道','arcade'],['可可零食','snacks'],['茶百道','chabaidao'],['CoCo鲜果','fruit'],
+      ['西七图文与照相馆','seven'],['西七水果店','fresh'],['西三食堂东侧坡道','green'],
+      ['西三食堂二号门','food2'],['西区教师宿舍沿街','bread'],['西四临街平台','mixue'],
+      ['西区智能健身公园','workout'],['白棚采光井','well'],['创谷成果展','showcase'],
+      ['创谷北入口','college'],['教学庭院咖啡店','coffee']]
     for(const [name,key] of rows){
       await p.locator('#query').fill(name)
       await p.locator('#results button').filter({hasText:name}).first().click()

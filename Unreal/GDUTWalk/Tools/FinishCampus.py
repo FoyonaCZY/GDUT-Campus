@@ -30,6 +30,7 @@ def save_usage():
         if not isinstance(mat,u.Material):continue
         for field,k in [('used_with_nanite','nanite'),('used_with_instanced_static_meshes','instanced')]:
             if k=='instanced' and mat.get_name() not in instanced:continue
+            if k=='nanite' and mat.get_editor_property('blend_mode')==u.BlendMode.BLEND_TRANSLUCENT:continue
             try:
                 if not mat.get_editor_property(field):
                     mat.set_editor_property(field,True)

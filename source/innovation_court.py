@@ -71,11 +71,39 @@ def stair_corner(m,right):
     balustrade(m,(x-.34,37.51),(X+.34,37.51),18.62)
     for sx in (x-.34,X+.34):balustrade(m,(sx,29.14),(sx,37.51),18.62)
 
+# A surveyed opening beneath the twin walks. Its outline is the small
+# inner ring of building 48; the shrubs in this well stand on the lower floor.
+WELL=rect(215.37,-9.55,223.14,5.02)
+def column_x(x,y):
+    if -9.54<y<5.01 and 215.37<x<223.14:
+        return 215.28 if x<CX else 223.23
+    return x
+
+def atrium(m):
+    m.surface(WELL,.16,'walk')
+    m.poly(dil(WELL,-.49),.182,'799858','grass',2.33)
+    for a,b,length,n in edges(WELL):
+        m.wall(a,b,.179,2.47,'667774','glazing',length/11,.583)
+        m.beam(a,b,3.344,.197,.204,'b9b79f')
+        for z in (3.675,3.959,4.263,4.549):
+            m.rod((*a,z),(*b,z),.048,'4b8974',8)
+        for t in seq(0,1,round(length/2.34)):
+            x,y=at(a,b,t)
+            m.pole(x,y,3.54,.057,1.027,'4d816a',9)
+            m.box(x,y,1.5,.112,.104,1.456,'596c65')
+    for x,y in [(218.13,2.581),(220.3,-5.81)]:
+        tree(x,y,'palm',.545,.17)
+        for s in (-1,1):hedge(x+s*.955,y,.877,.176)
+
 def shade_sails(m):
+    from frontage import prepare,materials
+    prepare()
+    materials['白膜棚底']['double']=True
     # A short, transverse entrance canopy feeds two long white vaulted walks.
-    # Three unobstructed lanes on the deck: either covered walk and the middle.
+    # Both covered walks remain continuous on the sides of the light well.
     rear=rect(203.79,-54.43,234.71,14.57)
-    deck(m,rear,3.32,'b8b39e')
+    deck(m,rear-WELL,3.32,'b8b39e')
+    atrium(m)
     reserve(rear)
     for u in (204.26,211.73,226.77,234.31):
         for y in [-50.96,-40.39,-30.03,-19.76,-9.52]:
@@ -97,26 +125,36 @@ def shade_sails(m):
             for j in range(10):
                 a=-1+j*.2;b=a+.2
                 for v,w in zip(seq(y,Y,4),seq(y,Y,4)[1:]):
-                    m.face([roof(a,v),roof(b,v),roof(b,w),roof(a,w)],'fafafa','fabric')
+                    m.face([roof(a,v),roof(b,v),roof(b,w),roof(a,w)],'f5f2e3','白膜棚底')
                 m.rod(roof(a,y),roof(b,y),.041,'c3c6bf',5)
                 if Y==end:m.rod(roof(a,Y),roof(b,Y),.051,'989d92',6)
             for x in (-1,1):
                 m.rod(roof(x,y),roof(x,Y),.049,'bec2bb',6)
-                p=sx+(half-.102)*x
+                p=column_x(sx+(half-.102)*x,y)
                 if abs(p-CX)<.4:continue
                 m.pole(p,y,3.32,.067,2.662,'9a9f96',7)
                 m.rod((p,y,5.026),roof(x*.58,y),.044,'a4a69e',5)
                 if Y==end:m.pole(p,Y,3.32,.077,2.662,'afb2a4',8)
     for sx in (210.42,216.31,222.2,228.09):
         vault(sx,5.42,13.41,5.893,2)
+        for y in (7.469,11.429):
+            for dy in (-.656,.656):
+                m.rod((sx,y+dy,5.879),(sx,y+dy,6.708),.014,'899390')
+            m.box(sx,y,5.823,.183,1.552,.067,'899193')
+            m.box(sx,y,5.79,.129,1.411,.042,'efeeda',mat='west_strip')
+            m.meta.setdefault('soffit',[]).append([sx,5.617,y,'cool'])
     for sx in (214.297,224.21):
         vault(sx,-53.63,5.38,4.448,10)
-        for y in [-46.2,-32.64,-19.32,-7.79]:
-            m.box(sx,y,5.957,.179,1.368,.081,'d9e1d1')
+        for y in seq(-50.68,2.43,9):
+            for dy in (-.578,.578):
+                m.rod((sx,y+dy,5.946),(sx,y+dy,6.716),.014,'949d9b')
+            m.box(sx,y,5.957,.179,1.368,.081,'b8c0b4')
+            m.box(sx,y,5.932,.087,1.302,.04,'eeece5',mat='west_strip')
+            m.meta.setdefault('soffit',[]).append([sx,5.702,round(y,3),'cool'])
     # Long open joint and paving marks remain visible from the air.
     for x in (211.93,216.64,221.87,226.581):
-        m.box(x,-23.92,3.326,.062,59.41,.013,'968f80')
-    for y in seq(-49.,3.,10):m.box(CX,y,3.323,29.9,.064,.015,'a29c89')
+        m.poly(rect(x-.031,-53.625,x+.031,5.785)-WELL,3.339,'968f80')
+    for y in seq(-49.,3.,10):m.poly(rect(CX-14.95,y-.032,CX+14.95,y+.032)-WELL,3.338,'a29c89')
     for x in (208.5,230.031):
         for y in (-35.8,-34.96,-34.12):
             m.box(x,y,3.325,6.25,.79,.136,'b9b29f')
@@ -130,12 +168,7 @@ def shade_sails(m):
             m.face([(u,24.8,.156),(u,14.49,.156),(u,14.49,3.3)],'cec6ad','fabric')
     for a,b in [(203.79,208.96),(212.32,215.9),(222.61,226.19),(229.57,234.8)]:
         balustrade(m,(a,14.596),(b,14.596),3.32)
-    # Keep the door and the reveals visibly behind the portal.
-    m.box(CX,12.79,.15,13.4,1.11,2.848,'616867')
-    m.wall((226.34,13.38),(212.207,13.38),.197,2.498,'80918b','glazing',1,.351)
-    for sx in seq(212.25,226.25,10):m.box(sx,13.418,.2,.066,.075,2.6,'2e3f42')
-    m.box(CX,14.51,2.73,13.91,.34,1.12,'e4dac1')
-    sign(m,'makerspace','创新创业中心',CX,14.711,2.974,5.9,.69,(-1,0),'a53e31')
+    # Exhibition front is set between the two entrance flights in StudyCourt.
     for x in (210.68,227.83):
         for sy in (-5.75,2.1,9.6):m.pole(x,sy,.12,.37,2.822,'e4ddcb',12)
 

@@ -13,8 +13,15 @@ TRIM_LAYER='14 门窗细节'
 def prepare():
     if 'entry_plaster' in materials:return
     from west_quarter import finishes
+    from pathlib import Path
+    import json
+    lit=json.loads((Path(__file__).parent/'west_street.json').read_bytes())['shades']
+    for title in lit:materials[title]=dict(name=title,rough=.573)
     finishes()
     materials['entry_plaster']=dict(name='门廊细面砖',tex='entry_plaster.jpg',rough=.763)
+    materials['shop_glass']=dict(name='沿街清玻璃',double=True,rough=.128,metal=.14,opacity=.173)
+    materials['extrusion']=dict(name='拉丝铝型材',rough=.365,metal=.593)
+    materials['ceramic']=dict(name='釉面砖与搪瓷',rough=.281,metal=.017)
     materials['counter']=dict(name='展示柜玻璃',tex='retail.jpg',rough=.246,metal=.123)
     materials['display']=dict(name='橱窗灯箱',tex='display.jpg',rough=.273)
     # A small shared atlas of original price-card shapes, drinks and dry goods.
@@ -67,7 +74,9 @@ def prepare():
     a[::24,:,:]*=.677;a[:,::48,:]*=.686
     noise=np.random.default_rng(616).normal(0.,4.,(512,512,1))
     a*=np.minimum(1.,.857+np.arange(512,0,-1)[:,None,None]*.0027)
-    Image.fromarray(np.clip(a+noise,0,255).astype('u1')).save(folder/'entry_plaster.jpg',quality=92)
+    import surface_finish
+    surface_finish.bind('entry_plaster',materials['entry_plaster'])
+    Image.fromarray(surface_finish.masonry('entry_plaster',a+noise)).save(folder/'entry_plaster.jpg',quality=93)
 
 class Front:
     def __init__(self,body,trim,x,y,right=SOUTH,floor=.16):
@@ -80,10 +89,16 @@ class Front:
         return (*self.p(u,v),self.h+z)
     def block(self,u,v,z,w,d,h,c,solid=False,mat='base',rotation=0.):
         (self.m if solid else self.d).box(*self.p(u,v),self.h+z,w,d,h,c,angle=self.angle+rotation,mat=mat)
+    def fit(self,part,u,v,z,rotation=0.,scale=1.,height=None):
+        self.d.fitting(part,*self.point(u,v,z),self.angle+rotation,scale,height)
     def rod(self,a,b,r,c,n=6):
         self.d.rod(self.point(*a),self.point(*b),r,c,n)
     def poster(self,u,v,z,w,h,key,col='ffffff',repeat=1.,start=0.):
         self.d.wall(self.p(u+w*.5,v),self.p(u-w*.5,v),self.h+z,h,col,key,-repeat,1,start+repeat,0)
+    def pane(self,u,v,z,w,h,solid=True):
+        # One thin uninterrupted sheet, with its reflective edge held in the frame.
+        mesh=self.m if solid else self.d
+        mesh.wall(self.p(u+w*.5,v),self.p(u-w*.5,v),self.h+z,h,'9bb9be','shop_glass')
     def letters(self,text,u,v,z,w,h,col='fcf7e9',raised=False,kai=False):
         tag='face'+hashlib.sha1((text+str(kai)).encode('utf8')).hexdigest()[:13]
         for dep,tone in ([(v-.028,'4a4943'),(v,col)] if raised else [(v,col)]):
@@ -159,6 +174,6 @@ def shop_clearance(cad):
         111:(-571.09,-422.32,-492.4,-417.08),
         73:(300.17,-328.6,325.84,-324.54),
         72:(-4.06,-344.84,1.09,-327.08),
-        87:(-707.24,-436.72,-701.41,-423.47)
+        87:(-662.99,-422.51,-601.34,-417.53)
     }.get(cad)
     return rect(*box0) if box0 else None

@@ -1,0 +1,75 @@
+"""Check a distributed Unreal kit, optionally against its full native GLB.
+
+Uses the Python standard library only. No asset downloads or modifications.
+"""
+import argparse
+from pathlib import Path, PurePosixPath
+import hashlib
+import json
+import struct
+
+def sha(path):
+    with path.open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
+
+def require(ok,message):
+    if not ok:raise ValueError(message)
+
+def gltf(file):
+    with file.open('rb') as f:
+        header=struct.unpack('<4sIII4s',f.read(20))
+        require(header[:2]==(b'glTF',2) and header[4]==b'JSON' and
+                header[2]==file.stat().st_size, 'Invalid GLB: '+file.name)
+        scene=json.loads(f.read(header[3]))
+        require(f.read(8)[4:]==b'BIN\0','Missing embedded mesh buffer')
+    require(not any('uri' in o for key in ['images','buffers'] for o in scene.get(key,[])),
+            'Resources outside GLB')
+    return scene
+
+def validate(root,model=None):
+    index=json.loads((root/'MAP.json').read_bytes())
+    files=index['files']
+    for name,item in files.items():
+        rel=PurePosixPath(name)
+        require(not rel.is_absolute() and '..' not in rel.parts and '\\' not in name and ':' not in name,'Invalid relative path')
+        file=root/rel
+        require(file.resolve().is_relative_to(root.resolve()) and not file.is_symlink(),'File points outside kit')
+        require(file.is_file() and file.stat().st_size==item['bytes'] and sha(file)==item['sha256'],'Different file: '+name)
+    art=root/'Unreal'/'GDUTWalk'/'SourceArt'
+    art_index=json.loads((art/'placements.json').read_bytes())
+    require(art_index['source_model']=='GDUT-UE.glb','Missing high detail model')
+    expected=index['map']
+    require(art_index['sha256']==expected['sha256'],'The scene and library are from different builds')
+    require(art_index['common_sha256']==expected['base'],'Mismatched shared source')
+    library=gltf(art/'Library.glb')
+    meshes=art_index['meshes']
+    require(len(meshes)==expected['meshes']==len(library['meshes'])-1,'Inconsistent mesh count')
+    require(library['meshes'][-1]['name']=='CampusAxisProbe','Missing coordinate probe')
+    require(all(o['id']==i and o['placements'] and
+                o['slots']==[p['material']for p in library['meshes'][i]['primitives']]
+                for i,o in enumerate(meshes)),'Missing placement or material reference')
+    require(sum(len(o['placements'])for o in meshes)==expected['placements'],'Mismatched instance count')
+    require(sum(library['accessors'][p['indices']]['count']//3 for m in library['meshes'][:-1] for p in m['primitives'])
+            ==expected['triangles'],'Mismatched geometry count')
+    inventory=json.loads((art/'texture-files.json').read_bytes())
+    require(len(inventory)==len(library['images'])+1==expected['textures'],'Incomplete material inventory')
+    require(all('Unreal/GDUTWalk/SourceArt/Textures/'+p in files for p in inventory),'Missing textures')
+    require(len(json.loads((art/'starts.json').read_bytes()))==expected['starts'],'Incomplete starting locations')
+    require(len(json.loads((art/'materials.json').read_bytes()))==len(library['materials']),'Missing material definitions')
+    if model is not None:
+        require(sha(model)==expected['sha256'],'The downloaded native GLB is not the selected map')
+        native=gltf(model)
+        require(len(native['meshes'])==expected['meshes'],'Wrong mesh library')
+        require(sum('mesh'in r for r in native['nodes'])==expected['placements'],'Wrong native placement count')
+        for m,n in zip(native['meshes'],library['meshes']):
+            require(len(m['primitives'])==len(n['primitives']),'Different primitive counts')
+            for a,b in zip(m['primitives'],n['primitives']):
+                require(native['accessors'][a['indices']]['count']==library['accessors'][b['indices']]['count'],
+                        'Different triangle counts')
+    return {'tag':index['tag'],'revision':index['revision'],'checked':len(files),**expected}
+
+if __name__=='__main__':
+    parser=argparse.ArgumentParser()
+    parser.add_argument('--root',type=Path,default=Path(__file__).resolve().parents[1])
+    parser.add_argument('--scene',type=Path,help='Optional separate GDUT-UE.glb from the same release')
+    opts=parser.parse_args()
+    print(json.dumps(validate(opts.root,opts.scene),indent=2))

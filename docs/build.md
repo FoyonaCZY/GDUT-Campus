@@ -32,6 +32,8 @@ npm run game
 
 ## 虚幻第一人称原型
 
+如需复现已发布版本，请优先使用[同版开发包](developer-map.md)。以下流程用于从源码修改和生成模型。重建会按清单下载并验证 Poly Haven 的植被和表面资源。程序使用本机中文字体，不分发字体文件。跨系统生成的文字轮廓与纹理可能不同。开发包已固定这些轮廓和实例位置。
+
 本机测试环境为 UE 5.9，安装核心和 Templates and Feature Packs。脚本会从本机标准第一人称模板复制移动、鼠标和角色资源。生成的 Content 目录保留在本地。编辑过关卡后请在另一个干净目录生成更新版本，以便对比合并。
 
 ```powershell
@@ -43,9 +45,15 @@ npm run unreal
 .\tools\windows.ps1 -Target Unreal
 ```
 
-`OpenCampus.ps1` 会从模板生成本机 DefaultEngine.ini，创建晴天、傍晚和夜景三个关卡并设置游戏模式。首次生成后运行一次带 `-ApplyLighting` 的验证脚本，保存光照和渲染所需的材质标记。只做检查时省略该参数。`-Render` 会在 `views/UE5` 生成场景截图、固定对照机位和 20 个起点的三种光照预览。需要复用已有的 D 盘缓存时，可在运行脚本前把 `GDUT_UE_CACHE` 指向指定目录。项目编辑、烘焙和 Windows 打包由本机完成。GitHub CI 核对虚幻导入所需的网格、坐标、边界和挂接关系。
+`OpenCampus.ps1` 会从模板生成本机 DefaultEngine.ini，创建晴天、傍晚和夜景三个关卡并设置游戏模式。首次生成后运行一次带 `-ApplyLighting` 的验证脚本，保存光照和渲染所需的材质标记。只做检查时省略该参数。`-Render` 会在 `views/UE5` 生成场景截图、固定对照机位和 30 个起点的三种光照预览。需要复用已有的 D 盘缓存时，可在运行脚本前把 `GDUT_UE_CACHE` 指向指定目录。项目编辑、烘焙和 Windows 打包由本机完成。GitHub CI 核对虚幻导入所需的网格、坐标、边界和挂接关系。
 
-双击生成的虚幻漫游启动器可切换光照、画质和起点。WASD 走动，鼠标转向，Alt + F4 退出。可直接执行 `Unreal/Build/Windows/GDUTWalk.exe` 从默认起点进入。
+双击生成的虚幻漫游启动器可切换光照、画质和起点。WASD 步行，左 Shift 快跑，鼠标转向，Alt + F4 退出。启动器中按 G 或点击分辨率进入画面设置。可直接执行 `Unreal/Build/Windows/GDUTWalk.exe` 从默认起点进入。
+
+### 导出开发包
+
+`model/GDUT.glb` 是共享层，`model/GDUT-UE.glb` 保留高精度实体几何和整校布置。虚幻导入时的局部原点网格库与实例变换分别在 `Library.glb` 和 `placements.json` 中。检查时会对比每个三角面的顶点属性和坐标转换，灯光与碰撞还需在引擎内验证。不要把虚幻自动生成的 Content、Saved、Intermediate 或构建缓存直接加入普通 Git 历史。
+
+完成对应提交的原生模型生成与核对后，运行 `python tools/map_release.py --tag v0.6.0`，把版本号换成实际发布的标签。工具按文件清单生成开发包、独立 GLB 和散列记录到 `.work/developer-kit`。解压到新目录并运行包内校验工具后，把三件附件放入同一 GitHub Release。网页 `main` 的自动部署不上传这些文件。
 
 ## 发布
 

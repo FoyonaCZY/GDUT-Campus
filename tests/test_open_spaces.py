@@ -76,6 +76,14 @@ class OpenSpaces(unittest.TestCase):
                     self.assertTrue(hits)
                     self.assertLess(max(h for h,_ in hits),3.61,hits[-6:])
 
+    def test_lightwell_is_open_at_the_platform_and_railed(self):
+        for x in (216.42,219.29,222.29):
+            for z in (-8.,-4.76,1.11,3.61):
+                hs=self.heights(x,z)
+                self.assertTrue(any(-.04<h<.35 for h in hs))
+                self.assertFalse(any(2.89<h<3.51 for h in hs),(x,z,hs))
+        self.assertTrue(any(4.38<h<4.69 for h in self.heights(219.25,5.02)))
+
     def test_two_shelters_run_north_south(self):
         for x in (214.297,224.21):
             for z in (2.11,-16.27,-33.35,-49.68):
@@ -121,9 +129,32 @@ class OpenSpaces(unittest.TestCase):
         self.assertTrue(any(.02<a<.11 for a in self.heights(-1010,-406.5,'环教路与湖畔步桥')))
         self.assertFalse(any(a>1.3 for a in self.heights(386.6,-406.5,'生活东区东门')))
 
+    def test_northwest_entrance_is_not_a_link_to_west_residences(self):
+        # Probe the actual triangles in the removed diagonal and the old
+        # straight extension, including sidewalks and cycle ribbons.
+        street='校园道路与人行道'
+        for x,z in [(-581.4,-277.),(-581.4,-265.),(-578.2,-263.9),(-573.,-258.),
+                    (-566.,-249.),(-563.7,-246.1),(-561.2,-242.83),(-597.9,-252.1),(-677.,-231.21)]:
+            self.assertEqual(self.heights(x,z,street),[],(x,z))
+        for x,z in [(-508.79,-200.02),(-508.5,-158.23),(-515.8,-229.52),
+                    (-482.77,-252.1),(-477.94,-331.),(-466.,-406.5),
+                    (-488.3,-406.5),(-581.35,-316.1)]:
+            self.assertTrue(any(abs(h-.061)<.015 for h in self.heights(x,z,street)),(x,z))
+        # There is an internal return path on the south side of the canteen.
+        self.assertTrue(any(abs(h-.088)<.01 for h in self.heights(-548.,-286.98,street)))
+
+    def test_both_west_six_levels_have_floors_and_no_false_lid(self):
+        for x in (-629.49,-624.77,-618.231,-615.1,-612.24):
+            hs=[h for h in self.heights(x,-394.524) if h<1.37]
+            self.assertAlmostEqual(max(hs),-.774,places=3,msg=(x,hs))
+            outer=self.heights(x,-398.19)
+            self.assertTrue(any(abs(h-.648)<.005 for h in outer),(x,outer))
+        for x in (-608.01,-637.192):
+            self.assertIn(.648,self.heights(x,-394.524))
+
     def test_west_six_has_lights_inside_and_outside_the_shopline(self):
         lamps=json.loads((ROOT/'data/lamps.json').read_bytes())
-        for a,b in [(-660.83,-649.65),(-643.38,-620.01)]:
+        for a,b in [(-656.,-641.),(-624.33,-608.82)]:
             row=[p[2] for p in lamps if len(p)==4 and a<p[0]<b and -398.<p[2]<-389.]
             self.assertGreaterEqual(sum(z<-393.4 for z in row),2)
             self.assertGreaterEqual(sum(z>-393. for z in row),2)

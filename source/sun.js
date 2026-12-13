@@ -1,4 +1,5 @@
 import * as T from "three"
+import street from './west_street.json' with {type:'json'}
 import {HDRLoader} from 'three/addons/loaders/HDRLoader.js'
 export async function daylight(scene,dome,ambient,light,sunDir,refresh){
  const skies=[]
@@ -38,15 +39,19 @@ export async function daylight(scene,dome,ambient,light,sunDir,refresh){
    '门厅暖光':[0xffdfa0,1.16,1.78,2.2],
    '图书馆穿孔遮阳屏':[0xd9edff,0,.12,1.72],
    '图书馆内窗':[0xfaf4e8,0,.19,2.34],
-   '玻璃幕墙':[0xffbf6a,0,.17,.135],'教室窗':[0xffbf6a,0,.096,.07],
-   '宿舍窗及空调机':[0xffbf6a,0,.087,.058]
+   '玻璃幕墙':[0xfffaef,0,.231,.654],'教室窗':[0xfff9eb,0,.518,1.063],
+   '宿舍窗及空调机':[0xfff2d9,0,.426,.781]
  }
- for(const name of ['便利店','营业厅','图文服务','生活服务','社会主义核心价值观教育体验馆','饮品','东一文印室','菜鸟驿站','西六打印店','阿里之门','麦当劳'])
-    glow[name]=[0xfff1da,0,1.1,1.44]
+ for(const name of street.whiteSigns)glow[name]=[0xfff1da,0,1.1,1.44]
+ for(const name of street.redSigns)glow[name]=[0xff2517,0,1.21,1.64]
+ for(const [k,[color,dusk,night]] of Object.entries(street.shades))
+   glow[k]=[parseInt(color,16),.044,dusk,night]
  const emit=new Map()
  scene.traverse(o=>{
     if(!o.isMesh||emit.has(o.material))return
-    const m=o.material,spec=glow[m.name]
+    const m=o.material
+    const ground=m.emissiveMap?.channel===1
+    const spec=ground?[0xfff6ee,0,.064,.184]:glow[m.name]
     if(!spec)return
     m.emissiveMap=m.emissiveMap||m.map
     m.emissive.set(spec[0])

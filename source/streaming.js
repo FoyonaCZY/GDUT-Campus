@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {architecturalFinish} from './finishes.js'
 import limits from './web_limits.json' with {type:'json'}
 import {desiredLayers} from './stream_policy.js'
 
@@ -68,6 +69,7 @@ export function createStream({provider,scene,materials,eco,draw}){
  const {assets,load}=provider
  const cap=eco?limits.eco:limits.desktop
  const base=new T.MeshStandardMaterial({vertexColors:true,roughness:.89,metalness:0,flatShading:true})
+ architecturalFinish(base,materials,eco)
  const live=new Map(),jobs=new Map(),skipped=new Map()
  const lastEye=new T.Vector3(0,1e6,0),lastTarget=lastEye.clone()
  let desired=new Set(),timer=0,lastRange=1e6,wasWalking=false

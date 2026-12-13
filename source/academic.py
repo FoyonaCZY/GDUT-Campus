@@ -74,7 +74,7 @@ def teaching(sc):
             tree(x,y,'broad',.912,.12)
     deck=union([B[47],B[49]]).buffer(0).simplify(.45)
     # the square stays open at grade beneath the deck
-    walkway(m,deck,5.25)
+    walkway(m,deck,5.25,omit=rect(363.,-156.61,441.,-140.13))
     for sx in [370.3,435.1]:
         stairs(m,(sx,103),(sx,84),8.9,.12,5.25)
     stairs(m,(416,146),(442,146),6,.12,5.25)
@@ -150,6 +150,7 @@ def faculties(sc):
     sc.finish(m)
 
 def technology(sc):
+    import innovation_lab
     for bid,name,n in [(15,'立德科技楼A座',6),(36,'立德科技楼B座',6),(34,'结构实验楼',2),
         (50,'创新科技楼A座',8),(50,'创新科技楼B座',8),(10,'求是科技楼A座',8),(9,'求是科技楼B座',11)]:
         m=Mesh('04 科技楼',name,cad=bid,floors=n)
@@ -158,6 +159,12 @@ def technology(sc):
             g=sorted(parts(g),key=lambda p:p.centroid.x)[int('A' in name)]
             # A narrow outline beside block B is the raised approach, open below.
             g=g-rect(233.,-178.,244.99,-160.)
+            h=innovation_lab.tower(sc,m,g,'A' if 'A' in name else 'B')
+            x,y,X,Y=g.bounds
+            sc.poi(name,(x+X)/2,(y+Y)/2,h*.48,max(138,round((X-x)*1.45)),2.51,.42,'科研区')
+            sc.finish(m)
+            if 'B' in name:innovation_lab.links(sc)
+            continue
         if bid==9:g=union([g,B[6],B[7]])
         if bid in (9,10):
             from calibration import qiushi
@@ -167,25 +174,9 @@ def technology(sc):
             sc.poi(name,(x+X)/2,(y+Y)/2,h*.48,max(138,round((X-x)*1.45)),2.51,.42,'科研区')
             sc.finish(m)
             continue
-        h=block(m,g,n,'glazing' if bid==50 else 'lab','e2e3da','d2d1c7',48/11 if bid==9 else 4.18 if n>2 else 7.6,top=False,openfloor=(bid!=34))
+        h=block(m,g,n,'lab','e2e3da','d2d1c7',4.18 if n>2 else 7.6,top=False,openfloor=bid!=34)
         x,y,X,Y=g.bounds
-        if bid==50:
-            for a,b,d,v in edges(g.simplify(.9)):
-                if d<10:continue
-                if v[1]>.88 and d>25.:
-                    m.wall(offset(a,v,.298),offset(b,v,.298),.74,h-1.2,'7e8793','glazing',d/15.4,4.09)
-                    for j in range(9):m.beam(offset(a,v,.59),offset(b,v,.59),4.177*j-.22,.916,.412,'e0e1de')
-                    for t in [0.,.126,.89,1.]:
-                        sx,sy=offset(at(a,b,t),v,.61)
-                        m.box(sx,sy,.17,.832,.893,h-.21,'e8e8df')
-                    m.beam(offset(a,v,.134),offset(b,v,.134),h-.331,1.663,1.454,'f1f2ec')
-                    continue
-                for t in seq(0,1,max(1,round(d/4.56))):
-                    sx,sy=offset(at(a,b,t),v,.2)
-                    m.box(sx,sy,4.25,.33,.9,h-4.25,'d7ccbc',angle=atan2(b[1]-a[1],b[0]-a[0]))
-            if 'B' in name:
-                for k in [3,8]:walkway(m,B[k],5.25,True)
-        elif bid==34:
+        if bid==34:
             m.prism(rect(801,132,835,184),h,6.1,'b58164','c3b6a7')
             column_grid(m,(802,131),(832,131),5,0,h+7,.47,ivory)
             m.box(817,158,h+6.95,39,59,.72,'d4c59c','537e93')

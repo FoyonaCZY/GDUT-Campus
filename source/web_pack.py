@@ -37,6 +37,23 @@ def signage(data,name):
         layer.save(dest,'PNG',optimize=True)
         return dest.getvalue(),layer.width,layer.height
 
+def remap_textures(gl, image_map):
+    """Share exact copies without changing colour space, UV sets or sampler state."""
+    unique={};indices=[];textures=[]
+    for tex in gl['textures']:
+        ref=dict(tex,source=image_map[tex['source']])
+        key=json.dumps(ref,sort_keys=True)
+        if key not in unique:
+            unique[key]=len(textures)
+            textures.append(ref)
+        indices.append(unique[key])
+    for material in gl['materials']:
+        for props in (material,material.get('pbrMetallicRoughness',{})):
+            for kind,slot in props.items():
+                if kind.endswith('Texture') and 'index' in slot:
+                    slot['index']=indices[slot['index']]
+    gl['textures']=textures
+
 def walk_cells(write):
     """Preserve all authored collision triangles at millimetre precision.
 
@@ -110,6 +127,11 @@ def build():
     # Preserve labels, edge alpha and authored details. Only the web base
     # version of PBR scans needs downsampling. Originals are used up close.
     upgrades=defaultdict(list);dims=defaultdict(list)
+    # Identify the high-resolution surface by its original label, even if
+    # two mobile previews have the same bytes after resampling.
+    by_tex={gl['images'][gl['textures'][m['pbrMetallicRoughness']['baseColorTexture']['index']]['source']]['name']:m['name']
+            for m in gl['materials'] if m.get('normalTexture')}
+    images=[];image_map=[];seen={}
     for i,image in enumerate(gl['images']):
         key=image['name'];bits=old(image['bufferView'])
         small=bits
@@ -118,19 +140,36 @@ def build():
             upgrades[base].append((role,bytes(bits)))
             with Image.open(io.BytesIO(bits)) as sourceimage:dims[base].append(sourceimage.size)
             small,w,h=raster(bits,768 if role=='color' else (256 if role=='arm' else 384),role)
+        elif key.endswith(('_relief','_orm','_lamps')):
+            role='normal' if key.endswith('_relief') else 'arm' if key.endswith('_orm') else 'color'
+            wide=key.startswith(('glazing','dorm','office'))
+            side=(768 if role=='color' else 640) if wide else (384 if role=='normal' else 256)
+            small,w,h=raster(bits,side,role)
+        elif key in ('distant','pool','concrete','copper','roof'):
+            # Spare the lettering and alpha silhouettes. These low-frequency
+            # tones are seen at distance or paired with geometric trim.
+            small,w,h=raster(bits,640 if key=='roof' else 512,'color')
         elif key.startswith('sign_'):
             small,w,h=signage(bits,key)
         elif key in ('reading','glazing','outerland','grass','west_brick','east_pier0','east_pier1'):
-            small,w,h=raster(bits,768 if key!='outerland' else 1024,'color')
+            small,w,h=raster(bits,768 if key!='outerland' else 896,'color')
+        elif key=='Campus_Dusk':
+            small,w,h=raster(bits,728,'contact')
         elif key=='Campus_Ambient':
-            small,w,h=raster(bits,1792,'contact')
+            small,w,h=raster(bits,1664,'contact')
         else:
             with Image.open(io.BytesIO(bits)) as original:w,h=original.size
         # RGBA8 plus the mip chain, before any driver compression.
-        stats['coreTextureBytes']+=int(w*h*4*4/3)
-        image['bufferView']=add(small)
-    by_tex={gl['images'][gl['textures'][m['pbrMetallicRoughness']['baseColorTexture']['index']]['source']]['name']:m['name']
-            for m in gl['materials'] if m.get('normalTexture')}
+        usage='linear' if key.endswith(('_arm','_normal','_orm','_relief')) or key=='Campus_Ambient' else 'colour'
+        signature=usage,image['mimeType'],hashlib.sha256(small).digest()
+        if signature not in seen:
+            stats['coreTextureBytes']+=int(w*h*4*4/3)
+            seen[signature]=len(images)
+            images.append(dict(image,bufferView=add(small)))
+        image_map.append(seen[signature])
+    stats['sharedImages']=len(gl['images'])-len(images)
+    gl['images']=images
+    remap_textures(gl,image_map)
     for key,images in upgrades.items():
         pack=dict(images)
         require(set(pack)=={'arm','normal','color'},key)

@@ -43,11 +43,13 @@ def main(target):
             run(engine,*options,'--script','res://tools/'+script+'.gd')
         run(engine,'--headless','--path','game','--quit-after','360','--','verify')
     elif target=='unreal':
-        py('unreal_data')
+        py('native_scene')
+        run('node','--max-old-space-size=5072','source/validate.cjs','--native')
+        py('unreal_data','--native')
         py('ue_collision')
         art=Path('Unreal/GDUTWalk/SourceArt')
-        for name,filename in [('lamps','lamps'),('startpoints','starts')]:
-            shutil.copyfile('data/'+name+'.json',art/(filename+'.json'))
+        shutil.copyfile('data/lamps.json',art/'lamps.json')
+        py('native_starts')
         py('check_source')
 
 if __name__=='__main__':

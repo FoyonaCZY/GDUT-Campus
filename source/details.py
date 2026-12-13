@@ -3,6 +3,7 @@ from geometry import *
 from textures import signtext,materials,folder
 from PIL import Image,ImageDraw
 import random,math
+import window_fittings as fittings
 
 def outdoor_unit():
     if 'compressor' in materials:return
@@ -38,6 +39,17 @@ def articulate(m,g,inner,n,base,fh,style,rng):
             m.box(*pos(j/bays,.05),base,.087,.17,h-base,'b2b5af',angle=angle)
         for j in range(n-lift):
             z=base+j*fh
+            if j<2 and style!='glazing':
+                # At street height, the frame profile and opened top lights
+                # have parallax. Higher floors retain the corresponding atlas.
+                dw=d/bays
+                variant=fittings.dorm if dom else fittings.classroom
+                for i in range(bays):
+                    scale=dw/(3.85 if dom else 3.55)
+                    vertical=fh/(3.32 if dom else 4.15)
+                    m.fitting(variant,*pos((i+.5)/bays,.023),z,angle+pi,scale,vertical)
+                    if not dom and (i*13+j+int(a[1]))%5 in (0,2):
+                        m.fitting(fittings.fanlight,*pos((i+.618)/bays,.037),z,angle+pi,scale,vertical)
             if not dom:
                 m.beam(pos(0,.13),pos(1,.13),z+.84,.36,.107,'c1c1b9')
                 if style!='glazing':m.beam(pos(0,.34),pos(1,.34),z+fh-.45,.89,.115,'c5c2b8')
@@ -45,10 +57,13 @@ def articulate(m,g,inner,n,base,fh,style,rng):
                 for i in range(bays):
                     if (i+j)%9==1:continue
                     # A small offset toward the projection of the bay's sill.
+                    # Quarter-width offsets on the painted atlas keep the
+                    # actual unit beneath its host bay when the lights change.
                     u=(i+.704)/bays
                     p,q=pos(u-.49/d,.435),pos(u+.49/d,.435)
                     m.box(*pos(u,.20),z+.27,.98,.44,.652,'d8d9d3',angle=angle)
                     m.wall(p,q,z+.27,.652,'eeeeee','compressor')
+                    if j<2:m.fitting(fittings.condenser_rack,*pos(u,.441),z+.269,angle+pi)
                     if j<2 and rng.random()<.16:
                         cc=rng.choice(['b0c8cf','dcbea0','97b2c7','d9d3bf','c1b2c0','89a6a1'])
                         m.wall(pos(u-.64/d,.65),pos(u+.22/d,.65),z+1.47,.87,cc,'fabric')
@@ -62,7 +77,11 @@ def articulate(m,g,inner,n,base,fh,style,rng):
             for u in seq(.04,.96,max(1,int(d/29))):
                 x,y=offset(at(a,b,u),v,-.21)
                 foot=base if omit is not None and omit.contains(Point(x,y)) else .06
-                m.pole(x,y,foot,.086,h-foot,'9ea9a7',6)
+                m.pole(x,y,foot,.086,h-foot,'9ea9a7',8)
+                if foot<.3:
+                    m.fitting(fittings.drain_head,x+v[0]*.127,y+v[1]*.127,foot,atan2(-v[0],v[1]))
+                for level in range(min(3,n-lift)):
+                    m.box(x,y,base+level*fh+.739,.203,.213,.055,'7a837d')
     # Underside details on pilotis. Real shadows remain visible through the ground floor.
     if base>2 and not m.meta.get('shop_front'):
         for p in parts(g):

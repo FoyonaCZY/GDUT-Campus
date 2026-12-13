@@ -1,0 +1,30 @@
+"""Geometry settings shared by fresh imports and asset audits.
+
+UE's automatic Nanite fallback can remove rails and narrow stair treads
+even when its relative-error field is zero. Select a target explicitly.
+"""
+import unreal as u
+
+WALKABLE=('00','01','02','03','04','05','06','07','08','13','20')
+CLOSE=('15','16','19','21')
+
+def settings(mesh,layer):
+    system=u.get_editor_subsystem(u.StaticMeshEditorSubsystem)
+    opts=system.get_nanite_settings(mesh)
+    if layer in CLOSE or layer=='14':
+        opts.set_editor_property('enabled',False)
+    elif layer in WALKABLE:
+        opts.set_editor_property('enabled',True)
+        opts.set_editor_property('fallback_target',u.NaniteFallbackTarget.PERCENT_TRIANGLES)
+        opts.set_editor_property('fallback_percent_triangles',1.)
+        opts.set_editor_property('fallback_relative_error',0.)
+        opts.set_editor_property('explicit_tangents',True)
+    elif layer in ('17','18'):
+        opts.set_editor_property('enabled',True)
+        opts.set_editor_property('fallback_target',u.NaniteFallbackTarget.PERCENT_TRIANGLES)
+        opts.set_editor_property('fallback_percent_triangles',.026 if layer=='17' else .009)
+        if layer=='18':
+            opts.set_editor_property('shape_preservation',u.NaniteShapePreservation.PRESERVE_AREA)
+        opts.set_editor_property('explicit_tangents',True)
+    else:return
+    system.set_nanite_settings(mesh,opts,True)

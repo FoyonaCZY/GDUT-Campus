@@ -1,14 +1,24 @@
 """Compile an instancing-friendly GLB mesh library and its verified transform manifest for UE5."""
-import json,struct,copy,hashlib
+import json,struct,hashlib,sys
 from pathlib import Path
 import numpy as np
 root=Path('Unreal/GDUTWalk/SourceArt')
-src=Path('model/GDUT.glb').read_bytes()
+native='--native' in sys.argv
+source='GDUT-UE.glb' if native else 'GDUT.glb'
+src=(Path('model')/source).read_bytes()
 n=struct.unpack_from('<I',src,12)[0]
 gl=json.loads(src[20:20+n])
 data=bytearray(src[28+n:])
 nodes=gl['nodes']
 manifest={'units':'metres','axes':['east','up','south'],'sha256':hashlib.sha256(src).hexdigest(),'meshes':[]}
+manifest['source_model']=source
+if native:
+    from native_assets import CATALOG
+    shared=gl['asset']['extras']['commonSHA256']
+    with Path('model/GDUT.glb').open('rb') as f:
+        if hashlib.file_digest(f,'sha256').hexdigest()!=shared:raise ValueError('Stale common scene')
+    manifest['common_sha256']=shared
+    manifest['vegetation_sha256']=hashlib.sha256(CATALOG.read_bytes().replace(b'\r\n',b'\n')).hexdigest()
 for i,mesh in enumerate(gl['meshes']):
     manifest['meshes'].append({'id':i,'name':mesh['name'],'placements':[]})
     mesh['name']='CampusMesh_%03d'%i

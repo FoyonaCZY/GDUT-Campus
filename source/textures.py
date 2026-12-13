@@ -3,6 +3,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image,ImageDraw,ImageFont
 import random
+import surface_finish
 folder=Path("data/textures")
 materials={
   'base':{'name':'立面与构件'},
@@ -19,6 +20,9 @@ for key,title,rough in [
  ('bark','树皮',.97),('hedge','灌木',.92)]:
     cut=key in ('net','balcony')
     materials[key]={'name':title,'rough':rough,'tex':key+('.png' if cut else '.jpg'),'cut':cut,'double':cut}
+for k in (*surface_finish.WINDOWS,'clad'):
+    surface_finish.bind(k,materials[k])
+
 def font(size,kai=False):
     from typefaces import choose
     path,index=choose(kai)
@@ -81,7 +85,9 @@ def generate():
                 d.line((x,y,x+w/nx-joint,y),fill=251,width=1)
         if k=='copper':
             for x in range(0,w,8):d.line((x,0,x,h),fill=153,width=2)
-        save(k,np.asarray(canvas)+noise(h,w,[(20,3),(384,4),(768,6)]))
+        a=np.asarray(canvas)+noise(h,w,[(20,3),(384,4),(768,6)])
+        if k=='clad':a=surface_finish.masonry(k,a)
+        save(k,a)
     net=Image.new("RGBA",(256,256),(255,255,255,0))
     d=ImageDraw.Draw(net)
     for i in range(0,256,16):
@@ -100,12 +106,14 @@ def generate():
         im=Image.new('RGB',(w,h),'#e4dfd3')
         d=ImageDraw.Draw(im)
         def rec(x,y,X,Y,col):d.rectangle((x,y,X,Y),fill=col)
+        panes=[]
         def glass(x,y,X,Y,nx,ny):
             rec(x,y,X,Y,'#243a45')
             for j in range(ny):
                 for i in range(nx):
                     x1=int(x+i*(X-x)/nx);y1=int(y+j*(Y-y)/ny)
                     x2=int(x+(i+1)*(X-x)/nx);y2=int(y+(j+1)*(Y-y)/ny)
+                    panes.append((x1,y1,x2,y2,i,j))
                     # A related set of panes belongs to the same opening.
                     # Keep the glazing gradient continuous through its transoms.
                     u=(i//3)+5*(j//3)+int(x/384)
@@ -178,5 +186,6 @@ def generate():
             a*=np.tile(np.linspace(.79,1.05,h//2),2)[:,None,None]
         if k in ('office','dorm'):
             a*=np.minimum(1,.57+np.arange(h)/310)[:,None,None]
+        if k in surface_finish.WINDOWS:a=surface_finish.windows(k,a,panes)
         save(k,a)
 if __name__=="__main__":generate()

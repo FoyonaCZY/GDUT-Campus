@@ -50,9 +50,21 @@ root=Path('Unreal/GDUTWalk/SourceArt')
 d=json.loads((root/'placements.json').read_bytes())
 limits=json.loads((root/'limits.json').read_bytes())
 starts=json.loads((root/'starts.json').read_bytes())
-g1,b1=read('model/GDUT.glb')
+source=d.get('source_model','GDUT.glb')
+assert source in ('GDUT.glb','GDUT-UE.glb')
+model=Path('model')/source
+g1,b1=read(model)
+if source=='GDUT-UE.glb':
+    with Path('model/GDUT.glb').open('rb') as f:
+        assert hashlib.file_digest(f,'sha256').hexdigest()==g1['asset']['extras']['commonSHA256']==d['common_sha256']
+    assert hashlib.sha256(Path('source/native_assets.json').read_bytes().replace(b'\r\n',b'\n')).hexdigest()==d['vegetation_sha256']
+    report=json.loads(Path('data/native-detail.json').read_bytes())
+    assert report['nativeSHA256']==d['sha256']
+    assert report['nativeTriangles']>report['sharedTriangles']
+    assert report['rail']['modules']>10000
+    assert all(report['greenery'][k]>0 for k in ('grass','oval','broad','bank','hedges'))
 g2,b2=read(root/'Library.glb')
-assert hashlib.sha256(Path("model/GDUT.glb").read_bytes()).hexdigest()==d['sha256']
+with model.open('rb') as f:assert hashlib.file_digest(f,'sha256').hexdigest()==d['sha256']
 assert len(g1['meshes'])==len(d['meshes'])==len(g2['meshes'])-1
 assert len(g2['materials'])==len(json.loads((root/'materials.json').read_bytes()))
 placements=[];faces=0
@@ -78,11 +90,15 @@ for i,r in enumerate(d['meshes']):
         ns=acc(g2,b2,b['attributes']['NORMAL'])
         assert np.allclose(np.linalg.norm(ns,axis=1),1.,atol=.00005)
 assert len(placements)==sum('mesh' in n for n in g1['nodes'])
-assert len(starts)==20 and len(limits)>200
+if source=='GDUT-UE.glb':
+    from native_starts import starts as expected_starts
+    assert starts==expected_starts() and len(starts)==30
+else:assert len(starts)==20
+assert len(limits)>200
 images=json.loads((root/'texture-files.json').read_bytes())
 assert len(images)==len(g2['images'])+1 and len(set(images))==len(images)
 assert all((root/'Textures'/file).is_file()for file in images)
-summary={'meshes':len(d['meshes']),'placements':len(placements),'unique_model_triangles':faces,
+summary={'source_model':source,'meshes':len(d['meshes']),'placements':len(placements),'unique_model_triangles':faces,
          'transformation_tests':check_axes(placements),'source_texture_files':len(images),
          'start_count':len(starts),'shoreline_and_edge_segments':len(limits),'input_sha256':d['sha256']}
 print(json.dumps(summary,indent=2))

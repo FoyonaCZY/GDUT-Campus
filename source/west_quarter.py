@@ -85,16 +85,20 @@ def finishes():
         a=np.random.default_rng(len(k)*496).normal(0.,4.,(h,n,1))
         im=Image.fromarray(np.clip(arr+a,0,255).astype('u1'))
         file='west_'+k+'.jpg'
-        im.save(folder/file,quality=88,subsampling=0)
+        if k in ('brick','tile'):
+            import surface_finish
+            im=Image.fromarray(surface_finish.masonry('west_'+k,im))
+        im.save(folder/file,quality=90,subsampling=0)
         name={'canteen':'西三落地窗','tile':'架空层小方砖','brick':'西苑红砖','stucco':'西区水刷石','louvre':'西区百叶窗'}[k]
         materials['west_'+k]=dict(name=name,tex=file,rough=.27 if k=='canteen' else .85)
+        if k in ('brick','tile'):surface_finish.bind('west_'+k,materials['west_'+k])
 
 def luminous(m,x,y,z,w,d,h,kind='west_strip',tone='e3eee8'):
     m.box(x,y,z,w,d,h,tone,mat=kind)
 
 def storefronts(m,trim):
-    from shops import west
-    west(m,trim)
+    from west_windows import exhibit
+    exhibit(m,trim)
     # Recessed windows and green gallery balustrades of the upper floors.
     for j in range(1,7):
         z=j*3.26
@@ -134,13 +138,6 @@ def food_front(m):
     for x in seq(-562.,-499.,14):
         for z in [4.47,8.865]:
             luminous(m,x,-389.712,z,1.73,.175,.079,'west_strip','ffefd3')
-    for x in (-554.,-524.7,-505.3):
-        m.box(x,-390.08,.188,5.15,.93,3.52,'494d49')
-        for j in range(4):
-            m.box(x-1.83+j*1.21,-390.61,.269,1.09,.135,2.72,'7e847e')
-            m.box(x-1.76+j*1.21,-390.72,1.05,.056,.067,.85,'ccc9b4')
-        m.box(x,-390.65,3.34,5.78,.74,.82,'b6afa0')
-        luminous(m,x,-391.021,3.38,5.55,.037,.105,'west_amber')
     for x in (-547.49,-540.45,-513.8,-500.4):
         m.box(x,-390.23,.202,1.33,.67,2.38,'d7d5c8')
         for i in range(15):m.box(x,-390.596,.578+i*.108,1.148,.093,.053,'797e79')
@@ -267,7 +264,7 @@ def court_street(m):
     for xx in (-568.41,-549.43,-535.53,-516.12,-501.43,-494.1):
         m.pole(xx,-400.7,.169,.132,.63,'797876',9,.115)
         m.pole(xx,-400.7,.721,.13,.054,'d2cdba',10)
-    for a,b,y in [(-566,-557,-396.51),(-551,-541,-396.51),(-536,-527.44,-396.51),(-518.3,-508.7,-396.6),(-508.12,-497,-396.6)]:
+    for a,b,y in [(-566,-557,-396.51),(-551,-541,-396.51),(-536,-527.44,-396.51),(-518.3,-508.7,-396.6),(-501.8,-497,-396.6)]:
         m.poly(frame(rect(a,y-1.24,b,y+1.23),.087),.219,'dfac36')
     for a,b in [(-563.,-560.),(-548.,-545.),(-533.,-530.),(-512.,-509.)]:
         m.poly(frame(rect(a,-401.03,b,-399.22),.08),.224,'deb140')
@@ -381,7 +378,7 @@ def avenue_crossings(m):
             luminous(m,x,yy,8.01,.31,1.3,.066)
         reserve(bridge)
     for sx in seq(-602,-695,11):
-        for y in (-414.5,-398.34):
+        for y in (-414.5,-400.69):
             tree(sx,y,'broad',1.07+.094*sin(.28*sx),.1)
 
 def banyan(m,x,y,size=1.):
@@ -429,7 +426,7 @@ def court_details(m):
                 m.rod((xx+dx,yy+.21,2.51),(xx+dx+.029,yy+.079,6.55),.018,'645143',5,.006)
     # Warm passage at the far side of the dining hall.
     m.box(-561.41,-393.63,5.54,8.15,.19,.84,'a72e2c')
-    sign(m,'serviceHall','文明用餐  节约粮食',-561.41,-393.736,5.71,6.37,.49,(1,0),'ffdf8d')
+    sign(m,'serviceHall','防火防灾  人人有责',-561.41,-393.736,5.71,6.37,.49,(1,0),'ffdf8d')
     for z in (5.488,6.373):luminous(m,-561.41,-393.679,z,8.32,.182,.05,'west_amber','daa557')
 
 def fixture_centres():
@@ -452,11 +449,11 @@ def survey(sc):
     reserve(rect(-592.24,-533.7,-569.19,-416.98))
     reserve(rect(-572.11,-519.91,-473.06,-490.51))
     m=Mesh('13 西区街景','西区东门 · 饭堂前场及西一沿街')
-    trim=Mesh('14 门窗细节','西一 · 店铺灯带和柜台')
+    trim=Mesh('14 门窗细节','西一 · 展厅栏板和展柜')
     storefronts(m,trim);food_front(m);court_street(m);lamps(m)
     avenue_crossings(m);court_details(m)
     sc.finish(m);sc.finish(trim)
-    sc.poi('西一沿街',-533.33,-418.7,1.73,29.,.11,.16,'生活西区','体验馆 西一体验馆 社会主义核心价值观教育体验馆 商铺 西一底商')
+    sc.poi('西一沿街',-533.33,-418.7,1.73,29.,.11,.16,'生活西区','体验馆 西一体验馆 社会主义核心价值观教育体验馆 展厅 友善馆 诚信馆 敬业馆 爱国馆 西一底商')
     m=Mesh('13 西区街景','西一至西三 · 外廊和架空门厅')
     west_blocks(m)
     covered_link(m,-430.76,True)
@@ -476,7 +473,10 @@ def parked_bikes(sc,cycles):
             idx=rng.choice((0,0,0,0,2,3,4,4))
             sc.place(cycles[idx],'11 单车与停车','单车',sx,sy,.22,
                      axis+pi/2+rng.uniform(-.38,.38),rng.uniform(.9,1.05))
-    for a,b in [(-566,-557),(-551,-541),(-536,-527.44),(-518.3,-508.7),(-508.12,-497)]:
+    # Bikes parked beside the raised terrace, with gaps at the stairs.
+    for a,b in [(-655.13,-638.72),(-634.32,-622.43),(-617.61,-606.36),(-602.59,-597.25)]:
+        row(a,-401.968,int((b-a)/.717),spacing=.715)
+    for a,b in [(-566,-557),(-551,-541),(-536,-527.44),(-518.3,-508.7),(-501.8,-497)]:
         row(a,-396.51,int((b-a)/.68))
     for x,y,n in [(-563.,-399.82,4),(-548.,-399.82,4),(-533.,-399.82,4),(-512.,-399.82,4),
                   (-563.,-521.77,18),(-546.,-521.77,14),(-523.,-521.77,27),

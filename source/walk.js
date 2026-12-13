@@ -1,6 +1,11 @@
 import * as T from 'three'
 import {LocalGround} from './ground_stream.js'
 
+import westStreet from './west_street.json' with {type:'json'}
+
+const [shopX0,shopZ0,shopX1,shopZ1]=westStreet.cut
+const minFloor=(x,z)=>x>=shopX0&&x<=shopX1&&z>=shopZ0&&z<=shopZ1?westStreet.lower-.055:-.16
+const MISSING=-9999
 const R=.28, STEP=.335, DROP=.505, HEIGHT=1.66
 const $=id=>document.getElementById(id)
 const unit=(angle)=>new T.Vector3(Math.sin(angle),0,-Math.cos(angle))
@@ -13,7 +18,7 @@ export class Ground extends LocalGround {
  floor(x,y,z,down=DROP,up=STEP){
   ray.origin.set(x,y+up,z)
   const hit=this.raycast(ray,down+up)
-  return hit&&hit.point.y>=-.16&&Math.abs(hit.face.normal.y)>.6?hit.point.y:-9999
+  return hit&&hit.point.y>=minFloor(x,z)&&Math.abs(hit.face.normal.y)>.6?hit.point.y:MISSING
  }
  resolve(p){
   const y=p.y
@@ -46,7 +51,7 @@ export class Ground extends LocalGround {
   const dist=foot.distanceTo(delta)
   if(dist<.00005||dist>.21)return 0
   const y=this.floor(delta.x,foot.y,delta.z)
-  if(y<-1||this.floor(delta.x+.17*(delta.x-foot.x)/dist,y,delta.z+.17*(delta.z-foot.z)/dist)<-1)return 0
+  if(y===MISSING||this.floor(delta.x+.17*(delta.x-foot.x)/dist,y,delta.z+.17*(delta.z-foot.z)/dist)===MISSING)return 0
   foot.set(delta.x,y,delta.z)
   return dist
  }
@@ -100,7 +105,7 @@ export function setupWalking({camera,canvas,control,scene,groups,focus,exit,ente
    const [x,z,h,a,b]=s
    yaw=a*Math.PI/180;pitch=b*Math.PI/180
    const y=geo.floor(x,h,z,.8,.41)
-   p.set(x,y<-.2?h:y,z);eyeY=p.y+HEIGHT
+   p.set(x,y===MISSING?h:y,z);eyeY=p.y+HEIGHT
    vel.set(0,0);phase=0
    refreshProps(true)
    dirty=true
@@ -108,18 +113,14 @@ export function setupWalking({camera,canvas,control,scene,groups,focus,exit,ente
  function fixedStart(v){
    if(v.arrival)return v.arrival
    if(starts[v.name])return starts[v.name]
-   if(v.name==='中轴白棚')return [219.25,10.91,3.324,0.,3.]
+   if(v.name==='中轴白棚')return [224.21,10.91,3.324,-7.3,3.]
    if(v.name==='教学楼中央庭院')return [219.25,-88.11,.17,0.,7.4]
    if(v.name==='体育馆北侧天桥')return [-313.83,-218.32,6.401,0.,1.]
    if(v.name==='东门')return [843.81,63.405,.067,-96.,3.]
-   if(v.name==='西北门')return [-529.01,-202.13,.069,123.1,3.]
-   if(v.name==='西三 · 麦当劳')return [-562.37,-400.13,.184,193.,9.]
-   if(v.name==='西六打印店')return [-655.65,-400.36,.124,176.47,4.]
-   if(v.name==='阿里之门')return [-632.41,-404.67,.063,180.,3.]
+   if(v.name==='西北门')return [-511.42,-214.23,.069,170.15,3.]
    if(v.name==='西一沿街')return [-531.17,-406.35,.062,-3.,5.]
    if(v.name==='东一驿站')return [313.19,-314.93,.082,9.2,4.4]
    if(v.name==='东十校园卡服务点')return [-13.39,-337.14,.083,91.,2.1]
-   if(v.name==='西七校园卡服务点')return [-713.26,-430.77,.061,90.,3.1]
    if(v.name==='排球场')return [-452.26,84.94,.17,1.,3.2]
    if(v.name==='篮球场')return [-221.5,31.64,.17,143.4,2.]
    if(v.name==='篮球场B区')return [-334.5,9.76,.17,141.,2.]

@@ -1,12 +1,13 @@
 """Run by UnrealEditor -ExecutePythonScript. No external Python packages required."""
 from pathlib import Path
-import json,math,re,traceback,sys
+import json,math,re,traceback,sys,os
 import unreal as ue
 
 ROOT=Path(ue.Paths.convert_relative_path_to_full(ue.Paths.project_dir()))
 ART=ROOT/'SourceArt'
 sys.path.insert(0,str(ROOT/'Tools'))
 import Surfaces
+import NativeGeometry
 import World as campus_world
 STATUS=ROOT/'Saved'/'GDUT-import.json'
 LEVEL='/Game/GDUT/Campus'
@@ -93,18 +94,7 @@ def prepare_mesh(mesh,rec):
             if not report.get('precision_notice'):
                 report['precision_notice']=True
                 warning('Precision settings: '+repr(ex))
-    if rec['layer'][:2] in ('01','02','03','04','05','06','07'):
-        try:
-            system=ue.get_editor_subsystem(ue.StaticMeshEditorSubsystem)
-            settings=system.get_nanite_settings(mesh)
-            settings.set_editor_property('enabled',True)
-            opt(settings,'fallback_relative_error',0.0)
-            opt(settings,'explicit_tangents',True)
-            system.set_nanite_settings(mesh,settings,True)
-        except Exception as ex:
-            if not report.get('nanite_notice'):
-                report['nanite_notice']=True
-                warning('Nanite defaults unchanged on unsupported meshes: '+str(ex))
+    NativeGeometry.settings(mesh,layer)
     E.save_loaded_asset(mesh,False)
 
 def instance_actor_class():
@@ -141,21 +131,28 @@ def populate(rec,mesh):
             comp=a.get_component_by_class(ue.HierarchicalInstancedStaticMeshComponent)
             if not comp:raise RuntimeError('Instanced static mesh component not found.')
             comp.set_static_mesh(mesh)
-            comp.set_collision_profile_name("NoCollision" if group.startswith(('09 灌木','12 ','14 ')) else 'BlockAll')
+            comp.set_collision_profile_name("NoCollision" if group.startswith(('09 灌木','12 ','14 ','15 ','18 ','19 ','21 ')) else 'BlockAll')
+            # Distances are centimetres. The camera can see complete crowns
+            # along the avenue while fine fittings leave the view much sooner.
+            if group[:2] in ('15','19','20','21'):
+                distance={'15':(6120,8420),'19':(2600,4220),'20':(27100,36000),'21':(8450,12300)}
+                comp.set_cull_distances(*distance[group[:2]])
             comp.add_instances([xform(place) for place in rows],False,True,False)
             mark(a,name,group)
             report['instances']+=len(rows);report['batches']+=1
             return
         except Exception as err:
             if a:A.destroy_actor(a)
-            cluster=None
+            # A silently expanded group of tens of thousands of rail modules
+            # is not a viable substitute for instances in a packaged game.
+            if len(rows)>200:raise RuntimeError('Failed to batch '+name) from err
             warning('HISM fallback: '+repr(err))
     for row in rows:
         trans=xform(row)
         a=A.spawn_actor_from_object(mesh,trans.translation)
         a.set_actor_transform(trans,False,True)
         comp=a.static_mesh_component
-        comp.set_collision_profile_name("NoCollision" if water or group.startswith(('09 灌木','12 ','14 ')) else "BlockAll")
+        comp.set_collision_profile_name("NoCollision" if water or group.startswith(('09 灌木','12 ','14 ','15 ','18 ','19 ','21 ')) else "BlockAll")
         mark(a,row[0],group)
         report['instances']+=1
 try:
@@ -164,44 +161,54 @@ try:
         raise RuntimeError('Existing level left intact. Please use a fresh project or inspect the previous import status.')
     note('Importing mesh library')
     meshes=import_library()
-    position,xform=converter(meshes[-1])
-    note('Creating campus surface materials')
-    report.update(assigned=0,slots=0)
-    try:surfaces=Surfaces.create(ART,warning)
-    except Exception:
-        warning('Material pass: '+traceback.format_exc())
-        surfaces={}
-    report['surfaces']=len(surfaces)
-    try:cluster=instance_actor_class()
-    except Exception as ex:warning('HISM unavailable '+repr(ex));cluster=None
-    note('Building campus')
-    world=ue.EditorLoadingAndSavingUtils.new_blank_map(False)
-    if not world:raise RuntimeError('Blank map could not be created.')
-    for r in records:
-        populate(r,meshes[r['id']])
-        if r['id']%10==0:note('Built '+str(r['id']+1)+' / '+str(len(records)))
-    note('Setting up the light rig and player starts')
-    campus_world.spawn_points(position)
-    report['boundary_segments']=campus_world.invisible_limits(position,cluster)
-    set_lighting=campus_world.lighting(position)
-    report['reading_lamps']=campus_world.reading_lights(position)
-    set_lighting(False)
-    campus_world.balance(False)
-    A.clear_actor_selection_set()
-    if not ue.EditorLoadingAndSavingUtils.save_map(world,LEVEL):raise RuntimeError('Map save failed.')
-    (ROOT/'Saved'/'GDUT-generated').write_text('Generated GDUT map',encoding='utf8')
-    note('Saving evening map')
-    set_lighting(True)
-    report['night_lamps']=campus_world.evening_lights(position)
-    report['dusk_slots']=campus_world.balance(True)['overrides']
-    A.clear_actor_selection_set()
-    if not ue.EditorLoadingAndSavingUtils.save_map(world,LEVEL+'Evening'):raise RuntimeError('Evening map save failed.')
-    note('Saving night map')
-    report['night_slots']=campus_world.balance(True,True)['overrides']
-    A.clear_actor_selection_set()
-    if not ue.EditorLoadingAndSavingUtils.save_map(world,LEVEL+'Night'):raise RuntimeError('Night map save failed.')
-    report['completed']=True
-    note('Completed')
+    if os.environ.get('GDUT_MESH_PASS')=='1':
+        # End the RHI process once Interchange has flushed its bulk data.
+        # Let the OS return its staging and source buffers before rebuilding
+        # Nanite meshes, distance fields and all three lighting levels.
+        report.update(completed=True,mesh_count=len(records))
+        note('Library saved')
+    else:
+        position,xform=converter(meshes[-1])
+        import Pace
+        report['movement']=Pace.install()
+        note('Creating campus surface materials')
+        report.update(assigned=0,slots=0)
+        try:surfaces=Surfaces.create(ART,warning)
+        except Exception:
+            warning('Material pass: '+traceback.format_exc())
+            surfaces={}
+        report['surfaces']=len(surfaces)
+        try:cluster=instance_actor_class()
+        except Exception as ex:warning('HISM unavailable '+repr(ex));cluster=None
+        if not cluster and len(records)>0:raise RuntimeError('Missing instancing support')
+        note('Building campus')
+        world=ue.EditorLoadingAndSavingUtils.new_blank_map(False)
+        if not world:raise RuntimeError('Blank map could not be created.')
+        for r in records:
+            populate(r,meshes[r['id']])
+            if r['id']%10==0:note('Built '+str(r['id']+1)+' / '+str(len(records)))
+        note('Setting up the light rig and player starts')
+        campus_world.spawn_points(position)
+        report['boundary_segments']=campus_world.invisible_limits(position,cluster)
+        set_lighting=campus_world.lighting(position)
+        report['reading_lamps']=campus_world.reading_lights(position)
+        set_lighting(False)
+        campus_world.balance(False)
+        A.clear_actor_selection_set()
+        if not ue.EditorLoadingAndSavingUtils.save_map(world,LEVEL):raise RuntimeError('Map save failed.')
+        (ROOT/'Saved'/'GDUT-generated').write_text('Generated GDUT map',encoding='utf8')
+        note('Saving evening map')
+        set_lighting(True)
+        report['night_lamps']=campus_world.evening_lights(position)
+        report['dusk_slots']=campus_world.balance(True)['overrides']
+        A.clear_actor_selection_set()
+        if not ue.EditorLoadingAndSavingUtils.save_map(world,LEVEL+'Evening'):raise RuntimeError('Evening map save failed.')
+        note('Saving night map')
+        report['night_slots']=campus_world.balance(True,True)['overrides']
+        A.clear_actor_selection_set()
+        if not ue.EditorLoadingAndSavingUtils.save_map(world,LEVEL+'Night'):raise RuntimeError('Night map save failed.')
+        report['completed']=True
+        note('Completed')
 except Exception as ex:
     report['trace']=traceback.format_exc()
     note('Failed')

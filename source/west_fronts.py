@@ -15,7 +15,7 @@ def cavity(f,u,w,depth):
 
 def ground_shape(m,d,idx,footprint):
     from residence_entry import choose
-    from shops import BAYS
+    from west_windows import HALLS,SEVEN
     # Shopfront, store depth and back wall have one geometric boundary.
     shell=dil(footprint,-.171)
     u,v,direction,w=choose('西区',idx,footprint)
@@ -23,13 +23,14 @@ def ground_shape(m,d,idx,footprint):
     clearance=Polygon([entry.p(t,q)for t,q in [(-w*.51,-.641),(w*.51,-.641),(w*.51,6.4),(-w*.51,6.4)]])
     shell=shell-clearance
     if idx==1:
-        for a,b,_,_ in BAYS:
+        for a,b,_ in HALLS:
             shell=shell-rect(a,-421.584,b,-417.85)
     if idx==6:
-        for a,b,_,_ in SIX:
-            shell=shell-rect(a,-394.96,b,-390.28)
+        from west_six import STRIP_WEST,STRIP_EAST,BACK
+        shell=shell-rect(STRIP_WEST,-394.96,STRIP_EAST,BACK)
     if idx==7:
-        shell=shell-rect(-707.04,-435.99,-702.52,-425.28)
+        for a,b,_ in SEVEN:
+            shell=shell-rect(a,-422.15,b,-417.72)
     return clean(shell,.014),clearance
 
 def window(f,u,w,index):
@@ -78,43 +79,7 @@ def occupied(sc,m,idx,footprint):
         if length>4.6:
             for t in seq(-length*.5+.093,length*.5-.093,count):
                 f.block(t,.037,.146,.179,.174,2.496,'d6cfbd')
-    if idx==6:west_six(m,trim)
+    if idx==6:
+        from west_six import make
+        make(m,trim)
     sc.finish(trim)
-
-# The service units in West 6 open onto the cross street. Bay widths and
-# running order are estimates pending a walk along the full shopfront.
-SIX=[(-689.71,-679.02,'服务窗','desk'),(-660.83,-649.65,'西六打印店','print'),
-     (-643.38,-620.01,'阿里之门','market'),(-616.61,-605.79,'','service')]
-
-def west_six(m,d):
-    from shops import shell,print_room,grocery,service
-    rng=random.Random(3077)
-    for x,X,title,kind in SIX:
-        if not title:
-            # A short dark-glass bay, without a speculative brand name.
-            f=Front(m,d,(x+X)*.5,-393.216,NORTH,.156)
-            f.block(0,-2.7,.027,X-x,.223,2.72,INK,True)
-            f.block(0,-.113,.083,X-x,.167,2.68,'586666',True)
-            f.poster(0.,.016,.124,X-x,2.23,'glazing','979f94',.848)
-            f.block(0,.19,2.359,X-x,.411,.493,'4a504e',True)
-            for sx in seq(-(X-x)/2,(X-x)/2,7):f.block(sx,.082,.099,.087,.116,2.34,'3c4644')
-            continue
-        w=X-x
-        f=Front(m,d,(x+X)*.5,-393.216,NORTH,.156)
-        shell(f,w,title,'963935' if kind=='market' else '475c65',kind=='market')
-        # Use the actual strip under the ceiling to light the counter.
-        # The outside canopy fixtures alone leave the printer in deep shade.
-        for u in (-w*.243,w*.243):
-            f.fixture(u,-1.38,2.291,kind=='market')
-        if kind=='print':print_room(f,w)
-        elif kind=='market':
-            grocery(f,w,rng)
-            for t in (-1,1):
-                f.glow(t*6.96,.748,2.537,5.572,.051,.069)
-                f.info(t*7.661,.218,1.121,.616,.772,'b44534')
-        else:service(f,w,kind,rng)
-    promenade=rect(-700.62,-399.48,-595.81,-393.384)
-    m.surface(promenade,.153,'walk','d9c6ad')
-    for xx in seq(-697.4,-598.,11):
-        m.box(xx,-397.938,.156,.082,3.064,.016,'817e78')
-    paved(promenade);reserve(promenade)

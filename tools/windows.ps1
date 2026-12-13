@@ -19,7 +19,7 @@ if($Target -eq 'Godot') {
     $file="$base\source\launch.cs"
     $out="$base\大学城漫游.exe"
 } else {
-    $file="$base\Unreal\GDUTWalk\Tools\WalkLauncher.cs"
+    $file=@("$base\Unreal\GDUTWalk\Tools\WalkLauncher.cs","$base\Unreal\GDUTWalk\Tools\DisplayOptions.cs")
     $out="$base\虚幻漫游.exe"
 }
 & $compiler /nologo /target:winexe /codepage:65001 /platform:x64 /r:System.Web.Extensions.dll "/win32icon:$base\source\campus.ico" "/out:$out" $file

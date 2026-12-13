@@ -14,13 +14,12 @@ const EMISSION={
     "橱窗灯箱":["ffeece",.637,1.28],"展示柜玻璃":["fff5e4",.367,.783],
     "图书馆采光顶":["f0f7ff",1.7,.53],"馆内灯带":["ebf5fb",1.8,2.8],"门厅暖光":["ffdda3",1.97,2.7],
     "图书馆穿孔遮阳屏":["e1f6ff",.068,2.7],"图书馆内窗":["f3faf4",.22,3.12],
-    "西区廊灯":["e8f7ff",1.83,3.73],"西区暖光":["ffc974",1.26,3.02],
+    "西区廊灯":["e8f7ff",1.27,2.19],"西区暖光":["ffc974",1.17,2.14],
     "庭院灯罩":["fff1bf",1.93,4.32],
     "西三落地窗":["fff9ed",.417,.716],
-    "玻璃幕墙":["f2b572",.145,.174],"教室窗":["f2b572",.063,.109],
-    "宿舍窗及空调机":["f2b572",.063,.071]
+    "玻璃幕墙":["fffcf4",.247,.654],"教室窗":["fffbea",.51,1.186],
+    "宿舍窗及空调机":["ffefd4",.433,.912]
 }
-const SHOP_SIGNS=["便利店","营业厅","图文服务","生活服务","社会主义核心价值观教育体验馆","饮品","东一文印室","菜鸟驿站","西六打印店","阿里之门","麦当劳"]
 func period():
     return 2 if night else (1 if evening else 0)
 func cycle():
@@ -69,12 +68,12 @@ void sky(){
     e.tonemap_exposure=.98
     e.tonemap_white=5.5
     e.ssao_enabled=true
-    e.ssao_radius=1.9
-    e.ssao_intensity=2.3
-    e.ssao_power=1.28
-    e.ssao_detail=.86
+    e.ssao_radius=1.033
+    e.ssao_intensity=1.48
+    e.ssao_power=1.097
+    e.ssao_detail=.52
     e.ssao_light_affect=.2
-    e.ssil_radius=4.2
+    e.ssil_radius=2.618
     e.ssil_intensity=.7
     e.ssr_max_steps=96
     e.ssr_depth_tolerance=.32
@@ -87,7 +86,7 @@ void sky(){
     e.glow_enabled=true
     e.glow_intensity=.085
     e.glow_bloom=.025
-    e.glow_hdr_threshold=1.42
+    e.glow_hdr_threshold=1.63
     e.adjustment_enabled=true
     e.adjustment_contrast=1.032
     e.adjustment_saturation=1.03
@@ -109,6 +108,9 @@ void sky(){
     set_sunset(false)
 
 func collect_lighting(campus):
+    var lit=campus.get_meta('lit_finishes',{})
+    var neutral=campus.get_meta('white_signs',[])
+    var red=campus.get_meta('red_signs',[])
     door_lamps=campus.get_meta('door_lamps',{})
     for p in campus.get_meta("campus_lamps",PackedVector3Array()):
         if p.x>199. and p.x<259. and p.z>125. and p.z<160.:
@@ -116,13 +118,19 @@ func collect_lighting(campus):
         else:lamps.append(p)
     for layer in campus.get_children():
         for obj in layer.get_children():
-            if obj is MeshInstance3D:
-                for idx in obj.mesh.get_surface_count():
-                    var mt=obj.mesh.surface_get_material(idx)
+            if obj is MeshInstance3D or obj is MultiMeshInstance3D:
+                var mesh=obj.mesh if obj is MeshInstance3D else obj.multimesh.mesh
+                for idx in mesh.get_surface_count():
+                    var mt=mesh.surface_get_material(idx)
                     if not mt:continue
                     var title=mt.resource_name
-                    if title in EMISSION:emissive[mt]=EMISSION[title]
-                    elif title in SHOP_SIGNS:emissive[mt]=["fff6e9",1.28,2.54]
+                    if mt is StandardMaterial3D and mt.emission_on_uv2 and mt.emission_texture:
+                        var dark=title in ["草地","草坪与落叶","校园沥青","细粒沥青"]
+                        emissive[mt]=["fff7ee",.037 if dark else .063,.098 if dark else .159]
+                    elif title in EMISSION:emissive[mt]=EMISSION[title]
+                    elif title in lit:emissive[mt]=lit[title]
+                    elif title in neutral:emissive[mt]=["fff6e9",1.02,1.823]
+                    elif title in red:emissive[mt]=["ff2312",1.08,1.931]
     for j in range(18):
         var o=SpotLight3D.new()
         o.rotation_degrees=Vector3(-90.,0.,0.)
@@ -138,7 +146,7 @@ func collect_lighting(campus):
         add_child(o)
         lights.append(o)
         # Diffuse bounce under unshadowed eaves stays below the slab.
-        if j<8:
+        if j<12:
             var fill=OmniLight3D.new()
             fill.visible=false
             fill.light_specular=.18
@@ -161,32 +169,32 @@ func set_sunset(on,at_night=false):
     sun.light_energy=2.03 if on else 1.64
     sun.light_color=Color("ffb167" if on else "fff0dc")
     sun.shadow_blur=1.27 if on else 1.12
-    e.ambient_light_color=Color("a6bbdc" if on else "c5d9f4")
-    e.ambient_light_energy=.32 if on else .455
+    e.ambient_light_color=Color("aeccdf" if on else "d3e1f2")
+    e.ambient_light_energy=.313 if on else .471
     e.fog_density=.00084 if on else .00024
     e.fog_sun_scatter=.19 if on else .046
     e.fog_light_color=Color("dea782" if on else "bbd2eb")
     e.fog_light_energy=.52 if on else .58
-    e.ssil_intensity=1.0 if on else .78
-    e.tonemap_exposure=1.04 if on else .887
-    e.glow_intensity=.28 if on else .047
+    e.ssil_intensity=.551 if on else .349
+    e.tonemap_exposure=.997 if on else .852
+    e.glow_intensity=.174 if on else .052
     e.glow_bloom=.064 if on else .006
     if night:
         sun.light_color=Color("b8d4ff")
-        sun.light_energy=.161
+        sun.light_energy=.118
         e.ambient_light_color=Color("a3bbdb")
-        e.ambient_light_energy=.15
-        e.tonemap_exposure=1.08
-        e.ssil_intensity=1.28
+        e.ambient_light_energy=.139
+        e.tonemap_exposure=1.018
+        e.ssil_intensity=.673
         e.fog_sun_scatter=.011
         e.fog_light_energy=.185
         e.fog_light_color=Color("6785aa")
-        e.fog_density=.00109
-        e.glow_intensity=.357
-        e.glow_bloom=.051
+        e.fog_density=.00124
+        e.glow_intensity=.224
+        e.glow_bloom=.019
     shader_sky.set_shader_parameter("skytex",sky_sunset if sunset else sky_day)
     shader_sky.set_shader_parameter("offset_az",(.59961 if sunset else .59473)-az/TAU)
-    shader_sky.set_shader_parameter("power",[1.2,.68,.328][period()])
+    shader_sky.set_shader_parameter("power",[1.2,.68,.092][period()])
     shader_sky.set_shader_parameter("haze",[Vector3(.69,.79,.93),Vector3(.85,.46,.22),Vector3(.072,.1,.172)][period()])
     shader_sky.set_shader_parameter("tint",[Vector3(1.,1.05,1.09),Vector3(1.1,.8,.67),Vector3(.65,.82,1.1)][period()])
     for mat in emissive:
@@ -228,14 +236,18 @@ func _process(dt):
     timer=0.
     var nearby=[]
     for p in door_lamps:
-        if c.distance_squared_to(p)<23.*23.:nearby.append(p)
+        if c.distance_squared_to(p)<34.*34.:nearby.append(p)
     if evening:
         for p in lamps:
             if c.distance_squared_to(p)<75*75:nearby.append(p)
     if visit:
         for p in interior:
             if c.distance_squared_to(p)<32*32:nearby.append(p)
-    nearby.sort_custom(func(a,b):return a.distance_squared_to(c)<b.distance_squared_to(c))
+    # Prefer lights visible down the gallery when standing in a dense bank
+    # of shop lamps. Near lights behind the player still illuminate the floor.
+    var look=-cam.global_transform.basis.z
+    var ahead=c+Vector3(look.x,0.,look.z)*2.74
+    nearby.sort_custom(func(a,b):return a.distance_squared_to(ahead)<b.distance_squared_to(ahead))
     for j in lights.size():
         var light=lights[j]
         light.visible=j<nearby.size()
@@ -249,8 +261,9 @@ func _process(dt):
             if p in door_lamps:
                 # Low retail soffits illuminate the counter behind the glazing too.
                 var low=p.y<2.4
-                spec=['ffe0b6' if door_lamps[p]=='warm' else 'e3efff',5.3,
-                      (2.06 if low else 1.56) if evening else 1.428]
+                var wide=p.y>4.65
+                spec=['ffe2bd' if door_lamps[p]=='warm' else 'f3f6ff',6.8 if wide else 4.1,
+                      (2.52 if wide else (1.48 if low else 1.61)) if evening else (.983 if wide else .843)]
             light.global_position=p
             light.rotation_degrees.x=-134. if indoor and abs(p.x-244.8)<.03 else -90.
             light.light_specular=.087 if p in door_lamps else .58
@@ -265,16 +278,17 @@ func _process(dt):
                 fill.light_color=light.light_color
                 fill.light_specular=.044 if p in door_lamps else .18
                 var counter=p in door_lamps and p.y<2.4
-                fill.light_energy=light.light_energy*(.277 if indoor else (.40 if counter else .128))
+                fill.omni_range=(3.274 if counter else 4.116) if p in door_lamps else 6.43
+                fill.light_energy=light.light_energy*(.277 if indoor else (.224 if counter else .213))
 
 # Heights are the authored lamp centres. Keep lights short-ranged near walls.
 func light_profile(h):
-    if h<2.35:return ["ffedba",5.8,1.88]
+    if h<2.35:return ["ffedba",5.8,1.73]
     if h<2.46:return ["ffdaa3",8.6,3.41]
     if h<3.:return ["eefffc",7.9,5.2]
     if h<3.61:return ["ffe7ca",9.6,7.7]
     if h<4.65:return ["e0f3ff",10.3,7.3]
-    return ["ffe9c7",18.,32.]
+    return ["ffe6c4",16.,17.6]
 
 func set_quality(index):
     shadow_band=-1

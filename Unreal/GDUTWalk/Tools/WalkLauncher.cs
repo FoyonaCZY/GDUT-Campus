@@ -12,7 +12,7 @@ using System.Web.Script.Serialization;
 [assembly: AssemblyProduct("GDUTWalk")]
 [assembly: AssemblyVersion("1.0.0.0")]
 
-sealed class WalkLauncher:Form {
+sealed partial class WalkLauncher:Form {
     const float W=1250, H=740;
     static string Root=AppDomain.CurrentDomain.BaseDirectory;
     static string ProjectDir { get { return Path.Combine(Root,@"Unreal\GDUTWalk"); } }
@@ -28,8 +28,7 @@ sealed class WalkLauncher:Form {
     readonly string[] timeLabels={"晴天","傍晚","夜景"};
     readonly string[] levelSuffix={"","Evening","Night"};
     readonly string[] imageSuffix={"","_pm","_night"};
-    int spot,hover=-1,quality=1;
-    string[] presets={"流畅","高清","极致"};
+    int spot,hover=-1;
     Dictionary<int,RectangleF> hitList = new Dictionary<int,RectangleF>();
     readonly Color gold=Color.FromArgb(255,198,103);
     readonly Color darkInk=Color.FromArgb(11,38,41);
@@ -56,6 +55,7 @@ sealed class WalkLauncher:Form {
         day=LoadArt(@"views\UE5\SouthGate.png");
         evening=LoadArt(@"views\UE5\SouthGate_pm.png");
         showMap=day==null;
+        LoadDisplay();
     }
     static Image LoadArt(string p){
         p=Path.Combine(Root,p);
@@ -93,9 +93,14 @@ sealed class WalkLauncher:Form {
         Tile(g,new RectangleF(22,34,838,611),Color.FromArgb(74,98,99));
         if(plan!=null)g.DrawImage(plan,frame);
         LabelAt(g,"大学城校区",885,67,30,pale,true);
-        LabelAt(g,"选择漫游起点",887,111,16,muted);
+        bool extra=places.Length>pageSize;
+        if(extra){
+            ButtonAt(g,8,"全校",886,98,158,37,!closeViews);
+            ButtonAt(g,9,"近景",1055,98,158,37,closeViews);
+        }else LabelAt(g,"选择漫游起点",887,111,16,muted);
         var points=new List<PointF>();
-        for(int i=0;i<places.Length;i++){
+        int first=closeViews?pageSize:0;
+        for(int i=first;i<Math.Min(places.Length,first+pageSize);i++){
             var p=new PointF(frame.Left+frame.Width*(float)(loc[i][0]+1100)/2200,
                              frame.Top+frame.Height*(float)(loc[i][1]+800)/1600);
             var origin=p;
@@ -115,12 +120,14 @@ sealed class WalkLauncher:Form {
             hitList[i+100]=rect;
             Tile(g,rect,sel?gold:darkInk,14);
             LabelAt(g,(i+1).ToString(),p.X,p.Y,13,sel?darkInk:pale,true,true);
-            ButtonAt(g,200+i,(i+1).ToString("00")+"  "+places[i],886+169*(i%2),131+47*(i/2),158,41,sel);
+            int row=i-first;
+            ButtonAt(g,200+i,(i+1).ToString("00")+"  "+places[i],886+169*(row%2),(extra?147+45*(row/2):131+47*(row/2)),158,40,sel);
         }
         if(day!=null)ButtonAt(g,3,"返回",886,610,327,45);
         ButtonAt(g,4,timeLabels[period],27,667,121,47);
-        ButtonAt(g,5,"画质   "+presets[quality],159,667,164,47);
-        LabelAt(g,"WASD  移动     鼠标  环顾     Alt + F4  退出",358,690,15,muted);
+        ButtonAt(g,5,"画面   "+presets[quality],159,667,164,47);
+        ButtonAt(g,7,DisplaySize(sizeIndex),334,667,191,47);
+        LabelAt(g,"WASD  步行    Shift  快跑    鼠标  环顾",547,690,15,muted);
         LabelAt(g,"校外轮廓  © OpenStreetMap contributors · Overture · Q. Shi et al.  /  ODbL",28,724,12,muted);
         ButtonAt(g,2,"进入 "+places[spot],886,667,327,47,true);
     }
@@ -148,7 +155,7 @@ sealed class WalkLauncher:Form {
         g.SmoothingMode=SmoothingMode.AntiAlias;
         g.TextRenderingHint=TextRenderingHint.AntiAliasGridFit;
         g.Clear(Color.FromArgb(12,32,36));
-        if(showMap||day==null){DrawMap(g);return;}
+        if(showMap||day==null){DrawMap(g);if(showOptions)DrawOptions(g);return;}
         Image pic=Preview();
         var zoom=Math.Max(W/pic.Width,H/pic.Height);
         float wide=pic.Width*zoom,tall=pic.Height*zoom;
@@ -160,13 +167,15 @@ sealed class WalkLauncher:Form {
         Tile(g,new RectangleF(54,492,5,23),gold,2);
         LabelAt(g,"广东工业大学   /   大学城校区",71,503,19,pale,true);
         LabelAt(g,"大学城漫游",50,557,46,pale,true);
-        LabelAt(g,"WASD  移动     鼠标  环顾     Alt + F4  退出",54,610,15,muted);
+        LabelAt(g,"WASD  步行     Shift  快跑     鼠标  环顾     G  画面设置     Alt + F4  退出",54,610,15,muted);
         ButtonAt(g,2,"开始漫游",54,641,167,53,true);
         ButtonAt(g,3,"起点   "+places[spot],233,641,195,53);
         ButtonAt(g,4,"光照   "+timeLabels[period],440,641,153,53);
-        ButtonAt(g,5,"画质   "+presets[quality],605,641,155,53);
+        ButtonAt(g,5,"画面   "+presets[quality],605,641,155,53);
+        ButtonAt(g,7,DisplaySize(sizeIndex),772,641,185,53);
         ButtonAt(g,6,"打开编辑器",1024,641,167,53);
         LabelAt(g,"© OpenStreetMap contributors · Overture · Q. Shi et al.  /  ODbL",54,718,12,muted);
+        if(showOptions)DrawOptions(g);
     }
     protected override void OnPaint(PaintEventArgs e){
         base.OnPaint(e);
@@ -186,6 +195,12 @@ sealed class WalkLauncher:Form {
         base.OnMouseUp(e);if(e.Button==MouseButtons.Left)Act(Hit(e.Location));
     }
     protected override void OnKeyDown(KeyEventArgs e){
+        if(showOptions){
+            if(e.KeyCode==Keys.Escape)OptionsAction(352);
+            if(e.KeyCode==Keys.Enter)OptionsAction(353);
+            return;
+        }
+        if(e.KeyCode==Keys.G)Act(5);
         if(e.KeyCode==Keys.Enter)Act(2);
         if(e.KeyCode==Keys.Escape){if(showMap&&day!=null)Act(3);else Close();}
         if(e.KeyCode==Keys.T)Act(4);
@@ -193,25 +208,26 @@ sealed class WalkLauncher:Form {
         base.OnKeyDown(e);
     }
     void Act(int k){
+        if(showOptions){OptionsAction(k);return;}
         if(k==2||k==6){
             try{Start(k==6);Close();}
             catch(Exception ex){MessageBox.Show(ex.Message,Text);}
             return;
         }
-        if(k==3&&day!=null)showMap=!showMap;
+        if(k==3&&day!=null){showMap=!showMap;closeViews=spot>=pageSize;}
         if(k==4)period=(period+1)%3;
-        if(k==5)quality=(quality+1)%3;
+        if(k==5||k==7){previous=Choices();showOptions=true;}
+        if(k==8||k==9)closeViews=k==9;
         if(k>=100){spot=k%100;showMap=day==null;}
         Invalidate();
     }
     string Args(bool edit,bool standalone) {
         string tag=spot==0?"Gate":"Spot"+(spot+1).ToString("00");
         string map="/Game/GDUT/Campus"+levelSuffix[period];
-        string cfg=new[]{"sg.ShadowQuality 2,sg.GlobalIlluminationQuality 1,r.ScreenPercentage 85","r.ScreenPercentage 100","r.ScreenPercentage 125"}[quality];
         string head=standalone?"":"\""+Project+"\" ";
         return head+map+(edit?"":"#"+tag)+(standalone||edit?"":" -game")+
             " -NoSplash -NoP4 -NoSourceControl -NoScreenMessages -ZenDataPath=\""+Path.Combine(Cache,"Zen")+"\""+
-            (edit?"":(quality>0?" -NoTextureStreaming":"")+" -fullscreen -ExecCmds=\""+cfg+",r.MotionBlurQuality 0,r.Tonemapper.Sharpen 0.4\"");
+            (edit?"":DisplayArgs());
     }
     void Start(bool edit) {
         string binary=Path.Combine(Root,@"Unreal\Build\Windows\GDUTWalk.exe");
@@ -231,6 +247,7 @@ sealed class WalkLauncher:Form {
         using(var proc=Process.Start(cmd)){}
     }
     [STAThread] static void Main(string[] args){
+        SetProcessDPIAware();
         Application.EnableVisualStyles();
         Application.SetCompatibleTextRenderingDefault(false);
         bool test=args.Length==2&&args[0]=="--render-menu";
@@ -251,6 +268,13 @@ sealed class WalkLauncher:Form {
                     form.spot=original;form.period=0;
                     form.showMap=true;form.Compose(g);
                     bmp.Save(Path.Combine(Root,@".work\launcher-map.png"),System.Drawing.Imaging.ImageFormat.Png);
+                    if(form.places.Length>pageSize){
+                        form.closeViews=true;
+                        form.spot=pageSize;
+                        form.Compose(g);
+                        bmp.Save(Path.Combine(Root,@".work\launcher-close.png"),System.Drawing.Imaging.ImageFormat.Png);
+                    }
+                    form.CheckOptions(g,bmp);
                 }
                 return;
             }

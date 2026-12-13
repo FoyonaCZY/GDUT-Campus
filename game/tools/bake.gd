@@ -25,12 +25,21 @@ func _initialize() -> void:
         var p0=Vector3(q[0],q[1],q[2])
         if q.size()==4:doors[p0]=q[3]
         else:lamps.append(p0)
+    var grade=JSON.parse_string(FileAccess.get_file_as_string(ProjectSettings.globalize_path("res://../source/west_street.json")))
+    var bounds=grade.cut
+    world.set_meta("arcade_floor",grade.lower)
+    world.set_meta("arcade_bounds",Rect2(bounds[0],bounds[1],bounds[2]-bounds[0],bounds[3]-bounds[1]))
+    world.set_meta("white_signs",grade.whiteSigns)
+    world.set_meta("red_signs",grade.redSigns)
+    world.set_meta("lit_finishes",grade.shades)
     world.set_meta("door_lamps",doors)
     world.set_meta("campus_lamps",lamps)
     for mat in state.materials:
         if mat is StandardMaterial3D:
             if mat.ao_enabled:
                 mat.ao_light_affect=.72
+                if mat.ao_on_uv2 and mat.emission_texture:
+                    mat.emission_on_uv2=true
             mat.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
             if mat.transparency==BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR:
                 mat.alpha_scissor_threshold=.32
@@ -42,7 +51,7 @@ func _initialize() -> void:
                 mat.cull_mode=BaseMaterial3D.CULL_DISABLED
                 mat.backlight_enabled=true
                 mat.backlight=Color(.45,.48,.26)
-            if mat.resource_name in ["玻璃幕墙","幕墙玻璃","图书馆穿孔遮阳屏"]:
+            if mat.resource_name in ["幕墙玻璃","图书馆穿孔遮阳屏"]:
                 mat.metallic=.53 if mat.resource_name=="图书馆穿孔遮阳屏" else .28
                 mat.roughness=.23 if mat.resource_name!="图书馆穿孔遮阳屏" else .174
             if mat.resource_name in ["柱廊饰面","花岗岩铺地","混凝土人行砖"]:
@@ -52,8 +61,13 @@ func _initialize() -> void:
                 mat.normal_scale=1.12
             if mat.resource_name=="草坪与落叶":
                 mat.albedo_color=Color(1.07,1.13,.92)
-            if mat.resource_name in ["教室窗","宿舍窗及空调机"]:
-                mat.roughness=0.53
+            if mat.resource_name in ["教室窗","宿舍窗及空调机","玻璃幕墙"]:
+                mat.roughness=.974
+                mat.metallic=1.
+                mat.ao_light_affect=.31
+            if mat.resource_name=="沿街清玻璃":
+                mat.metallic_specular=.743
+                mat.cull_mode=BaseMaterial3D.CULL_DISABLED
             if mat.resource_name=="湖水":
                 mat.roughness=.11
                 mat.metallic=.46
@@ -63,7 +77,7 @@ func _initialize() -> void:
             for obj in layer.get_children():
                 if obj is MeshInstance3D:obj.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
             continue
-        if layer.name.begins_with("12 街区乔木") or layer.name.begins_with("09") or layer.name.begins_with("10") or layer.name.begins_with("11"):
+        if layer.name.begins_with("12 街区乔木") or layer.name.begins_with("09") or layer.name.begins_with("10") or layer.name.begins_with("11") or layer.name.begins_with("15 "):
             combine(layer,world)
         else:
             for obj in layer.get_children():
@@ -123,6 +137,9 @@ func combine(layer,world):
         if not clusters.has(key):
             clusters[key]=[obj.mesh,[],str(obj.name)]
         clusters[key][1].append(obj.transform)
+        if layer.name.begins_with("15 "):
+            obj.free()
+            continue
         var name0=str(obj.name)
         var trunk=layer.name.begins_with("09") and not name0.begins_with("灌木")
         var bench=name0.contains("长椅")
@@ -166,6 +183,9 @@ func combine(layer,world):
             obj.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
             obj.visibility_range_end=720
             obj.visibility_range_end_margin=57
+        elif layer.name.begins_with("15 "):
+            obj.visibility_range_end=86.
+            obj.visibility_range_end_margin=13.
         elif v[2].contains("灌木") or v[2].contains("单车") or v[2].contains("垃圾箱"):
             obj.visibility_range_end=230
             obj.visibility_range_end_margin=30

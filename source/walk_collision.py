@@ -20,8 +20,8 @@ def proxy(w,h,d):
     a=cube*[w,h,d]+[0,h*.5,0]
     return a[faces]
 
-clouds=[];lamps=[]
-exterior={i for group in j['nodes'] if group['name'].startswith(('12 ','14 ')) for i in group.get('children',[])}
+clouds=[]
+exterior={i for group in j['nodes'] if group['name'].startswith(('12 ','14 ','15 ')) for i in group.get('children',[])}
 for index,nd in enumerate(j['nodes']):
     if 'mesh' not in nd or index in exterior:continue
     name=nd['name']
@@ -43,7 +43,9 @@ for index,nd in enumerate(j['nodes']):
             f=get(prim['indices'],1).reshape(-1,3)
             above=v[f,1]+p[1]
             ceiling=40.0 if name=='图书馆 · 校史馆' else 18.8
-            f=f[(above.min(1)<ceiling)&(above.max(1)>-.2)]
+            # Only the authored recessed arcade may contain walking faces below ground.
+            lowest=-1.21 if nd.get('extras',{}).get('lowerArcade') else -.2
+            f=f[(above.min(1)<ceiling)&(above.max(1)>lowest)]
             if len(f):chunk.append(v[f])
         if not chunk:continue
         cloud=np.concatenate(chunk)
@@ -52,7 +54,6 @@ for index,nd in enumerate(j['nodes']):
         a=2*atan2(nd['rotation'][1],nd['rotation'][3])
         mat=np.asarray([[cos(a),0,-sin(a)],[0,1,0],[sin(a),0,cos(a)]])
         cloud=cloud@mat
-        if name=='路灯':lamps.append(np.round(p+np.array([1.52,7.27,0])@mat,2).tolist())
     clouds.append(cloud+p)
 arr=np.concatenate(clouds)
 assert np.all(np.isfinite(arr))
@@ -60,12 +61,8 @@ assert np.all(np.isfinite(arr))
 # sub-centimetre precision even at the edge of the campus.
 mm=np.rint(arr*1000).astype('<i4').reshape(-1,3).T.copy()
 Path('data/Walking.bin.gz').write_bytes(gzip.compress(mm.tobytes(),compresslevel=4,mtime=0))
-from west_quarter import fixture_centres
-from junction import lights as junction_lights
-from library_hall import lighting as reading_lights
-lamps.extend([list(v) for v in fixture_centres()+junction_lights()+reading_lights()])
-for node in j['nodes']:
-    lamps.extend(node.get('extras',{}).get('soffit',[]))
+from lamp_plan import centres
+lamps=centres(j)
 Path('data/lamps.json').write_text(json.dumps(lamps,separators=(',',':')))
 s=Path('game/campus.gd').read_text(encoding='utf8').split('const PLACES=')[1].split('var walker')[0].strip()
 s=re.sub(r',\s*}', '}', s)

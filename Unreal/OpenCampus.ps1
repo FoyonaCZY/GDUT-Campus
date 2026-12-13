@@ -28,6 +28,7 @@ if(!(Test-Path -LiteralPath $ini)){Copy-Item -LiteralPath ($ini+'.in') -Destinat
 $utf8=New-Object Text.UTF8Encoding($false)
 if (-not (Test-Path -LiteralPath $map)) {
     $engineVersion="$($version.MajorVersion).$($version.MinorVersion)"
+    if($engineVersion -ne '5.9'){Write-Warning 'The generated movement graph and geometry settings were tested with UE 5.9.'}
     $cfg=Get-Content -LiteralPath $project -Raw -Encoding UTF8 | ConvertFrom-Json
     if($cfg.EngineAssociation -ne $engineVersion) {
         $cfg.EngineAssociation=$engineVersion
@@ -36,7 +37,20 @@ if (-not (Test-Path -LiteralPath $map)) {
     & (Join-Path $PSScriptRoot 'PrepareWalking.ps1') -EngineRoot $EngineRoot
     # Creating UE material graphs requires a real RHI. Keep this import off screen.
     $script=Join-Path $root 'Tools\ImportCampus.py'
-    $argsImport=@("$project","-ExecutePythonScript=$script",'-NoSplash','-Unattended','-NoSound','-NoP4','-RenderOffscreen','-NoLiveCoding','-NoAnalytics','-ResX=1280','-ResY=720','-NoSourceControl',"-ZenDataPath=$(Join-Path $cache 'Zen')")
+    $argsImport=@(('"{0}"' -f $project),('-ExecutePythonScript="{0}"' -f $script),'-NoSplash','-Unattended','-NoSound','-NoP4','-RenderOffscreen','-NoLiveCoding','-NoAnalytics','-ResX=1280','-ResY=720','-NoSourceControl',('-ZenDataPath="{0}"' -f (Join-Path $cache 'Zen')))
+    # Do the high-memory glTF import in its own editor process. The second
+    # pass reopens the saved static meshes and builds reusable instances.
+    $env:GDUT_MESH_PASS='1'
+    try {
+        $pre=Start-Process -FilePath $cmdEditor -ArgumentList $argsImport -WorkingDirectory $root -WindowStyle Hidden -PassThru -Wait
+        if($pre.ExitCode -ne 0 -or !(Test-Path -LiteralPath $report)) {throw 'The mesh library could not be imported.'}
+        $library=Get-Content -Raw -LiteralPath $report -Encoding utf8|ConvertFrom-Json
+        if(!$library.completed -or $library.stage -ne 'Library saved' -or $library.mesh_count -lt 1) {
+            throw 'Inspect GDUT-import.json for incomplete library assets.'
+        }
+    } finally {
+        Remove-Item Env:GDUT_MESH_PASS -ErrorAction SilentlyContinue
+    }
     $p=Start-Process -FilePath $cmdEditor -ArgumentList $argsImport -WorkingDirectory $root -WindowStyle Hidden -PassThru -Wait
     if($p.ExitCode -ne 0 -or -not (Test-Path -LiteralPath $report)){throw "Import failed. Check GDUTWalk\Saved\Logs."}
     $state=Get-Content -Raw -LiteralPath $report -Encoding UTF8 | ConvertFrom-Json
@@ -52,5 +66,5 @@ if (-not (Test-Path -LiteralPath $map)) {
     [IO.File]::WriteAllText($ini,$s,$utf8)
 }
 if (-not $ImportOnly) {
-    Start-Process -FilePath $editor -ArgumentList @($project,'/Game/GDUT/Campus',"-ZenDataPath=$(Join-Path $cache 'Zen')") -WorkingDirectory $root
+    Start-Process -FilePath $editor -ArgumentList @(('"{0}"' -f $project),'/Game/GDUT/Campus',('-ZenDataPath="{0}"' -f (Join-Path $cache 'Zen'))) -WorkingDirectory $root
 }

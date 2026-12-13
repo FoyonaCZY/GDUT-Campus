@@ -2,16 +2,10 @@ import * as T from 'three'
 import {FullScreenQuad} from 'three/addons/postprocessing/Pass.js'
 import {contacts} from './contact.js'
 
-// Blend the *displayed* colour, not unclamped HDR values. The live frame
-// and all idle samples use the very same camera -> linear scene -> display
-// path. Switching scene render targets used to change the space in which
-// three.js blended atmospheric fog and made the stationary campus turn pale.
-const display=/* glsl */`
-vec3 displayRGB(vec3 c){
-    c=clamp(c,0.,1.);
-    return mix(12.92*c,1.055*pow(c,vec3(1./2.4))-.055,step(.0031308,c));
-}
-`
+import {response as display} from './finishes.js'
+
+// Moving and stationary views use the same HDR-to-display conversion. Only
+// the number of subpixel samples changes when the camera comes to rest.
 export function createRefiner(renderer,scene,camera,eco=false,disabled=false){
  const direct=()=>{
    renderer.render(scene,camera)
@@ -21,7 +15,7 @@ export function createRefiner(renderer,scene,camera,eco=false,disabled=false){
    return {render:direct,settle:()=>{document.body.dataset.refined='true'},linear:false}
  }
  const depth=eco?null:new T.DepthTexture(1,1,T.UnsignedIntType)
- const multisample=!eco&&renderer.domElement.width*renderer.domElement.height<=2600000
+ const multisample=!eco&&renderer.domElement.width*renderer.domElement.height<=3870000
  const target=new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,depthBuffer:true,depthTexture:depth,
    samples:multisample?Math.min(4,renderer.capabilities.maxSamples):0})
  const sum=new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,depthBuffer:false})

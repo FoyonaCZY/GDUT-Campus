@@ -177,7 +177,16 @@ def protected(x,y,margin=0.):
         u=(x-a)*rx+(y-b)*ry
         v=(x-a)*-ry+(y-b)*rx
         if -1.8-margin<v<16.+margin and abs(u)<(w/2+.67 if v<6 else 2.587)+margin:return True
-    if -563.61<x<-497.1 and -418.71<y<-415.75:return True
+    if 341.3<x<378.3 and -192.<y<-152.6:return True
+    if -567.42<x<-497.1 and -418.71<y<-415.75:return True
+    if -663.1<x<-600.86 and -419.5<y<-414.88:return True
+    if -661.1<x<-597.13 and -399.98<y<-389.5:return True
+    if -503.41<x<-482.53 and -394.04<y<-308.1:return True
+    if -984.7<x<-920.2 and -399.98<y<-383.1:return True
+    if -886.<x<-760. and -400.17<y<-381.:return True
+    if -756.31<x<-717. and -399.91<y<-355.78:return True
+    if 201.5<x<236.5 and -158.17<y<-115.3:return True
+    if 222.53<x<235.48 and -102.88<y<-93.05:return True
     return False
 
 def dressing(f,name,width,variant,c):

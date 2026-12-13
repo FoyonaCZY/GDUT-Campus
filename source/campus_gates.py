@@ -162,7 +162,9 @@ def create(sc):
     residence_districts(sc)
     m=Mesh('08 道路桥梁','板球场西北门与西区入口')
     d=Mesh(TRIM_LAYER,'西区门口 · 标识与金属件')
-    entry(m,d,-521.39,-197.16,(-.84030,-.54216),5.38,'西北门',-1)
+    entry(m,d,-508.79,-200.02,(-.117,-.99313),3.97,'西北门',-1)
+    from northwest import junction
+    junction(m,d)
     # East pavement crossing in front of the side entrance.
     for i in range(14):
         m.box(-483.81,-406.5+(i-6.5)*.661,.106,2.701,.329,.017,'f2ead5')
