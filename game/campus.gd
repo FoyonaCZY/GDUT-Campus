@@ -159,7 +159,7 @@ func probes():
         ["教五转角平台",[127.993,-.31,2.255,0,0],11,4.36],
         ["中轴白棚西线",[214.297,11.67,3.32,0,0],64,3.32],
         ["中轴白棚东线",[224.21,11.67,3.32,0,0],64,3.32],
-        ["白棚以北穿行至北院",[220.55,-12.35,3.35,0,0],95,.17],
+        ["白棚以北同层穿行至北院",[220.55,-12.35,3.35,0,0],95,3.32],
         ["白棚采光井栏杆",[219.19,11.76,3.35,0,0],10,-1],
         ["白棚花钵边缘",[219.19,-11.7,3.35,0,0],10,-1],
         ["教四教六北桥",[201.91,-134.44,8.42,0,0],38,8.42],
@@ -238,6 +238,37 @@ func probes():
         var ok=abs(end.y-item[3])<.39 and end.distance_to(start)>item[2]-.6 if item[3]!=-1 else end.distance_to(start)<item[2]-2
         print(item[0]," ",start," -> ",end," ",ok)
         if not ok:bad+=1
+    # Keep one capsule throughout the recorded walk. Teleports between
+    # buildings would miss railings, gaps and unintended floor transitions.
+    var route56=[
+        [238,32.275,0.177],[240.34,32.275,0.18],[246.18,32.275,1.754],[246.18,35.081,1.754],
+        [239.2,35.081,3.32],[237,34.92,3.32],[237,21.349,3.32],[236.851,12.93,3.32],
+        [236.5,5,3.32],[235.88,5.89,3.32],[227.37,5.84,3.32],[224.26,3.71,3.32],
+        [224.21,-19.04,3.32],[228.764,-19.04,3.32],[231.391,-21.36,3.32],[231.491,-32.255,3.32],
+        [236.818,-32.255,3.32],[236.822,-38.383,3.32],[236.41,-57.1,3.32],[236.41,-64.8,3.32],
+        [236.41,-76.48,3.32],[226.4,-77.158,3.32],[212.5,-77.16,3.32],[202.13,-77.16,3.32],
+        [201.74,-84.78,3.32],[201.91,-98.43,3.32],[201.91,-110.087,3.32],[202.31,-116.03,3.32],
+        [216,-116.08,3.32],[217,-129.41,3.32],[214.632,-134.21,3.32],[214.62,-137.85,3.32],
+        [219.3,-141.25,3.32]]
+    walker.set_point([route56[0][0],route56[0][1],route56[0][2],0.,0.])
+    for k56 in range(1,route56.size()):
+        var stop56=route56[k56]
+        var target56=Vector2(stop56[0],stop56[1])
+        var delta56=target56-Vector2(walker.global_position.x,walker.global_position.z)
+        var ticks56=maxi(1,ceili(delta56.length()/.046))
+        var dir56=Vector2(delta56.x,-delta56.y)*60./ticks56
+        var low56=walker.global_position.y
+        var high56=low56
+        for step56 in ticks56:
+            walker.walk(dir56,false,1./60.)
+            low56=minf(low56,walker.global_position.y)
+            high56=maxf(high56,walker.global_position.y)
+        var pose56=walker.global_position
+        if Vector2(pose56.x,pose56.z).distance_to(target56)>.21 or abs(pose56.y-stop56[2])>.14 or (k56>4 and (low56<3.22 or high56>3.48)):
+            print("教五教六路线中断 ",k56," ",pose56," → ",stop56," 高差 ",low56," ",high56)
+            bad+=1
+            break
+    print("教五教六连续走测 ",walker.global_position)
     print("failed=",bad)
     get_tree().quit(0 if bad==0 else 1)
 

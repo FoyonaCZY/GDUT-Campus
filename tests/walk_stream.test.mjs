@@ -71,7 +71,7 @@ test('the corridor and stairs remain traversable across regions',async()=>{
    ['连廊',-581.35,-406.5,.07,0,95,.09],
    ['西三',-581.35,-502.,.07,90,49,.14],
    ['教六花径',168.21,-36.8,.19,0,34,.17],
-   ['北院',220.55,-12.35,3.35,0,95,.17],
+   ['北院',220.55,-12.35,3.35,0,95,3.32],
    ['白棚西线',214.297,11.67,3.32,0,64,3.32],
    ['白棚东线',224.21,11.67,3.32,0,64,3.32],
    ['图书馆',281,142.395,.18,-90,48,5.56],
@@ -106,6 +106,36 @@ test('the corridor and stairs remain traversable across regions',async()=>{
    }
    assert.ok(Math.hypot(foot.x-x,foot.z-z)>len-.52,title+' blocked at '+foot.toArray())
    assert.ok(Math.abs(foot.y-end)<.33,title+' wrong landing '+foot.toArray())
+ }
+ g.clear()
+})
+
+test('One continuous walk from the southern stair past Fusion and Aurora to the north road',async()=>{
+ const route=[
+    [238,32.275,0.177],[240.34,32.275,0.18],[246.18,32.275,1.754],[246.18,35.081,1.754],
+    [239.2,35.081,3.32],[237,34.92,3.32],[237,21.349,3.32],[236.851,12.93,3.32],
+    [236.5,5,3.32],[235.88,5.89,3.32],[227.37,5.84,3.32],[224.26,3.71,3.32],
+    [224.21,-19.04,3.32],[228.764,-19.04,3.32],[231.391,-21.36,3.32],[231.491,-32.255,3.32],
+    [236.818,-32.255,3.32],[236.822,-38.383,3.32],[236.41,-57.1,3.32],[236.41,-64.8,3.32],
+    [236.41,-76.48,3.32],[226.4,-77.158,3.32],[212.5,-77.16,3.32],[202.13,-77.16,3.32],
+    [201.74,-84.78,3.32],[201.91,-98.43,3.32],[201.91,-110.087,3.32],[202.31,-116.03,3.32],
+    [216,-116.08,3.32],[217,-129.41,3.32],[214.632,-134.21,3.32],[214.62,-137.85,3.32],
+    [219.3,-141.25,3.32]]
+ const g=await ground()
+ const [x0,z0,h0]=route[0]
+ await g.prepare(x0,z0)
+ const foot=new Vector3(x0,g.floor(x0,h0,z0,.6,.4),z0)
+ for(const [i,[x,z,h]] of route.entries()){
+   if(!i)continue
+   const dx=x-foot.x,dz=z-foot.z,n=Math.ceil(Math.hypot(dx,dz)/.046)
+   for(let j=0;j<n;j++){
+     g.update(foot)
+     if(g.jobs.size)await flush(g)
+     g.step(foot,dx/n,dz/n)
+     if(i>4)assert.ok(foot.y>=3.23&&foot.y<3.46,'Left the shared level at '+foot.toArray())
+   }
+   assert.ok(Math.hypot(foot.x-x,foot.z-z)<.21,'Blocked at '+foot.toArray()+' approaching '+x+','+z)
+   assert.ok(Math.abs(foot.y-h)<.12,'Unexpected landing '+foot.toArray())
  }
  g.clear()
 })

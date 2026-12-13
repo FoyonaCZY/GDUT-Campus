@@ -1,5 +1,5 @@
 """Coffee kiosk and the recessed light trough at the west side of the court."""
-from frontage import Front,WEST,seq,sin,cos,pi
+from frontage import Front,EAST,seq,sin,cos,pi
 
 def screen(f):
     # A flexible strip is bent at two heights and has a reflective return.
@@ -107,16 +107,17 @@ def vault(f):
     # Shallow rectangular tray with recessed luminous slots and repeated
     # quarter-circle brackets over the square colonnade.
     for s in (-1,1):
-        f.block(1.974*s,4.31,3.167,3.294,8.672,.266,'e3dfce',True)
-        f.glow(s*.391,4.31,3.238,.043,8.366,.057,False)
-    f.block(0,4.306,3.411,1.02,8.677,.063,'d2d2dc',True)
-    for v in (1.248,3.866,6.465,8.194):
+        f.block(1.974*s,17.532,3.167,3.294,35.104,.266,'e3dfce',True)
+        f.glow(s*.298,17.532,3.226,.044,34.966,.057,False)
+    f.block(0,17.532,3.411,1.02,35.104,.063,'d2d2dc',True)
+    f.block(0,17.532,3.402,.609,35.071,.008,'c6d0ec',mat='冰柜柜面')
+    for v in seq(1.242,34.314,14):
         for s in (-1,1):
             for offset in (1.363,2.637):
                 f.block(s*offset,v,3.134,.122,1.081,.052,'aeaca2')
                 f.glow(s*offset,v,3.094,.074,1.014,.056,False)
         f.fixture(0,v,2.882,False)
-    for v in (1.046,4.527,8.088):
+    for v in (1.046,4.527,10.145,15.739,21.376,26.918,32.447):
         f.block(0,v,3.057,6.798,.247,.126,'d7cdb6')
         for s in (-1,1):
             u=3.408*s
@@ -142,8 +143,9 @@ def vault(f):
                     f.block(u-.292+j*.193,v+.453,.112,.195,.044,.108+.133*(j%2),
                             ('68956c','5f85a5','bc7a3d','4a788b')[j])
     for u in (-3.187,3.187):
-        f.block(u,3.811,3.434,.175,8.434,.06,'6a7566')
+        f.block(u,17.531,3.434,.175,35.061,.06,'6a7566')
 
 def kiosk(m,d):
-    f=Front(m,d,233.64,-97.89,WEST,.171)
+    from teaching_route import CAFE,LEVEL
+    f=Front(m,d,*CAFE,EAST,LEVEL)
     takeaway(f);patio(f);vault(f)

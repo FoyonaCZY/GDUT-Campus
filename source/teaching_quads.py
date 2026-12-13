@@ -43,7 +43,12 @@ def elevation(m,idx,row,x,y,X,Y):
     g=rect(x,y,X,Y)
     register(g)
     paved(dil(g,1.74))
-    inner=rect(x+.92,y+2.36,X-.92,Y-2.36)
+    # The inner gallery is continuous. Keep its circulation width clear
+    # between the teaching end walls, the fusion centre and the coffee kiosk.
+    edge_e=idx in (3,4) and x<239.
+    edge_w=idx in (5,6) and X>199.
+    inner=rect(x+(4.572 if edge_e else .92),y+2.36,
+               X-(5.832 if edge_w and idx==6 and not row else 4.223 if edge_w else .92),Y-2.36)
     x0,a,x1,b=inner.bounds
     for j in range(4):
         z=j*FLOOR
@@ -68,16 +73,22 @@ def elevation(m,idx,row,x,y,X,Y):
                     m.box(*center,z+1.62,.082,1.224,1.16,'384648')
                     m.box(*center,z+1.58,.228,1.426,.096,'afa890')
         if j>0:
-            for edge in (rect(x,y,X,a+.044),rect(x,b-.044,X,Y)):
+            xA=x+4.07 if edge_e and j==1 else x
+            xB=X-4.04 if edge_w and j==1 else X
+            for edge in (rect(xA,y,xB,a+.044),rect(xA,b-.044,xB,Y)):
                 slab(m,edge,z)
-            for u in (x+.445,X-.445):m.box(u,(a+b)/2,z-.425,.96,b-a,.435,'a9af89','e0d5bd')
+            for u in (xA+.445,xB-.445):m.box(u,(a+b)/2,z-.425,.96,b-a,.435,'a9af89','e0d5bd')
             for p,q,d,v in edges(g):
                 # Leave gaps at gallery landings so the bridges are usable.
                 if abs(v[1])<.5:
+                    if j==1 and ((edge_e and p[0]<x+.05) or (edge_w and p[0]>X-.05)):continue
                     gallery(m,p,q,z,GREEN if idx in (3,5) else TRIM)
                     continue
                 joints=[133.18,201.78,236.78,280.86,324.31,336.1]
                 ends=[(u-1.49,u+1.49)for u in joints]
+                if j==1:
+                    if edge_e:ends.append((x-.1,x+4.12))
+                    if edge_w:ends.append((X-4.12,X+.1))
                 ends.extend((u+4.41,u+5.86)for u in (138.57,197.37,241.22,286.18,330.79))
                 open_spans=LineString([p,q])-union([rect(u,y-1.,v,Y+1.)for u,v in ends])
                 for line in getattr(open_spans,'geoms',[open_spans]):
@@ -90,6 +101,7 @@ def elevation(m,idx,row,x,y,X,Y):
             m.box(u,y0,.072,.497,.528,ROOF-.439,CREAM)
             m.box(u,y0,.166,.536,.566,.226,'ada894')
         for j in range(1,5):
+            if j==1 and ((edge_e and u<x+4.17) or (edge_w and u>X-4.17)):continue
             m.box(u,(y+Y)*.5,j*FLOOR-.682,.407,Y-y,.274,'d1cdb6')
         m.box(u,(y+Y)*.5,ROOF+.014,.098,Y-y,.025,'878275')
     for sy in (y+1.068,(y+Y)/2,Y-1.068):
@@ -112,16 +124,14 @@ def passage(m,x,y,Y,width=3.81,levels=(1,2,3,4)):
     # No glass, sealed prism or room wall may be added across a garden.
     g=rect(x-width*.5,y,x+width*.5,Y)
     reserve(g.buffer(.12))
+    if 199.<x<239.:levels=tuple(level for level in levels if level!=1)
     for j in levels:
         z=j*FLOOR
         slab(m,g,z,j==4)
         if j<4:
             for dx in (-1,1):
                 u=x+dx*(width*.5-.039)
-                if abs(x-236.784)<.02 and y< -98. and j==1 and dx>0:
-                    # Actual glass rail and timber seats are built in garden_details.
-                    m.beam((u,y),(u,Y),z-.442,.141,.461,TRIM)
-                else:gallery(m,(u,y),(u,Y),z,TRIM)
+                gallery(m,(u,y),(u,Y),z,TRIM)
     for sign1 in (-1,1):
         u=x+sign1*(width*.5-.383)
         for v in seq(y+.25,Y-.25,3):
@@ -135,7 +145,10 @@ def roof_stair(m,x,y,w,d,number=None):
     m.prism(base,z-.378,.434,'a7a16b','4c524d',bottom=True)
     m.prism(frame(base,.189),z+.051,.162,'999782','c5c0a7')
     for i in (-1,1):
-        for j in (-1,1):m.box(x+i*(w/2-.371),y+j*(d/2-.385),.12,.566,.551,z-.474,CREAM)
+        for j in (-1,1):
+            pier=x+i*(w/2-.371)
+            if 235.1<pier<238.6 and -130.<y<31.:pier=235.112
+            m.box(pier,y+j*(d/2-.385),.12,.566,.551,z-.474,CREAM)
     if number:
         m.box(x,y+d*.5,15.702,w,.099,1.387,'6f845f')
         sign(m,'wing'+str(number),'教 '+str(number),x,y+d*.5+.069,15.763,3.33,1.246,(-1,0),'f6d763')
@@ -235,19 +248,19 @@ def room_pair(sc,idx):
             paved(rect(111.9,-148.35,204.,-129.3))
             paved(rect(108.,-138.,132.,-57.))
             flight(m,138.57,Y,1,6)
-            flight(m,197.37,Y,1)
-        flight(m,197.37,low,1)
+            flight(m,193.64,Y,1)
+        flight(m,193.64,low,1)
         flight(m,138.57,high,-1)
     else:
         # Two distinct courtyards, separated only by a narrow open gallery.
         for u,w in [(236.784,3.985),(280.86,3.9),(324.31,3.52),(336.1,3.75)]:
             passage(m,u,low-.18,high+.18,w)
         for a,b in [(239.07,278.99),(283.14,322.64)]:courtyard(m,a,b,low,high)
-        if idx==4:flight(m,241.26,Y,1,4)
+        if idx==4:flight(m,245.7,Y,1,4)
         if idx==3:
             sign(m,'j3corner','教 3',238.06,37.557,15.723,3.47,1.009,(-1,0),'f6d570')
         for u in (286.18,330.79):flight(m,u,Y,1)
-        flight(m,241.22,low,1)
+        flight(m,245.76,low,1)
         flight(m,330.64,high,-1)
         # The narrow side gallery is open to the elevated shared teaching platform.
         for v in [low,high]:column_grid(m,(336.69,v),(348.36,v),2,.14,ROOF-.56,.265,CREAM)
@@ -267,7 +280,7 @@ def axis_links(m):
     # Narrow decks carry circulation across the void. Leave the two ends
     # and all sides of each connection open, on every level.
     for center in (-120.4,-76.79):
-        for level in (1,2,3,4):
+        for level in (2,3,4):
             z=FLOOR*level
             if level==4 and center<-110.:
                 outer=rect(203.73,center-9.89,234.78,center+8.99)
@@ -282,11 +295,11 @@ def axis_links(m):
             for yy in (center-2.971,center+2.971):
                 m.box(xx,yy,.111,.521,.567,16.35,CREAM)
             m.box(xx,center,16.15,.489,7.39,.348,'c4c4ad')
-    courtyard(m,204.32,234.28,-110.64,-84.84,True)
+    # The central lawn belongs to the upper walk in teaching_route.
     # Thin portals to the north stair cores. The tree court beneath remains open.
     for x in (201.88,237.03):
         g=rect(x-2.21,-135.48,x+2.21,-130.43)
-        for level in (1,2,3,4):
+        for level in (2,3,4):
             z=level*FLOOR
             slab(m,g,z,level==4)
             if level!=2:balustrade(m,(x-2.21,-135.5),(x+2.21,-135.5),z)
@@ -317,7 +330,8 @@ def create(sc):
     sc.finish(m)
     sc.poi('教六天桥',131.5,-154.4,8.51,48.,.38,.37,'教学区','教六 天桥 广工通道南口')
     sc.poi('中轴白棚',219.25,-23.61,4.3,75,.012,.669,'教学区','教三四 教五六 工大创谷 连廊 白色拱棚')
-    sc.poi('教学楼中央庭院',219.26,-95.9,4.,64.,.51,.75,'教学区','教四教六 棕榈庭院 连廊')
+    sc.poi('教学楼中央庭院',219.26,-95.9,5.11,64.,.51,.75,'教学区','教四教六 棕榈庭院 连廊')
+    sc.landmarks[-1]['arrival']=[219.25,-88.11,3.32,0.,7.4]
 
 
 def map_shapes():

@@ -45,25 +45,31 @@ def stair_corner(m,right):
     long=xx+s*9.44
     landing=long+s*.971
     for j in range(1,5):
-        z=4.21*j
+        z=3.32 if j==1 else 4.21*j
         deck(m,outer,z)
         balustrade(m,(x+.076,Y+.03),(X-.076,Y+.03),z)
         for v in (x-.021,X+.021):
-            balustrade(m,(v,30.64),(v,Y),z)
-            balustrade(m,(v,12.56),(v,19.84),z)
+            if not (right and j==1 and v>X):balustrade(m,(v,30.64),(v,Y),z)
+            if j!=1:balustrade(m,(v,12.56),(v,19.84),z)
         for sx in (x+.35,X-.35,(x+X)*.5):
             m.box(sx,(y+Y)/2,z-.78,.501,Y-y-.42,.275,'d5cfb6')
         for sy in (16.83,30.95,35.14):
             m.box(x+4.7,sy,z-.748,8.57,.397,.227,'ded6c4')
+        if right and j==1:continue
         m.box(landing,31.93,z-.531,2.15,7.01,.54,TRIM,SLAB)
         balustrade(m,(landing+s*1.068,28.75),(landing+s*1.068,35.36),z)
     for sy in (29.23,34.96):
         m.box(landing,sy,.102,.538,.621,16.82,PILLAR)
+    if right:
+        from teaching_route import south_return
+        south_return(m)
     for j in range(4):
-        z=.168 if j==0 else j*4.21
-        slim_stair(m,(long,33.81),(xx,33.81),2.84,z,4.21*(j+1),'b4bb94',RAIL)
+        if right and j==0:continue
+        z=.168 if j==0 else 3.32 if j==1 else j*4.21
+        top=3.32 if j==0 else 4.21*(j+1)
+        slim_stair(m,(long,33.81),(xx,33.81),2.84,z,top,'b4bb94',RAIL)
         # The thick, green sloping stringer shadows the riser ends.
-        line=[(long,35.26,z-.48),(xx,35.26,4.21*(j+1)-.48),(xx,35.26,4.21*(j+1)+.12),(long,35.26,z+.12)]
+        line=[(long,35.26,z-.48),(xx,35.26,top-.48),(xx,35.26,top+.12),(long,35.26,z+.12)]
         m.face(line,'809364','fabric')
     for x0 in (x+.26,X-.26):
         for y0 in (29.65,36.786):m.box(x0,y0,16.82,.49,.539,1.83,PILLAR)
@@ -108,14 +114,10 @@ def shade_sails(m):
     for u in (204.26,211.73,226.77,234.31):
         for y in [-50.96,-40.39,-30.03,-19.76,-9.52]:
             m.pole(u,y,.092,.316,2.76,'d6ceb9',12)
+    # The level gallery is open to the adjacent wings and the north
+    # crosswalk. The two independent stairs continue up beyond the canopies.
     for x in (203.94,234.58):
-        balustrade(m,(x,-54.36),(x,10.91),3.33)
-        for y in [-40.11,-23.09,-8.5]:m.box(x,y,3.331,.47,3.619,.54,'a3a192')
-    for x1,x2 in ((204.,217.24),(221.26,234.41)):
-        balustrade(m,(x1,-54.28),(x2,-54.28),3.332)
-    slim_stair(m,(CX,-65.5),(CX,-54.31),3.95,.165,3.32,'cdc5ae','637363')
-    for x in (CX-2.08,CX+2.08):
-        m.face([(x,-65.31,.154),(x,-54.38,.154),(x,-54.38,3.313)],'b9ae93','fabric')
+        for y in (-40.11,-23.09,-8.5):m.box(x,y,3.331,.47,3.619,.54,'a3a192')
     def vault(sx,start,end,width,n):
         half=width*.5
         def roof(t,y):

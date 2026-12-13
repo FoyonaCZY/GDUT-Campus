@@ -114,7 +114,7 @@ export function setupWalking({camera,canvas,control,scene,groups,focus,exit,ente
    if(v.arrival)return v.arrival
    if(starts[v.name])return starts[v.name]
    if(v.name==='中轴白棚')return [224.21,10.91,3.324,-7.3,3.]
-   if(v.name==='教学楼中央庭院')return [219.25,-88.11,.17,0.,7.4]
+   if(v.name==='教学楼中央庭院')return [219.25,-88.11,3.32,0.,7.4]
    if(v.name==='体育馆北侧天桥')return [-313.83,-218.32,6.401,0.,1.]
    if(v.name==='东门')return [843.81,63.405,.067,-96.,3.]
    if(v.name==='西北门')return [-511.42,-214.23,.069,170.15,3.]

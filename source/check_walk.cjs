@@ -130,7 +130,7 @@ async function run(){
       ['西七图文与照相馆','seven'],['西七水果店','fresh'],['西三食堂东侧坡道','green'],
       ['西三内院楼梯','west-stair'],['西三食堂二号门','food2'],['西区教师宿舍沿街','bread'],['西四临街平台','mixue'],
       ['西区智能健身公园','workout'],['白棚采光井','well'],['创谷成果展','showcase'],
-      ['创谷北入口','college'],['教学庭院咖啡店','coffee']]
+      ['创谷北入口','college'],['Aurora Coffee','coffee'],['融合中心','fusion-centre'],['教六玻璃栏杆','west-overlook']]
     for(const [name,key] of rows){
       await p.locator('#query').fill(name)
       await p.locator('#results button').filter({hasText:name}).first().click()

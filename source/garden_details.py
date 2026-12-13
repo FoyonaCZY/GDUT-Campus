@@ -65,10 +65,10 @@ def palm_court(m,x,X,y,Y):
             m.fitting(pavement.planter_tile,u-3.564+j*3.32,v+2.643,.222,.614*i)
         m.meta.setdefault('soffit',[]).append([px,.898,py+1.321,'warm'])
     # Low uplights and the slender dark sign with alternating orange tips.
-    sx=217.096;sy=-94.246
+    sx=207.851;sy=-100.616
     m.pole(sx,sy,.182,.037,2.683,'333d3e',9)
     for j,(s,c) in enumerate(((1,'教学四号楼'),(-1,'教学六号楼'),(1,'创新创业学院'),(-1,'工大创谷'))):
-        f=Front(m,m,sx,sy,SOUTH,.189)
+        f=Front(m,m,sx,sy,WEST,.189)
         h=2.541-j*.304
         f.block(s*.427,0,h,1.067,.079,.241,'424143')
         for side in (-1,1):
@@ -76,44 +76,17 @@ def palm_court(m,x,X,y,Y):
             m.face([f.point(c0,.041*side,h),f.point(c0,.041*side,h+.242),
                     f.point(c0+s*.129,.041*side,h+.121)],'e18d43','fabric')
         f.letters(c,s*.434,.048,h+.081,.738,.099,'fcde94')
-        Front(m,m,sx,sy,NORTH,.189).letters(c,-s*.434,.048,h+.081,.738,.099,'fcde94')
-    m.meta.setdefault('soffit',[]).append([217.742,3.365,-94.658,'warm'])
+        Front(m,m,sx,sy,EAST,.189).letters(c,-s*.434,.048,h+.081,.738,.099,'fcde94')
+    m.meta.setdefault('soffit',[]).append([208.264,3.365,-100.241,'warm'])
     for x1,y1 in ((208.826,-102.348),(222.13,-94.224),(214.311,-92.227)):
         m.pole(x1,y1,.211,.104,.051,'414f44',8)
         m.box(x1,y1,.258,.109,.103,.026,'e9d498',mat='west_amber')
-    room=Front(m,m,211.167,-110.943,SOUTH,.159)
-    room.block(0,-.296,.072,11.611,.126,3.185,'444745',True)
-    room.poster(0,-.222,.157,11.45,2.426,'glazing','6c7670',.94)
-    room.block(0,.148,2.492,11.731,.504,.717,'ebebdf',True)
-    room.letters('融合中心',1.688,.452,2.721,2.199,.398,'2d353d',True)
-    room.block(0,.073,.139,11.431,.118,.074,'334044')
-    # Black frames, the recessed curtain behind the mullions, and a narrow
-    # blue safety stripe across the full-width glass, with a break at the doors.
-    for i in range(10):
-        u=(i-4.5)*1.127
-        room.pane(u,.056,.189,1.099,2.262,False)
-        room.block(u,.098,1.057,1.093,.011,.086,'72afbe')
-        for j in range(5):
-            room.block(u-.401+j*.201,.108,1.089,.072,.006,.018,'c3dfe2')
-        if i in (0,1,7,8,9):
-            for j in range(8):
-                room.block(u-.496+j*.141,-.134,.198,.046,.047,2.195,
-                           '7e837b' if j%3 else '8c9288')
-        if i in (4,5):
-            x=u+(.437 if i==4 else -.437)
-            room.rod((x,.207,.682),(x,.207,1.463),.024,'646d6c',10)
-            for z in (.739,1.416):room.rod((x,.065,z),(x,.207,z),.013,'515554',7)
-    for x in seq(-5.634,5.634,10):room.block(x,.067,.186,.048,.137,2.378,'252f31')
-    room.block(0,.093,1.987,11.423,.063,.038,'2a3030')
-    room.block(0,1.087,3.422,12.786,2.743,.158,'e3dfd0',True)
-    for x1 in (-4.292,-1.398,1.398,4.292):
-        room.glow(x1,1.477,3.374,1.225,.056,.038,False)
-        room.fixture(x1,1.249,3.141,False)
 
 def garden_gallery(m,d):
     # Timber benches and the glass overlook with clamped metal uprights;
     # the garden stays open to the sky below and beyond its edge.
-    f=Front(m,d,238.716,-97.68,EAST,4.21)
+    from teaching_route import GLASS_X,LEVEL
+    f=Front(m,d,GLASS_X,-97.68,WEST,LEVEL)
     f.block(0,.041,.037,.051,.083,1.036,'a1a5a3',True)
     f.block(0,-.026,-.07,22.016,.214,.096,'bdb9ab',True)
     for v in (-7.47,-.23,7.132):
@@ -141,7 +114,7 @@ def garden_gallery(m,d):
             for b in (-.643,-1.246):
                 f.block(u,b,.071,4.751,.038,.049,'5b5648')
     # A-level hall in the lower court, opposite the glass edge.
-    f=Front(m,d,259.413,-111.076,SOUTH,.169)
+    f=Front(m,d,183.416,-111.076,SOUTH,.169)
     f.block(0,-.079,.082,11.488,.312,3.361,'525e5a',True)
     f.poster(0,.096,.173,11.396,2.579,'glazing','a8c0bd',1.18)
     f.block(0,.194,2.639,11.316,.386,.753,'8a4845')
@@ -151,18 +124,28 @@ def garden_gallery(m,d):
         f.glow(x,.367,2.531,2.752,.076,.074,False)
         f.fixture(x,.714,2.311)
     # Low triangular cloth over the informal seating cluster.
-    points=[(249.423,-106.228,2.613),(255.914,-105.867,1.921),(253.659,-100.242,2.611)]
+    points=[(185.423,-106.228,2.613),(191.914,-105.867,1.921),(189.659,-100.242,2.611)]
     for pt in points:d.pole(pt[0],pt[1],.241,.043,pt[2]-.182,'797d71',8)
     for j in range(3):
         a,b=points[j],points[j-1]
         mid=at(a,b,.5)
-        peak=(253.548,-103.897,2.947)
+        peak=(189.548,-103.897,2.947)
         for first,last in ((a,mid),(mid,b)):
             d.face([first,last,peak],'d7c7a9','fabric')
-    for x,y in ((246.321,-105.339),(247.19,-101.372),(255.24,-102.139),(264.466,-100.581),(268.429,-104.023)):
+    for x,y in ((178.321,-105.339),(181.19,-101.372),(186.24,-102.139),(191.466,-100.581),(195.429,-104.023)):
         d.box(x,y,.235,.153,.156,.089,'fcdfa8',mat='west_amber')
         m.meta.setdefault('soffit',[]).append([x,.671,y,'warm'])
-    reserve(rect(247.419,-108.096,256.37,-100.14))
+    for i in range(9):
+        x=186.398+i*1.313;y=-103.54+.733*cos(.533*i)
+        m.surface(disk(x,y,.854,12),.244,'plaza','ede7d5')
+        if i%2==0:
+            d.pole(x,y+1.061,.196,.078,.283,'485455',9)
+            d.box(x,y+1.061,.479,.125,.116,.057,'e0dcbb',mat='west_amber')
+            m.meta.setdefault('soffit',[]).append([x,.819,y+1.061,'cool'])
+    for u in (197.83,191.72,184.13):
+        for y in (-86.16,-96.13,-109.46):
+            m.meta.setdefault('soffit',[]).append([u,2.813,y,'cool'])
+    reserve(rect(184.419,-108.096,192.37,-100.14))
 
 def west_stand(m,d):
     # A free-standing blue shelter and small glazed booth at the corner

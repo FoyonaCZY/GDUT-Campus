@@ -143,6 +143,26 @@ class OpenSpaces(unittest.TestCase):
         # There is an internal return path on the south side of the canteen.
         self.assertTrue(any(abs(h-.088)<.01 for h in self.heights(-548.,-286.98,street)))
 
+    def test_fusion_and_coffee_face_each_other_across_the_shared_walk(self):
+        places={p['name']:p for p in json.loads((ROOT/'data/locations.json').read_bytes())}
+        east=places['融合中心']['arrival']
+        west=places['Aurora Coffee']['arrival']
+        north=places['创谷北入口']['arrival']
+        glass=places['教六玻璃栏杆']['arrival']
+        self.assertGreater(east[0]-west[0],25.)
+        self.assertTrue(0<east[3]<90 and -120<west[3]<-60)
+        self.assertTrue(east[1]>west[1]>glass[1]>north[1])
+        for point in [east,west,north,glass]:
+            self.assertAlmostEqual(point[2],3.32)
+        # Look north from the shop. The lower garden is on the left,
+        # the lawn among the blue columns is on the right at walking level.
+        for x,z in ((236.41,-73.),(207.19,-77.16),(201.91,-96.02),(214.6,-134.4)):
+            floor=self.heights(x,z)
+            self.assertTrue(any(abs(h-3.32)<.012 for h in floor),(x,z,floor))
+            self.assertFalse(any(3.68<h<5.05 for h in floor),(x,z,floor))
+        self.assertLess(max(self.heights(190.16,-94.76)),.42)
+        self.assertTrue(any(3.34<h<3.45 for h in self.heights(211.253,-101.24)))
+
     def test_residence_three_landings_and_upper_walk(self):
         # Sample both real treads and the return path. Check the top landing
         # against the browser collision export, whose usual ceiling is 18.8 m.

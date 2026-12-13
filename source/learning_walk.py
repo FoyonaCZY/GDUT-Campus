@@ -69,7 +69,7 @@ def outdoor_tables(m,d):
         f.block(0.,-.048,0.,.532,.512,2.742,'d7cbb1',True)
         f.lintel(0,.294,1.909,1.276,.331,'255681',label,'f5f9f4',.168)
     # A drinks machine and the two seats observed against the sheltered passage.
-    f=Front(m,d,233.748,-40.32,WEST,3.354)
+    f=Front(m,d,238.637,-29.29,WEST,3.32)
     f.block(0,.232,.118,1.496,.774,1.988,'ad3232',True)
     f.poster(-.072,.63,.424,1.03,1.413,'counter','c8e7eb',.374)
     for u in (-.643,.498):f.glow(u,.679,.444,.046,.066,1.371,False)
@@ -77,16 +77,10 @@ def outdoor_tables(m,d):
     f.block(.582,.683,.88,.158,.043,.314,'222b2c')
     f.fixture(.12,.954,1.84,False)
 
-def column(f,u,y,base=0.):
-    f.block(u,y,base,.711,.711,3.632,'dfd5bc',True)
-    f.block(u,y,base+.027,.823,.822,2.113,'4169ae')
-    for dv in (.16,.26):f.block(u,y,base+dv,.841,.841,.054,'7dc3d0')
-    f.block(u,y+.421,base+.601,.61,.023,1.251,'a0bfdf')
-    for j in range(7):f.block(u,y+.45,base+.812+j*.124,.32,.022,.027,'355173')
-
 def north_entrance(m,d):
     # The rear entrance opens towards Ring North Road, with twin stairs.
-    f=Front(m,d,219.259,-125.24,NORTH,.153)
+    from teaching_route import LEVEL
+    f=Front(m,d,219.259,-125.24,NORTH,LEVEL)
     f.block(0,.077,3.52,30.289,6.091,.519,'d9d4c1',True)
     f.block(0,3.231,3.177,14.382,.675,.988,'cabfa9',True)
     f.letters('创新创业学院',0.,3.609,3.416,5.851,.581,'f8bc5e',True)
@@ -96,40 +90,21 @@ def north_entrance(m,d):
         f.block(u,1.817,.07,.443,.467,3.683,'d5c8ad',True)
     for x in (208.876,229.61):
         # Offset the lower landing towards the outer side of each stair.
-        slim_stair(m,(x,-136.41),(x,-128.04),3.817,.163,4.195,'c6c1ad','436956')
-        m.box(x,-126.01,3.84,4.201,4.81,.378,'a8a48c')
+        slim_stair(m,(x,-136.41),(x,-128.04),3.817,LEVEL,8.42,'c6c1ad','436956')
+        m.box(x,-126.01,8.042,4.201,4.81,.378,'a8a48c')
     for u in seq(-12.,12.,8):
         f.glow(u,.589,3.431,1.181,.14,.071)
         if abs(u)<11:f.fixture(u,1.286,3.216,True)
     for u in (-5.78,5.78):
         for v in [2.22,7.69]:
-            f.m.pole(*f.p(u,v),.13,.42,7.6,'dfd7be',15)
+            f.m.pole(*f.p(u,v),LEVEL-.012,.42,7.6,'dfd7be',15)
     f.block(0.,5.321,7.089,19.72,6.689,.493,'b4b19b',True)
     for u in seq(-8.64,8.64,5):
         f.block(u,5.44,6.811,.228,6.378,.48,'c6b99c')
         f.glow(u,5.41,6.757,.145,5.681,.072)
         f.fixture(u,5.45,6.353,True)
-    for u in (-5.,5.):
-        for k in (-1,1):f.block(u+k*1.098,10.304,.13,.094,.481,.712,'ad4132',True)
-        for z in (.331,.884):f.block(u,10.3,z,2.307,.111,.115,'ae4131')
-        f.letters('GDUT',u,10.426,.393,1.51,.38,'973423',True)
     reserve(rect(201.,-142.63,238.73,-115.43))
     paved(rect(200.,-141.644,238.85,-116.))
-    for v in (-121.836,-118.963,-78.383,-75.094):
-        for x in [206.51,212.48,218.98,225.18,231.78]:
-            d.box(x,v,3.467,2.81,.156,.074,'e4e7df',mat='west_strip')
-            if v in (-121.836,-75.094):m.meta.setdefault('soffit',[]).append([x,3.376,v,'warm'])
-
-def cafe(m,d):
-    from court_kiosk import kiosk
-    kiosk(m,d)
-    # Warm garden lights along the paths off the open central line.
-    for x in (-7.74,7.74):
-        for v in (-105.8,-88.86):
-            u=x+219.27
-            m.pole(u,v,.15,.138,.535,'5e6b6b',9)
-            d.box(u,v,.685,.211,.218,.212,'faf0bc',mat='west_lamp')
-            m.meta.setdefault('soffit',[]).append([u,.878,v,'warm'])
 
 def create(sc):
     from canopy import paint
@@ -144,14 +119,16 @@ def create(sc):
         m.meta['soffit'].append([x,3.019,15.258,'warm'])
     outdoor_tables(m,d)
     north_entrance(m,d)
-    cafe(m,d)
-    from garden_details import garden_gallery
-    garden_gallery(m,d)
+    from teaching_route import north_approach,upper_walk,raised_lawn
+    north_approach(m,d)
+    upper_walk(m,d)
+    raised_lawn(sc)
     sc.finish(m);sc.finish(d)
     for name,x,z,eye,alias in [
         ('创谷成果展',219.255,14.12,[219.31,23.11,.176,0.,5.],'创新创业教育成果展 创新创业学院'),
         ('白棚采光井',219.255,-2.27,[224.11,5.945,3.351,-28.,-8.],'教三教五 中轴 天井'),
-        ('创谷北入口',219.29,-128.36,[219.31,-142.05,.066,180.,9.],'创新创业学院 工大创谷北侧'),
-        ('教学庭院咖啡店',233.64,-97.89,[221.05,-97.87,.167,90.,4.],'COFFEE 中庭休息区')]:
-        sc.poi(name,x,z,3.18 if name!='教学庭院咖啡店' else 1.71,33.,.41,.37,'教学区',alias)
+    ]:
+        sc.poi(name,x,z,3.18,33.,.41,.37,'教学区',alias)
         sc.landmarks[-1]['arrival']=eye
+    from teaching_route import stops
+    stops(sc)
