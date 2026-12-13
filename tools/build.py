@@ -1,0 +1,49 @@
+"""Entry points for reproducible campus builds. Run from the checkout root."""
+import argparse
+import os
+import shutil
+from pathlib import Path
+import subprocess
+import sys
+
+BASE=Path(__file__).resolve().parents[1]
+def run(*args):
+    print('+',*args,flush=True)
+    subprocess.run(list(map(str,args)),check=True,cwd=BASE)
+def py(script,*args):run(sys.executable,BASE/'source'/(script+'.py'),*args)
+def main(target):
+    os.chdir(BASE)
+    os.environ.update(PYTHONUTF8='1',PYTHONHASHSEED='0',OPENBLAS_NUM_THREADS='1')
+    for p in ['data/textures','model','.work','output/playwright','Unreal/GDUTWalk/SourceArt']:
+        Path(p).mkdir(parents=True,exist_ok=True)
+    py('materials',*(['--full'] if target=='game' else []))
+    py('textures')
+    py('build')
+    if target!='blender':
+        run('node','source/validate.cjs')
+        py('walk_collision')
+        py('floorplan')
+    if target=='web':
+        run('node','source/site.cjs')
+        py('public_archive')
+    elif target=='blender':py('blender')
+    elif target=='game':
+        engine=os.environ.get('GODOT_BIN') or shutil.which('godot4') or shutil.which('godot')
+        if not engine:raise RuntimeError('Set GODOT_BIN to the Godot 4.7 executable')
+        # Bake with the real rendering driver, enabling the GPU light/texture pass.
+        options=('--path','game','--audio-driver','Dummy','--windowed','--resolution','640x360')
+        for script in ['sky','bake']:
+            run(engine,*options,'--script','res://tools/'+script+'.gd')
+        run(engine,'--headless','--path','game','--quit-after','360','--','verify')
+    elif target=='unreal':
+        py('unreal_data')
+        py('ue_collision')
+        art=Path('Unreal/GDUTWalk/SourceArt')
+        for name,filename in [('lamps','lamps'),('startpoints','starts')]:
+            shutil.copyfile('data/'+name+'.json',art/(filename+'.json'))
+        py('check_source')
+
+if __name__=='__main__':
+    parser=argparse.ArgumentParser()
+    parser.add_argument('target',nargs='?',default='web',choices=('web','model','game','unreal','blender'))
+    main(parser.parse_args().target)

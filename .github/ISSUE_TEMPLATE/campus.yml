@@ -1,0 +1,18 @@
+name: 校园模型纠错
+description: 记录一处具体的校园差异
+title: "[地图] "
+body:
+  - type: input
+    id: place
+    attributes:
+      label: 位置和方向
+      placeholder: 站在图书馆正门外，面向入口
+    validations:
+      required: true
+  - type: textarea
+    id: change
+    attributes:
+      label: 实景与模型的差异
+      description: 请注明浏览器、轻量版或虚幻版，尽量写明观察月份。如果附上有权公开的照片，请先遮挡个人信息。
+    validations:
+      required: true

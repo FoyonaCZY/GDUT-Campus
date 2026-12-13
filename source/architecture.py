@@ -1,0 +1,260 @@
+"""Shared architectural detail, academic buildings and the two residential areas."""
+from layout import *
+from textures import signtext
+import random,math
+from details import articulate
+ivory='e4ddce';white='f4f1e9';steel='89999a';dark='43515a';slate='859295';glass='536a75'
+def rail(m,a,b,z,h=1.05,c='a7b1af',detail=False):
+    d=math.dist(a,b)
+    if d<.25:return
+    m.wall(a,b,z,h,c,'balcony',max(1,round(d/5.5)),1)
+    if detail:
+        m.beam(a,b,z+h-.045,.07,.08,c)
+        for t in seq(0,1,max(1,round(d/2.6))):
+            x,y=at(a,b,t)
+            m.box(x,y,z,.07,.07,h,c)
+def stairs(m,start,end,width,z0,z1,rails=2,col='c2c2bc',n=None):
+    """Rise from start to end. The ends are horizontal centrelines."""
+    length=math.dist(start,end)
+    n=n or max(1,round((z1-z0)/.16))
+    angle=atan2(end[1]-start[1],end[0]-start[0])
+    normal=perp(start,end)
+    for j in range(n):
+        x,y=at(start,end,(j+.5)/n)
+        top=z0+(z1-z0)*(j+1)/n
+        m.box(x,y,z0-.1,length/n+.003,width,top-z0+.1,tint(col,.72),roof=col,angle=angle)
+        a=offset(at(start,end,j/n),normal,-width/2); b=offset(at(start,end,j/n),normal,width/2)
+        aa=offset(at(start,end,(j+1)/n),normal,-width/2);bb=offset(at(start,end,(j+1)/n),normal,width/2)
+        m.surface(Polygon([a,b,bb,aa]),top+.009,'plaza')
+        m.beam(a,b,top+.008,.046,.006,'acaa9a')
+    for i in range(rails):
+        u=width*(-.5+i/max(1,rails-1)) if rails>1 else 0
+        a=offset(start,normal,u);b=offset(end,normal,u)
+        for t in seq(0,1,max(1,round(length/2.15))):
+            x,y=at(a,b,t)
+            m.pole(x,y,z0+(z1-z0)*t-.06,.055,1.12,'ced3d2')
+        for h in [.48,.78,1.05]:
+            m.rod((*a,z0+h),(*b,z1+h),.05,'d7dcda',6)
+    reserve(Polygon([offset(p,normal,r*width/2) for p,r in [(start,-1),(start,1),(end,1),(end,-1)]]))
+def sign(m,key,txt,x,y,z,w,h,direction=(1,0),col='ffe5a2',bg=None,kai=False,vertical=False):
+    tex=signtext(key,txt,vertical,kai,'white',bg)
+    m.wall(offset((x,y),direction,-w/2),offset((x,y),direction,w/2),z,h,col,tex,-1,1,1,0)
+def column_grid(m,a,b,count,z,h,r,c=ivory,roundcol=True):
+    for t in seq(0,1,count):
+        x,y=at(a,b,t)
+        if roundcol and h>9 and r>.41:m.column(x,y,z,r,h,'stucco',1,14)
+        elif roundcol:m.pole(x,y,z,r,h,c,10)
+        else:m.box(x,y,z,2*r,2*r,h,c)
+def edge_columns(m,shell,z,h,stride,r,c,roundcol=False):
+    seen=set()
+    for a,b,d,n in edges(shell):
+        if d<3:continue
+        for t in seq(0,1,max(1,round(d/stride))):
+            x,y=at(a,b,t)
+            tag=(round(x),round(y))
+            if tag in seen:continue
+            seen.add(tag)
+            if roundcol:m.pole(x,y,z,r,h,c,10)
+            else:m.box(x,y,z,2*r,2*r,h,c)
+def walkway(m,g,height=5.1,cover=False):
+    g=clean(g)
+    if g.is_empty:return
+    m.prism(g,height-.67,.67,'c1bfb4','d7d6ce',bottom=True)
+    edge_columns(m,dil(g,-.75),0,height-.6,11,.44,ivory,True)
+    for a,b,d,n in edges(g):
+        if d>5:rail(m,a,b,height)
+    if cover:
+        edge_columns(m,dil(g,-.55),height,4.4,10,.2,'9a9f9d')
+        m.prism(g,height+4.4,.28,'c8d1cb','e7ebe6',bottom=True)
+    reserve(g)
+def headhouse(m,g,h,tone,dom=False):
+    for p in parts(g):
+        if p.area<255:continue
+        x,y,X,Y=p.bounds
+        for cx in ([x+10,(x+X)/2,X-10] if X-x>66 else [(x+X)/2]):
+            room=rect(cx-4.5,y+2,cx+4.5,min(y+7,Y-1)).intersection(p.buffer(-.55))
+            if room.area<16:continue
+            m.prism(room,h,2.45,tone,'c8cacc')
+            m.prism(dil(room,.4),h+2.45,.29,slate,'f2f1eb')
+            if dom:
+                for a,b,d,n in edges(room):
+                    if d>3:rail(m,a,b,h+2.74,.85)
+            else:
+                for i in range(3):
+                    m.box(cx-2.8+i*2.8,y+4.6,h+2.74,1.8,1.8,.67,'a3aaaa','e0e4e3')
+def block(m,g,n,style='office',tone='e4dfd2',trim='d3cbbb',fh=4.15,lift=0,top=True,openfloor=False,record=True):
+    """Typical open-gallery facade, pilotis, parapet and inset window walls."""
+    g=clean(g.simplify(.32))
+    if record:register(g)
+    dom=style=='dorm';lab=style=='lab';modern=style=='glazing'
+    inset=1.37 if dom else (1.95 if lab else (.42 if modern else 1.38))
+    inner=clean(dil(g,-inset))
+    if inner.is_empty:inner=g
+    h=lift+n*fh
+    bottom=lift+fh if openfloor else lift
+    if openfloor or lift>.1:
+        edge_columns(m,dil(g,-1.38),0,bottom,7.8,.34 if dom else .46,ivory,not dom)
+        # Enclose lift/stair cores while freeing the ground-level galleries.
+        corepieces=[]
+        for p in parts(g):
+            x,y,X,Y=p.bounds
+            if X-x<20 or Y-y<10:continue
+            for cx in seq(x+10,X-10,max(1,round((X-x)/58))):
+                corepieces.append(rect(cx-3.4,y+2,cx+3.4,min(y+13,Y-2)))
+        if corepieces:
+            cores=union(corepieces).intersection(inner)
+            m.prism(cores,.02,bottom-.03,tint(tone,.86),'b2b3ad')
+            for a,b,d,norm in edges(cores):
+                if d>4 and abs(norm[1])>.8:
+                    p=offset(at(a,b,.5),norm,.03)
+                    m.wall((p[0]-1.4,p[1]),(p[0]+1.4,p[1]),.05,2.9,'bed1d3','glazing',.25,.36) if norm[1]<0 else m.wall((p[0]+1.4,p[1]),(p[0]-1.4,p[1]),.05,2.9,'bed1d3','glazing',.25,.36)
+    for a,b,d,norm in edges(inner):
+        if d>4.3 and (abs(norm[1])>.53 or not dom or d>20):
+            tex='dorm' if dom else 'glazing' if modern else 'office'
+            m.wall(a,b,bottom,h-bottom,'ffffff' if modern else tone,tex,max(.25,round(d/(15.4 if dom else 14.2)*4)/4),(n-int(openfloor))/(2 if modern else 1))
+        else:m.wall(a,b,bottom,h-bottom,tone,'clad',max(1,d/6),n)
+    if n>=2:
+        articulate(m,g,inner,n,bottom,fh,style,random.Random(int(abs(g.centroid.x)*412)))
+    # Floor plates and railings are visible from both the air and the ground.
+    outer=list(edges(g))
+    for j in range(int(openfloor),n):
+        z=lift+fh*j
+        for a,b,d,norm in outer:
+            if not modern and d>4:
+                rail(m,offset(a,norm,-.06),offset(b,norm,-.06),z+.08,1.05,'a6afae' if dom else '929e9d')
+            m.wall(a,b,z-(.32 if dom else .46),(.46 if dom else .62),trim if j else ivory)
+        if j==int(openfloor):
+            m.poly(g,z-.31,'a1a19a',flip=True)
+        if not modern:
+            m.poly(g,z+.069,'aea99e')
+    if not modern:
+        edge_columns(m,dil(g,-.45),bottom,h-bottom,7.8 if dom else 8.5,.16 if dom else .23,tone)
+    for a,b,d,norm in outer:
+        m.wall(a,b,h-.42,.81,trim)
+        if d>3:rail(m,a,b,h+.35,.68,'a5afad')
+    m.poly(g,h+.38,'c3c4bf','roof',9)
+    m.poly(g,h-.4,tint(tone,.73),flip=True)
+    if top:headhouse(m,g,h+.4,tone,dom)
+    return h
+
+def residences(sc):
+    # Numbering is from GDUT's 2026 campus guide. Thin inter-block walkways
+    # and alternate design overlays are separated from occupied volumes.
+    for district,series,ys in [
+        ('东区',[73,74,70,77,57,76,75,71,79,72,81,60,59,61],
+         [-335,-384,-432,-289,-336,-384,-432,-479,-289,-336,-385,-430,-478,-526]),
+        ('西区',[111,112,115,117,108,109,87,85,110,106,103,104,102,100,125,86],
+         [-431,-479,-529,-576,-333,-382,-431,-479,-529,-431,-479,-529,-431,-479,-529,-576])]:
+        iswest=district=='西区'
+        prev=[]
+        for idx,(bid,cy) in enumerate(zip(series,ys),1):
+            name=f'{district}{idx}栋'
+            zone='生活'+district
+            m=Mesh('05 '+zone,name,cad=bid,floors=7,zone=zone)
+            depth=22.1 if iswest else (22.8 if idx==11 else 19.4)
+            p=B[bid].intersection(rect(-1100,cy-depth/2-.4,1100,cy+depth/2+.4))
+            if bid==111:p=p.intersection(rect(-575,-450,-480,-410))
+            if bid==115:p=p.intersection(rect(-574,-552,-460,-515))
+            if bid==81:p=p-rect(89,-405,103,-363)
+            if bid in (72,79):p=p-rect(89.15,-400,102.75,-270)
+            # Keep narrow light wells and leave eastern passage unobstructed.
+            p=clean(p)
+            tone,trim=[('e7ded1','b2b59c'),('efd2c7','bf9188'),('d4dfe1','8fa8ae')][
+                ((0 if idx<=4 else 1 if idx<=9 else 2 if idx<=12 else 1 if idx<=15 else 2)
+                if iswest else (1 if idx<=3 else 2 if idx<=8 else 1 if idx<=11 else 0))]
+            x,y,X,Y=p.bounds
+            if iswest and idx in (1,2,3,4):tone,trim='e3e0d3','b6aa64'
+            if bid==112:
+                from calibration import west_court
+                west_court(m)
+            h=block(m,p,7,'dorm',tone,trim,3.26,openfloor=True)
+            # Roof building number and covered vertical cores.
+            for sx in (x+7,X-7):
+                if not p.intersects(Point(sx,cy)):continue
+                for v in (-1,1):
+                    m.box(sx,cy+v*3,h+.4,8,.33,2.75,trim)
+                for k in range(5):m.box(sx,cy-3+k*1.5,h+3.14,8.7,.58,.24,'acb5b4')
+            if iswest and idx<=4:
+                for sx in [x+8,X-8]:
+                    for dx in [-4,4]:
+                        for dy in (-3.1,3.1):m.box(sx+dx,cy+dy,h+3.22,.21,.25,1.18,'afa764')
+                    for k in range(4):
+                        m.box(sx,cy-3.4+k*2.26,h+4.25,9.05,.31,.29,'beb267')
+            sign(m,('w' if iswest else 'e')+str(idx),district[0]+' '+str(idx),x+9,Y+.13,h-2.05,5,2.15,(-1,0),'ffcb61')
+            # Ground-floor bicycle racks are added separately in the furnishing pass.
+            if bid in (72,79,81):
+                bridge=rect(88.8,cy-3.1,103.25,cy+3.1)
+                for j in range(1,7):
+                    m.prism(bridge,3.26*j-.29,.34,trim,ivory,bottom=True)
+                    for yb in [cy-3,cy+3]:rail(m,(89,yb),(103,yb),3.26*j)
+                m.poly(bridge,h+.18,trim)
+            # Paired slim gallery connections between dormitories.
+            for ox,oy,oX,oY in prev:
+                if abs(cy-oy)>61 or abs(cy-oy)<30 or min(oX,X)-max(ox,x)<40:continue
+                topy=min(cy,oy)+depth/2-.8;btmy=max(cy,oy)-depth/2+.8
+                if btmy-topy<5:continue
+                for t in [max(x,ox)+2.4,min(X,oX)-2.4]:
+                    if 84<t<107 and not iswest:continue
+                    p2=rect(t-1.94,topy,t+1.94,btmy)
+                    for j in range(1,7):
+                        m.prism(p2,j*3.26-.35,.36,'c4bcb2',ivory,bottom=True)
+                        for a in (t-1.91,t+1.91):rail(m,(a,topy),(a,btmy),j*3.26)
+                    m.prism(p2,h-.25,.28,'babab4','dbd8d0',bottom=True)
+                    column_grid(m,(t-1.58,topy+.4),(t-1.58,btmy-.4),3,.05,h-.05,.19,tone,False)
+                    column_grid(m,(t+1.58,topy+.4),(t+1.58,btmy-.4),3,.05,h-.05,.19,tone,False)
+                    reserve(p2)
+            prev.append((x,cy,X,Y))
+            sc.poi(name,(x+X)/2,cy,11,143,.26,.41,zone,district[0]+str(idx)+' 宿舍')
+            sc.finish(m)
+
+def ancillary(sc):
+    for name,bid,floors,kind in [
+        ('东区教师宿舍1栋',69,9,'dorm'),('东区教师宿舍2栋',67,11,'dorm'),('东区教师宿舍3栋',68,11,'dorm'),
+        ('东区教师公寓',13,11,'dorm'),('东区服务中心',56,2,'office'),('校医院',1,3,'office'),
+        ('东一食堂',62,2,'glazing'),('东二食堂',18,2,'glazing'),('东二食堂附楼',17,2,'office'),
+        ('东区配套用房',66,1,'office'),('西三食堂',84,2,'glazing'),('西四食堂',118,2,'glazing'),
+        ('西区教师宿舍',142,8,'dorm'),('博士后公寓A栋',121,11,'dorm'),('博士后公寓B栋',123,11,'dorm'),('博士后公寓C栋',120,11,'dorm'),
+        ('高级专家公寓A栋',96,5,'dorm'),('高级专家公寓C栋',98,5,'dorm'),('专家公寓',122,11,'dorm'),
+        ('西苑配套用房',93,1,'office'),('西苑服务站',92,1,'office'),('公交首末站',0,1,'office')]:
+        g=B[bid]
+        x,y,X,Y=g.bounds
+        zone='生活西区' if x<-400 else ('生活东区' if y<0 else '教学区')
+        if bid==0:zone='校园周边'
+        m=Mesh('06 '+zone+'配套',name,cad=bid,floors=floors)
+        fh=3.32 if kind=='dorm' else (5.1 if kind=='glazing' else 4.2)
+        h=block(m,g,floors,kind,'e3e1d7' if kind!='glazing' else 'fcf9f2','c2c6be',fh,openfloor=kind=='dorm')
+        if '食堂' in name and floors>1 and bid!=17:
+            # Broad canopies and second-storey terraces
+            cap=dil(g,1.4)
+            m.prism(cap,h+.55,.57,white,'cfd2cc',bottom=True)
+            if bid==18:
+                seen=set()
+                for a,b,d,v in edges(dil(g,1.01)):
+                    for t in seq(0,1,max(1,round(d/9.))):
+                        xx,yy=at(a,b,t)
+                        if xx>-37 or (round(xx),round(yy)) in seen:continue
+                        seen.add((round(xx),round(yy)))
+                        m.pole(xx,yy,.05,.38,h+.5,ivory,12)
+            else:edge_columns(m,dil(g,1.01),.05,h+.5,9,.38,ivory,True)
+            for a,b,d,n in edges(g.simplify(1.2)):
+                if d<10 or (bid==18 and max(a[0],b[0])>-37):continue
+                rail(m,offset(a,n,1.24),offset(b,n,1.24),fh+.25)
+                m.beam(offset(a,n,.6),offset(b,n,.6),fh-.09,1.72,.25,white)
+            cx=(x+X)/2
+            m.box(cx,y-1.1,4.36,16,4,.44,white)
+            m.box(cx,y-3.2,4.2,16,.3,2.3,'86534b')
+            sign(m,'food'+str(bid),name,cx,y-3.38,4.35,9,1.9,(1,0),white)
+            if bid==18:
+                from calibration import dining
+                dining(m)
+            paved(dil(g,5))
+        sc.finish(m)
+        if bid not in (17,66,92,93):sc.poi(name,(x+X)/2,(y+Y)/2,h*.45,max(95,round(max(X-x,Y-y)*1.44)),2.7,.48,zone)
+    # Independent phase model. With the more recent 2026 guide as the reference
+    # date these two sites are shown only as optional planning volumes.
+    future=Scene()
+    for name,bid,floors in [('西区17栋（校图待建）',124,9),('树人科技楼（校图待建）',16,4)]:
+        m=Mesh('90 待建参考',name,cad=bid,planning=True)
+        block(m,B[bid],floors,'glazing','e2eae6','c5deda',4.0 if bid==16 else 3.26,record=False)
+        future.finish(m)
+    future.save('model/Planning.glb')

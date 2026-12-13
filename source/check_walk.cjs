@@ -1,0 +1,90 @@
+const {chromium}=require('playwright-core')
+const {pathToFileURL}=require('node:url')
+const path=require('node:path')
+const fs=require('node:fs')
+const file=process.argv[2]||"校园地图.html"
+let server
+let base=file.startsWith('https://')?file:pathToFileURL(path.resolve(file)).href
+async function serveSite(){
+ const http=require('node:http')
+ const bind=path.resolve('site')
+ server=http.createServer((req,res)=>{
+  const pathname=new URL(req.url,'http://127.0.0.1').pathname
+  const s=path.resolve(bind,'.'+(pathname==='/'?'/index.html':pathname))
+  if(!s.startsWith(bind+path.sep)||!fs.existsSync(s)||!fs.statSync(s).isFile()){res.writeHead(404);return res.end()}
+  res.writeHead(200,{'Content-Type':s.endsWith('.js')?'application/javascript':s.endsWith('.html')?'text/html; charset=utf-8':'application/octet-stream'})
+  fs.createReadStream(s).pipe(res)
+ })
+ await new Promise(r=>server.listen(0,'127.0.0.1',r))
+ base='http://127.0.0.1:'+server.address().port+'/'
+}
+const errors=[]
+async function run(){
+ if(file==='--serve')await serveSite()
+ const ctx=await chromium.launchPersistentContext(path.resolve('.work/walk-profile'),{
+  executablePath:process.env.CHROME_BIN||(process.platform==='win32'?'C:/Program Files/Google/Chrome/Application/chrome.exe':'/usr/bin/google-chrome'),headless:true,acceptDownloads:false,
+  args:['--disable-background-networking','--no-first-run','--enable-webgl','--ignore-gpu-blocklist','--disable-sync','--disable-extensions','--enable-unsafe-swiftshader'],
+  viewport:{width:1430,height:850},deviceScaleFactor:1
+ })
+ try {
+  const p=ctx.pages()[0]||await ctx.newPage()
+  p.on('pageerror',e=>{errors.push(e);console.error(e)})
+  p.on('console',m=>{if(['error','warning'].includes(m.type()))console.log(m.type(),m.text().slice(0,360))})
+  p.on('request',req=>{if(/^https?:/.test(req.url())&&new URL(req.url()).origin!==new URL(base).origin)throw new Error('unexpected network origin')})
+  const response=await p.goto(base+'#fast&view=南门',{waitUntil:'domcontentloaded'})
+  if(base.startsWith('https://')) {
+      const expected=JSON.parse(fs.readFileSync('.work/site-index.json','utf8')).entry
+      if(!response?.ok()||await p.locator('script[src="./'+expected+'"]').count()!==1)throw Error('Public page does not match the release index')
+      console.log('Verified hosted entry',expected,response.status())
+  }
+  const shot=async key=>{
+    await p.waitForSelector('body[data-refined=true]',{timeout:60000})
+    await p.screenshot({path:'output/playwright/walk-'+key+'.png'})
+  }
+  await p.waitForSelector('body[data-ready=true]',{timeout:190000})
+  console.log((await p.locator('body').ariaSnapshot()).slice(0,620))
+  await shot("menu")
+  await p.getByRole("button",{name:"漫游",exact:true}).click()
+  await p.waitForSelector('#walk-ui:not([hidden])')
+  console.log((await p.locator('body').ariaSnapshot()).slice(0,300))
+  await shot("gate")
+  await p.keyboard.down("Shift")
+  await p.keyboard.down("w")
+  await p.waitForTimeout(1750)
+  await p.keyboard.up("w");await p.keyboard.up("Shift")
+  await p.waitForTimeout(700)
+  await shot("after")
+  await p.keyboard.press("t")
+  await p.waitForTimeout(500)
+  await shot("evening")
+  await p.keyboard.press("m")
+  await p.waitForSelector('#walk-ui[hidden]',{state:'attached'})
+  await p.getByRole("button",{name:"图书馆",exact:true}).last().click()
+  await p.keyboard.press("m")
+  await p.waitForSelector('#walk-ui:not([hidden])')
+  await shot("library")
+  await p.keyboard.press("m")
+  await p.waitForSelector('#walk-ui[hidden]',{state:'attached'})
+  await shot("restored")
+  if(process.argv.includes('--recent')){
+    await p.locator('#light').click()
+    for(const [name,key] of [['求是科技楼A座','qiushi'],['东二食堂','dining'],['文化活动中心','culture'],['教学六号楼','building6'],['勤奋广场','square']]){
+      await p.locator('#query').fill(name)
+      const result=p.locator('#results button').filter({hasText:name}).first()
+      await result.click({timeout:7000})
+      await p.waitForTimeout(800)
+      await shot(key)
+      console.log('Photo target',name)
+      if(key==='culture'||key==='qiushi'){
+        await p.getByRole('button',{name:'漫游',exact:true}).click()
+        await p.waitForSelector('#walk-ui:not([hidden])')
+        await shot(key+'-walk')
+        await p.keyboard.press('m')
+        await p.waitForSelector('#walk-ui[hidden]',{state:'attached'})
+      }
+    }
+  }
+  if(errors.length)throw new Error("JS errors")
+ }finally{await ctx.close();if(server)server.close()}
+}
+run().catch(e=>{console.error(e);process.exitCode=1})

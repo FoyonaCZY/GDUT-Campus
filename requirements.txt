@@ -1,0 +1,6 @@
+# Python 3.11. Optional export and PDF dependencies are isolated.
+numpy==1.26.4
+Pillow==13.0.0
+Shapely==2.2.0
+fonttools==4.69.1
+mapbox-earcut==2.1.0

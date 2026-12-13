@@ -1,0 +1,117 @@
+"""Reload native assets, audit placements, and trace the documented walking routes."""
+import json,re,traceback
+from pathlib import Path
+import unreal as u
+
+folder=Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
+report=folder/'Saved'/'GDUT-validation.json'
+source=json.loads((folder/'SourceArt'/'placements.json').read_text(encoding='utf8'))
+state=json.loads((folder/'Saved'/'GDUT-import.json').read_text(encoding='utf8'))
+wanted={m['id']:len(m['placements']) for m in source['meshes']}
+axes=state['axes']
+def xyz(p):return u.Vector(*[p[i]*s*100 for i,s in axes])
+def point(v):return [round(v.x,2),round(v.y,2),round(v.z,2)]
+summary={'native':[],'errors':[],'version':u.SystemLibrary.get_engine_version()}
+editor=u.get_editor_subsystem(u.UnrealEditorSubsystem)
+levels=u.get_editor_subsystem(u.LevelEditorSubsystem)
+actors=u.get_editor_subsystem(u.EditorActorSubsystem)
+
+def trace(world,a,b,complex=False):
+    return u.SystemLibrary.line_trace_single(world,xyz(a),xyz(b),u.TraceTypeQuery.TRACE_TYPE_QUERY1,complex,[],u.DrawDebugTrace.NONE,False)
+
+def audit(name):
+    if not levels.load_level('/Game/GDUT/'+name):
+        raise RuntimeError("Map load failed "+name)
+    objects=actors.get_all_level_actors()
+    world=editor.get_editor_world()
+    actual={};missing=[];checkpoints=[];sun=[];nanite=0;collisions=0;lamps=0;boundaries=0;assigned=0
+    note={'map':name,'actors':len(objects),'missing_materials':missing,'spawn':checkpoints,'sun':sun}
+    summary['native'].append(note)
+    for actor in objects:
+        if isinstance(actor,u.PlayerStart):
+            tag=str(actor.get_editor_property('player_start_tag'))
+            pos=actor.get_actor_location()
+            spawn_ok=False
+            for cm in (0,15,-15):
+                a=pos+u.Vector(cm,cm,-44)
+                b=pos+u.Vector(cm,cm,-170)
+                hit=u.SystemLibrary.line_trace_single(world,a,b,u.TraceTypeQuery.TRACE_TYPE_QUERY1,False,[],u.DrawDebugTrace.NONE,False)
+                if hit:
+                    spawn_ok=True
+                    break
+            checkpoints.append({'id':tag,'location':point(pos),'floor':spawn_ok})
+        if isinstance(actor,u.PointLight):lamps+=1
+        if isinstance(actor,u.DirectionalLight):
+            sun.append(str(actor.get_actor_rotation()))
+        for comp in actor.get_components_by_class(u.StaticMeshComponent):
+            mesh=comp.get_editor_property('static_mesh')
+            if not mesh:continue
+            match=re.search(r'CampusMesh_(\d+)',mesh.get_name())
+            if not match:
+                if isinstance(comp,u.InstancedStaticMeshComponent) and actor.get_actor_label()=='湖岸与地图边缘':
+                    boundaries+=comp.get_instance_count()
+                continue
+            idx=int(match[1])
+            count=comp.get_instance_count() if isinstance(comp,u.InstancedStaticMeshComponent) else 1
+            if idx not in actual:
+                body=mesh.get_editor_property('body_setup')
+                if body and body.get_editor_property('collision_trace_flag')==u.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE:collisions+=1
+                for j in range(comp.get_num_materials()):
+                    mat=comp.get_material(j)
+                    if not mat or '/Game/GDUT/Surfaces/' not in mat.get_path_name():missing.append([idx,j])
+                    else:assigned+=1
+                try:
+                    if u.get_editor_subsystem(u.StaticMeshEditorSubsystem).get_nanite_settings(mesh).get_editor_property('enabled'):nanite+=1
+                except Exception:pass
+            actual[idx]=actual.get(idx,0)+count
+    note.update(meshes=len(actual),placements=sum(actual.values()),nanite_meshes=nanite,complex_colliders=collisions,lamps=lamps)
+    note.update(boundary_segments=boundaries,surface_slots=assigned)
+    if assigned!=state['slots']:summary['errors'].append([name,'material slots',assigned,state['slots']])
+    if boundaries!=len(json.loads((folder/'SourceArt'/'limits.json').read_bytes())):summary['errors'].append([name,'limits',boundaries])
+    if collisions!=len(wanted):summary['errors'].append([name,'missing mesh collision',collisions])
+    if actual!=wanted:
+        summary['errors'].append([name,'counts',[(k,n,actual.get(k,0)) for k,n in wanted.items() if actual.get(k,0)!=n][:25]])
+    if {p['id'] for p in checkpoints}!={'Gate',*['Spot%02d'%i for i in range(2,17)]}:
+        summary['errors'].append([name,'missing start',len(checkpoints)])
+    if missing:summary['errors'].append([name,'missing materials',missing[:10]])
+    if not sun:summary['errors'].append([name,'no directional light'])
+    if name.endswith('Evening') and not lamps:summary['errors'].append([name,'no road lights'])
+    fail=[c['id']for c in checkpoints if not c['floor']]
+    if fail:summary['errors'].append([name,'floor',fail])
+    hit_tests=[]
+    for label,a,b,block in [
+        ('南门地坪',[447,1.68,628],[447,-.05,628],True),
+        ('正门平台',[435,6.4,565],[435,4.2,565],True),
+        ('图书馆平台',[256,6.3,140],[256,5.15,140],True),
+        ('图书馆外墙',[277,1.6,126],[247,1.6,126],True),
+        ('湖岸',[360,1.5,328],[325,1.5,328],True),
+        ('临水连桥',[265,.95,526],[265,-.4,526],True),
+        ('图书馆北梯',[268,4.1,113.6],[268,2.3,113.6],True),
+        ('图书馆南梯',[268,4.1,172.1],[268,2.3,172.1],True),
+        ('文活北侧平台',[31,3,-116.25],[31,1.65,-116.25],True),
+        ('文活南侧平台',[31,3,-76.25],[31,1.65,-76.25],True),
+        ('东二食堂外梯',[-31.94,6.1,-355.3],[-31.94,4.94,-355.3],True),
+        ('西区健身带旁',[-565,1.4,-502],[-481,1.4,-502],False),
+        ('田径场看台底层',[-253,1.4,-123],[-274,1.4,-123],False),
+        ('广工通道',[96,1.42,-185],[96,1.42,-243],False),
+        ('挑战路',[95.8,1.4,59],[95.8,1.4,-131],False),
+        ('西区',[ -588,1.4,-406.5],[-756,1.4,-406.5],False),
+        ('草坪球场',[-195,1.5,-38],[-195,1.5,-128],False)]:
+        result=trace(world,a,b)
+        hit_tests.append([label,result is not None,block])
+        if (result is not None)!=block:summary['errors'].append([name,label,'unexpected collision state'])
+    note['routes']=hit_tests
+    report.write_text(json.dumps(summary,ensure_ascii=False,indent=2),encoding='utf8')
+try:
+    mode=u.EditorAssetLibrary.load_blueprint_class('/Game/FirstPerson/Blueprints/BP_FirstPersonGameMode')
+    pawn=u.get_default_object(mode).get_editor_property('default_pawn_class')
+    summary['pawn']=pawn.get_path_name() if pawn else ''
+    if 'BP_FirstPersonCharacter' not in summary['pawn']:summary['errors'].append('Missing walking character')
+    audit('Campus');audit('CampusEvening')
+    summary['completed']=not summary['errors']
+except Exception:
+    summary['errors'].append(traceback.format_exc());summary['completed']=False
+finally:
+    report.write_text(json.dumps(summary,ensure_ascii=False,indent=2),encoding='utf8')
+    u.log('GDUT validation '+str(summary['completed']))
+    if not summary['completed']:u.log_error('GDUT failed checks: '+str(summary['errors'][:3]))

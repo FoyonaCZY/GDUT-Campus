@@ -1,0 +1,124 @@
+name: Campus
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: Rebuild main or restore the preceding published site
+        type: choice
+        default: deploy
+        options: [deploy, rollback]
+      revision:
+        description: Full active commit to revert (rollback only)
+        type: string
+        required: false
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    if: inputs.operation != 'rollback'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 24
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          cache: npm
+      - name: Check tracked sources
+        run: |
+          python tools/check_tree.py
+          python -m compileall -q source tools deploy Unreal/GDUTWalk/Tools
+          bash -n deploy/publish.sh
+      - name: Install build dependencies
+        run: |
+          if [ ! -f /usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc ]; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends fonts-noto-cjk
+          fi
+          command -v google-chrome
+          python -m pip install --only-binary=:all: -r requirements.txt
+          npm ci --ignore-scripts --no-audit --no-fund
+      - name: Build the campus and the public site
+        run: npm run build
+      - name: Test the publication boundary and walk through campus
+        run: npm test
+      - name: Verify UE input geometry and transforms
+        run: |
+          python source/unreal_data.py
+          python source/ue_collision.py
+          cp data/startpoints.json Unreal/GDUTWalk/SourceArt/starts.json
+          cp data/lamps.json Unreal/GDUTWalk/SourceArt/lamps.json
+          python source/check_source.py
+      - name: Preserve the exact tested site
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: campus-site
+          path: |
+            .work/campus.tar
+            .work/release.json
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 10
+          compression-level: 0
+
+  production:
+    needs: verify
+    if: >-
+      always() && !cancelled() && github.repository == 'FoyonaCZY/GDUT-Campus' &&
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
+      (needs.verify.result == 'success' || (github.event_name == 'workflow_dispatch' && inputs.operation == 'rollback'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    concurrency:
+      group: gdut-production
+      cancel-in-progress: false
+    environment:
+      name: production
+      url: https://gdut.czy.ee/
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: deploy
+      - name: Skip superseded revisions
+        id: branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          head="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)"
+          test -n "$head"
+          if [[ "$head" == "$GITHUB_SHA" ]]; then
+            echo "live=yes" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::A newer revision of main is already available."
+          fi
+      - name: Download the tested build
+        if: steps.branch.outputs.live == 'yes' && inputs.operation != 'rollback'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: campus-site
+          path: release
+      - name: Publish through the site-only receiver
+        if: steps.branch.outputs.live == 'yes'
+        env:
+          GDUT_DEPLOY_HOST: ${{ secrets.GDUT_DEPLOY_HOST }}
+          GDUT_DEPLOY_KEY: ${{ secrets.GDUT_DEPLOY_KEY }}
+          GDUT_DEPLOY_KNOWN_HOSTS: ${{ secrets.GDUT_DEPLOY_KNOWN_HOSTS }}
+          OPERATION: ${{ inputs.operation || 'deploy' }}
+          REVISION: ${{ inputs.revision }}
+        run: bash deploy/publish.sh "$OPERATION" "$REVISION"
+      - name: Confirm public HTTPS content
+        if: steps.branch.outputs.live == 'yes' && inputs.operation != 'rollback'
+        run: python3 deploy/check_live.py release/release.json

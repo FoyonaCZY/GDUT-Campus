@@ -1,0 +1,101 @@
+"""Capture the real editor viewport with ticking enabled, including TSR warm-up."""
+from pathlib import Path
+import json,time,traceback,os,sys,math
+import unreal as u
+
+ROOT=Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
+OUT=ROOT.parent.parent/'views'/'UE5'
+if os.environ.get('GDUT_TRIAL'):
+    OUT=ROOT.parent.parent/'.work'/'recent'/os.environ['GDUT_TRIAL']
+OUT.mkdir(parents=True,exist_ok=True)
+sys.path.insert(0,str(ROOT/'Tools'))
+import World
+metrics=ROOT/'Saved'/'GDUT-render.json'
+editor=u.get_editor_subsystem(u.UnrealEditorSubsystem)
+actors=u.get_editor_subsystem(u.EditorActorSubsystem)
+levels=u.get_editor_subsystem(u.LevelEditorSubsystem)
+keep=u.EditorPythonScripting
+keep.set_keep_python_script_alive(True)
+cat={'completed':False,'captures':[]}
+queue=[('Campus','南门','SouthGate'),('Campus','图书馆','Library'),('Campus','全校','Aerial'),
+       ('Campus','湖西步桥','Footbridge'),('Campus','中心田径场','Stadium'),
+       ('CampusEvening','南门','SouthGate_pm'),('CampusEvening','图书馆','Library_pm'),
+       ('CampusEvening','广工通道','EastRoad_pm')]
+survey={}
+if os.environ.get('GDUT_COMPARE'):
+    for line in (ROOT/'SourceArt'/'photo-cameras.txt').read_text(encoding='utf8').splitlines():
+        if line.strip():
+            k,fields=line.split('~')
+            survey[k]=list(map(float,fields.split(',')))
+    queue=queue[:5]+[('Campus',k,'Match_'+k) for k in survey]+queue[5:]
+if os.environ.get('GDUT_RENDER_LIMIT'):
+    queue=queue[:int(os.environ['GDUT_RENDER_LIMIT'])]
+class Session:
+    def __init__(self):
+        self.queue=iter(queue)
+        self.current=''
+        self.wait=1
+        self.task=None
+        self.start=time.monotonic()
+        self.phase='aim'
+        self.handle=None
+        self.path=None
+    def save(self):
+        metrics.write_text(json.dumps(cat,ensure_ascii=False,indent=2),encoding='utf8')
+    def close(self):
+        self.save()
+        if self.handle:u.unregister_slate_post_tick_callback(self.handle)
+        keep.set_keep_python_script_alive(False)
+    def tick(self,dt):
+        try:
+            now=time.monotonic()
+            if now-self.start>1200:raise TimeoutError('Timed out obtaining viewport render.')
+            if self.phase=='aim':
+                label,source,key=next(self.queue)
+                if label!=self.current:
+                    if not levels.load_level('/Game/GDUT/'+label):
+                        raise RuntimeError('Missing map '+label)
+                    self.current=label
+                    if os.environ.get('GDUT_TRIAL'):
+                        cat.setdefault('tuning',{})[label]=World.balance(label.endswith('Evening'))
+                    world=editor.get_editor_world()
+                    u.SystemLibrary.execute_console_command(world,'r.HighResScreenshotDelay 24')
+                    u.SystemLibrary.execute_console_command(world,'r.SkyLight.RealTimeReflectionCapture.TimeSlice 0')
+                if source in survey:
+                    x,y,h,yaw,pitch,fov=survey[source]
+                    self.camera=actors.spawn_actor_from_class(u.CameraActor,u.Vector(x*100,y*100,h*100),u.Rotator(roll=0,pitch=pitch,yaw=yaw-90))
+                    comp=self.camera.get_component_by_class(u.CameraComponent)
+                    comp.set_field_of_view(math.degrees(2*math.atan(math.tan(math.radians(fov)/2)*16/9)))
+                else:
+                    self.camera=next(actor for actor in actors.get_all_level_actors()
+                                     if isinstance(actor,u.CameraActor) and actor.get_actor_label()==source)
+                editor.set_level_viewport_camera_info(self.camera.get_actor_location(),self.camera.get_actor_rotation())
+                self.path=(OUT/(key+'.png')).resolve()
+                self.began=time.time()
+                cat['phase']='warm-up '+key;self.save()
+                self.wait=120 if cat['captures'] else 240
+                self.phase='wait'
+            elif self.phase=='wait':
+                self.wait-=1
+                if self.wait<0:
+                    self.task=u.AutomationLibrary.take_high_res_screenshot(2560,1440,str(self.path),self.camera,delay=.6,force_game_view=True)
+                    self.phase='shot'
+                    # The first call blocks while UE builds distance fields.
+                    # Begin the image write timeout after it returns.
+                    self.requested=time.monotonic()
+            elif self.phase=='shot':
+                if self.path.is_file() and self.path.stat().st_mtime>=self.began-.05 and self.path.stat().st_size>15000:
+                    cat['captures'].append(str(self.path))
+                    if self.path.name.startswith('Match_'):actors.destroy_actor(self.camera)
+                    self.phase='aim'
+                    self.save()
+                elif now-self.requested>90:raise TimeoutError('No image at '+str(self.path))
+        except StopIteration:
+            cat['completed']=True
+            cat['phase']='done'
+            self.close()
+        except Exception:
+            cat['error']=traceback.format_exc()
+            self.close()
+session=Session()
+session.handle=u.register_slate_post_tick_callback(session.tick)

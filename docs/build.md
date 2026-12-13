@@ -1,0 +1,54 @@
+# 本地构建与发布
+
+从仓库根目录运行命令。建议在空间充足的磁盘使用短路径，例如 `D:\Projects\GDUT-Campus`。脚本将模型、打包文件和虚幻派生数据写入工作区。首次构建会下载贴图，虚幻首次编译着色器可能需要较长时间。
+
+## 环境
+
+使用 Python 3.11 虚拟环境和 Node.js 24。Windows 使用本机中文字体。Ubuntu 安装 `fonts-noto-cjk`。也可把 `GDUT_FONT` 指向中文字体文件，集合索引由 `GDUT_FONT_INDEX` 指定。不同字体、几何库和图片编码器可能产生不同的字形和文件哈希。
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+npm ci --ignore-scripts
+npm run build
+npm test
+npm run serve
+```
+
+浏览器测试默认使用本机 Chrome，也可以指定 `CHROME_BIN`。运行 `npm run offline` 生成单文件离线版。建模脚本读入相对轮廓与路径，按程序生成外墙、标牌、道路、树木和设施。使用 `python tools/build.py blender` 可生成 Blender 文件，需另装匹配 Python 版本的 bpy 4.5。重新解析规划图时才需要 PyMuPDF 与放在 `reference/plan.pdf` 的公开公示图。
+
+## Windows 轻量版
+
+使用 [Godot 4.7](https://godotengine.org/download/windows/) 的 Forward+ 渲染器。生成贴图资源时需要正常的图形驱动。
+
+```powershell
+$env:GODOT_BIN = 'D:\Godot\Godot_v4.7.2-stable_win64_console.exe'
+npm run game
+& $env:GODOT_BIN --path game
+```
+
+使用 `tools/windows.ps1 -Target Godot -GodotTemplate <导出模板路径>` 可生成本地启动器和 PCK。分发前请随游戏提供 [Godot 许可与第三方声明](https://godotengine.org/license/)。
+
+## 虚幻第一人称原型
+
+本机测试环境为 UE 5.9，安装核心和 Templates and Feature Packs。脚本会从本机标准第一人称模板复制移动、鼠标和角色资源。生成的 Content 目录保留在本地。编辑过关卡后请在另一个干净目录生成更新版本，以便对比合并。
+
+```powershell
+$ue = 'D:\Epic Games\UE_5.9'
+npm run unreal
+.\Unreal\OpenCampus.ps1 -EngineRoot $ue -ImportOnly
+.\Unreal\VerifyWalking.ps1 -EngineRoot $ue -ApplyLighting -Render
+.\Unreal\BuildWalking.ps1 -EngineRoot $ue
+.\tools\windows.ps1 -Target Unreal
+```
+
+`OpenCampus.ps1` 会从模板生成本机 DefaultEngine.ini，创建白天和傍晚两个关卡并设置游戏模式。首次生成后运行一次带 `-ApplyLighting` 的验证脚本，保存光照和渲染所需的材质标记。只做检查时省略该参数。`-Render` 会在 `views/UE5` 生成对照截图。项目编辑、烘焙和 Windows 打包由本机完成。GitHub CI 核对虚幻导入所需的网格、坐标、边界和挂接关系。
+
+双击生成的虚幻漫游启动器可切换光照、画质和起点。WASD 走动，鼠标转向，Alt + F4 退出。可直接执行 `Unreal/Build/Windows/GDUTWalk.exe` 从默认起点进入。
+
+## 发布
+
+[Campus 流水线](../.github/workflows/campus.yml) 在拉取请求和推送到 main 时测试。生产任务只接受本仓库 main 上通过校验的构建。它取得测试时打包的同一份归档，校验摘要，使用独立 SSH 账号交给[站点接收程序](../deploy/receive.py)。服务器检查文件路径、类型、哈希和模型分块完整性，再以软链接原子切换。源站验证失败自动切回旧目录，公网随后独立核对全部文件。
+
+[部署配置与回滚](../deploy/README.md)包含新站点初始化、密钥边界及恢复入口。
