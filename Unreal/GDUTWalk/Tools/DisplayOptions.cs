@@ -61,11 +61,11 @@ sealed partial class WalkLauncher {
         Size size=sizes[sizeIndex];
         int q=quality;
         int[] levels={1,2,3,3,4};
-        int[] lumens={1,2,3,3,4};
-        int[] shadows={1,2,3,3,4};
-        int[] histories={100,125,125,150,200};
+        // An extra large history is expensive at native 1440p. Retain
+        // a larger history in the photography profile within the memory limit.
+        int[] histories={100,100,110,100,200};
         int[] pool={900,1400,1700,2048,2400};
-        string[] bias={"0.5","-0.5","-0.75","-1","-1.5"};
+        string[] bias={"0.5","-0.5","-0.75","-0.85","-1.5"};
         string[] error={"2.2","1.5","1.15","0.85","0.55"};
         string[] density={"0.65","0.88","1","1.18","1.35"};
         string[] sharpness={"0.31","0.35","0.32","0.27","0.20"};
@@ -73,8 +73,8 @@ sealed partial class WalkLauncher {
         int history=pixels>6000000?Math.Min(histories[q],125):histories[q];
         string cfg=String.Join(",",new[]{
             "sg.AntiAliasingQuality "+(q==0?2:q==4?4:3),
-            "sg.ShadowQuality "+shadows[q],
-            "sg.GlobalIlluminationQuality "+lumens[q],
+            "sg.ShadowQuality "+levels[q],
+            "sg.GlobalIlluminationQuality "+levels[q],
             "sg.ReflectionQuality "+levels[q],
             "sg.EffectsQuality "+levels[q],
             "sg.PostProcessQuality "+levels[q],
@@ -85,19 +85,43 @@ sealed partial class WalkLauncher {
             "r.AntiAliasingMethod 4",
             "r.Nanite.MaxPixelsPerEdge "+error[q],
             "r.Shadow.Virtual.ResolutionLodBiasDirectional "+bias[q],
-            "r.Lumen.Reflections.DownsampleFactor "+(q<=2?2:1),
-            "r.Lumen.ScreenProbeGather.DownsampleFactor "+new[]{32,32,24,16,16}[q],
-            "r.VolumetricCloud.ShadowMap.MaxResolution "+new[]{512,1024,1024,1536,2048}[q],
-            "r.VolumetricCloud.ShadowMap.RaySampleMaxCount "+new[]{32,48,48,72,128}[q],
-            "r.VolumetricFog.GridPixelSize "+new[]{18,16,13,11,8}[q],
-            "r.VolumetricFog.GridSizeZ "+new[]{48,64,80,96,128}[q],
-            "r.Shadow.Virtual.SMRT.RayCountDirectional "+new[]{3,6,6,8,12}[q],
-            "r.Shadow.Virtual.SMRT.SamplesPerRayDirectional "+new[]{3,4,4,6,8}[q],
+            "r.Lumen.Reflections.DownsampleFactor "+(q<4?2:1),
+            "r.Lumen.ScreenProbeGather.DownsampleFactor "+new[]{32,32,24,24,16}[q],
+            "r.VolumetricCloud.ShadowMap.MaxResolution "+new[]{128,160,192,192,2048}[q],
+            "r.VolumetricCloud.ShadowMap.RaySampleMaxCount "+new[]{8,10,12,12,128}[q],
+            "r.VolumetricFog.GridPixelSize "+new[]{18,16,16,16,8}[q],
+            "r.VolumetricFog.GridSizeZ "+new[]{48,64,72,80,128}[q],
+            "r.Shadow.Virtual.SMRT.RayCountDirectional "+new[]{3,4,4,5,12}[q],
+            "r.Shadow.Virtual.SMRT.SamplesPerRayDirectional "+new[]{3,3,4,4,8}[q],
             "r.MaxAnisotropy "+(q==0?8:16),
             "r.Streaming.PoolSize "+pool[q],
             "r.ViewDistanceScale "+density[q],
             "r.MotionBlurQuality 0","r.Tonemapper.Sharpen "+sharpness[q],
             "r.VSync 0","t.MaxFPS "+caps[frameIndex]});
+        if(q<4){
+            // World.py uses 1.8x final gather quality. UE 5.9 rounds the
+            // octahedral tracing resolution up to a power of two. Use an 8x8
+            // probe on this map, leaving the cinematic budget untouched.
+            cfg+=",r.VolumetricCloud.ViewRaySampleMaxCount "+new[]{24,32,36,40}[q];
+            if(q>0){
+                // Keep UE's default cloud history. Its experimental temporal
+                // path can lose the render target as the camera moves.
+                cfg+=",r.Lumen.ScreenProbeGather.TracingOctahedronResolution 6"+
+                     ",r.Lumen.Reflections.RadianceCache 1";
+            }
+            if(q>=2){
+                // Share cached lighting on rough reflections. Smooth surfaces
+                // still get dedicated rays. Use async compute where supported.
+                cfg+=",r.Lumen.ScreenProbeGather.ShortRangeAO.DownsampleFactor 2"+
+                     ",r.Lumen.ScreenProbeGather.ShortRangeAO.HorizonSearch.HZB 1"+
+                     ",r.Lumen.ScreenProbeGather.RadianceCache.ProbeResolution 16"+
+                     ",r.Lumen.ScreenProbeGather.RadianceCache.NumProbesToTraceBudget "+(q==2?112:128)+
+                     ",r.Lumen.Reflections.AsyncCompute 1";
+            }
+            // Keep the more expensive SMRT penumbra for native and photo.
+            if(q==1||q==2)cfg+=",r.Shadow.Virtual.ProjectionMethodDirectional 1"+
+                              ",r.Shadow.Virtual.PCSS.SampleCountDirectional "+(q==1?16:24);
+        }
         return " -ResX="+size.Width+" -ResY="+size.Height+(windowMode==1?" -windowed":" -fullscreen")+
                " -ExecCmds=\""+cfg+"\"";
     }
@@ -149,8 +173,18 @@ sealed partial class WalkLauncher {
         for(int i=0;i<presets.Length;i++){
             Restore(new[]{i,0,0,0,0});
             string line=Args(false,true);
-            if(!line.Contains("r.ScreenPercentage "+baseScale[i]+",")||line.Contains("-NoTextureStreaming"))
+            if(!line.Contains("r.ScreenPercentage "+baseScale[i]+",")||line.Contains("-NoTextureStreaming")||
+               line.Contains("ShadowMap.TemporalFiltering.NewFrameWeight"))
                 throw new InvalidOperationException("Invalid graphics profile "+i);
+            if(i==3&&(!line.Contains("r.ScreenPercentage 100,")||
+                      !line.Contains("r.Nanite.MaxPixelsPerEdge 0.85,")||
+                      !line.Contains("sg.GlobalIlluminationQuality 3,")||
+                      !line.Contains("r.ViewDistanceScale 1.18,")))
+                throw new InvalidOperationException("Invalid native preset");
+            if(i==4&&(line.Contains("r.Lumen.ScreenProbeGather.TracingOctahedronResolution ")||
+                      line.Contains("r.Shadow.Virtual.ProjectionMethodDirectional ")||
+                      !line.Contains("r.Lumen.Reflections.DownsampleFactor 1,")))
+                throw new InvalidOperationException("Cinematic profile overridden");
             outputs.Add(new {name=presets[i],arguments=line});
         }
         Restore(new[]{2,sizes.Count-1,5,3,1});

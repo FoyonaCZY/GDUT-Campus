@@ -14,7 +14,7 @@ FIXED=[
     'Unreal/GDUTWalk/GDUTWalk.uproject','Unreal/OpenCampus.ps1','Unreal/PrepareWalking.ps1',
     'Unreal/BuildWalking.ps1','Unreal/VerifyWalking.ps1','source/west_street.json','source/campus.ico',
     'source/native_assets.json','data/NOTICE.md','data/pbr/sources.json','tools/windows.ps1',
-    'tools/verify_map.py','docs/developer-map.md','game/Plan.png','data/locations.json',
+    'tools/verify_map.py','tools/bench_walk.py','docs/developer-map.md','game/Plan.png','data/locations.json',
     'data/native-detail.json','data/source-verification.json',
 ]
 FIXED+=['Unreal/GDUTWalk/Config/'+name for name in ('DefaultEngine.ini.in','DefaultInput.ini','DefaultGame.ini')]

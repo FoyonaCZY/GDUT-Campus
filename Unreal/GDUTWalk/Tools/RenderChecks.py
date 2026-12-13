@@ -38,7 +38,7 @@ if os.environ.get('GDUT_COMPARE'):
               'riseGreen','macEntrance','mcTurn','gate3','sportW','parkDeck',
               'exhibitTheatre','sevenPrint','sevenFruit','bakery','mobile101','iceWest',
               'showcase','well','lightEast','college','coffee','greenCenter',
-              'lobby','inside','rotA','linkA','passTech','longA',
+              'inside','rotA','linkA','passTech','longA',
               'techW','bridgeA','teaShot1','teaShot13','teaShot24','teaShot38',
               'teaShot53','teaShot72','teaShot86','roadShot58','roadShot82','roadShot122',
               'roadShot182','dShot35','dShot48','dShot72','dShot98','dShot121',
@@ -47,8 +47,8 @@ if os.environ.get('GDUT_COMPARE'):
               'palmSteps','fusion','Aroom','benches','cafeShop','blueGate','rainStand',
               'staffShot75','staffShot155','staffShot193','fourShot67','fourShot94','fourShot119',
               'mxNorth','westSideSteps','timber','gateN6','cornerN','displayWest','sideHall',
-              'showcase','firstDPillar','well2','parkTable','collegeRear','marketSide','ringSign','ringLane','teacherBread','westCorner',
-              'greenCenter','patriot','learner','lowerReturn','deck4','sportW'):
+              'firstDPillar','well2','parkTable','collegeRear','ringSign','ringLane','teacherBread','westCorner',
+              'patriot','learner','lowerReturn','deck4'):
         if k in survey:queue.append(('CampusNight',k,'Match_'+k+'_night'))
 # Use the real player origin and orientation for the launcher previews.
 # Save previews independently from survey screenshots so either set can be rerun.
