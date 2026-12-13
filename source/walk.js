@@ -168,8 +168,10 @@ export function setupWalking({camera,canvas,control,scene,groups,focus,exit,ente
    }
    exit()
  }
- function capture(){
-   if(isTouch||!canvas.requestPointerLock||document.pointerLockElement)return
+ // Claim the pointer only on a deliberate primary click inside the scene.
+ // A deep link, keyboard shortcut or delayed load must never grab it.
+ function capture(e){
+   if(!e.isTrusted||e.button!==0||!document.hasFocus()||isTouch||!canvas.requestPointerLock||document.pointerLockElement)return
    try{const p=canvas.requestPointerLock();p?.catch(()=>{hint.textContent='按住左键环顾　WASD 移动　M 地图'})}catch{hint.textContent='按住左键环顾　WASD 移动　M 地图'}
  }
  let dirty=true
@@ -200,9 +202,8 @@ export function setupWalking({camera,canvas,control,scene,groups,focus,exit,ente
      camera.clearViewOffset()
      keys.clear();place(dest);canvas.focus({preventScroll:true})
      previous=performance.now()
-     hint.textContent=isTouch?'左侧移动　右侧环顾':'WASD 移动　Shift 快走　鼠标环顾　T 光照　M 地图'
+     hint.textContent=isTouch?'左侧移动　右侧环顾':'WASD 移动　拖动环顾　单击锁定鼠标　T 光照　M 地图'
      requestAnimationFrame(loop)
-     capture()
    }catch(err){
      console.error(err);msg.hidden=true;unlock()
      $('walk').textContent='重试漫游'
@@ -290,7 +291,7 @@ export function setupWalking({camera,canvas,control,scene,groups,focus,exit,ente
  })
  function up(e){
     if(touch?.id===e.pointerId){joystick.set(0,0);touch=null}
-    if(drag?.id===e.pointerId){if(e.type==='pointerup'&&drag.travel<4&&e.pointerType==='mouse')capture();drag=null}
+    if(drag?.id===e.pointerId){if(e.type==='pointerup'&&drag.travel<4&&e.pointerType==='mouse')capture(e);drag=null}
  }
  canvas.addEventListener('pointerup',up);canvas.addEventListener('pointercancel',up)
  $('walk').onclick=walk

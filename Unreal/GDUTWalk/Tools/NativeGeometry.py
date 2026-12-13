@@ -8,7 +8,17 @@ import unreal as u
 WALKABLE=('00','01','02','03','04','05','06','07','08','13','20')
 CLOSE=('15','16','19','21')
 
+def glazing_collision(mesh):
+    # The screen and the glass guard are single sheets. The material is
+    # two-sided, but Chaos triangle queries need the collision flag as well.
+    body=mesh.get_editor_property('body_setup')
+    if body is None:
+        raise RuntimeError("Glazing mesh has no body setup")
+    body.set_editor_property('double_sided_geometry',True)
+
 def settings(mesh,layer):
+    if layer=='16':
+        glazing_collision(mesh)
     system=u.get_editor_subsystem(u.StaticMeshEditorSubsystem)
     opts=system.get_nanite_settings(mesh)
     if layer in CLOSE or layer=='14':

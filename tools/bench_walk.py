@@ -131,6 +131,8 @@ def benchmark(args):
     anchors = [max(args.warmup, 2), args.frames - 4]
     track = ','.join(f'{frame}:getall CapsuleComponent RelativeLocation' for frame in anchors)
     command = (f'"{GAME}" /Game/GDUT/{level}#{tag} -RenderOffscreen -windowed '
+               f'-DefaultViewportMouseCaptureMode=NoCapture '
+               f'-ini:Input:[/Script/Engine.InputSettings]:bCaptureMouseOnLaunch=False '
                f'-ResX={w} -ResY={h} -NoSplash -NoP4 -NoLiveCoding -NoSound -NoAnalytics '
                f'-NoScreenMessages -unattended -UserDir="{folder / "Local"}" '
                f'-abslog="{folder / "client.log"}" -seconds={120 + args.frames // 4} '

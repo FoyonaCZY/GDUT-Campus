@@ -29,6 +29,13 @@ async function run(){
  })
  try {
   const p=ctx.pages()[0]||await ctx.newPage()
+  // Browser regression runs should never request a real pointer grab.
+  await p.addInitScript(()=>{
+     window.__pointerRequests=0
+     Object.defineProperty(HTMLCanvasElement.prototype,'requestPointerLock',{
+         configurable:true,value(){window.__pointerRequests++;return Promise.resolve()}
+     })
+  })
   p.setDefaultTimeout(software?150000:45000)
   p.on('pageerror',e=>{errors.push(e);console.error(e)})
   p.on('console',m=>{if(['error','warning'].includes(m.type()))console.log(m.type(),m.text().slice(0,480));if(m.type()==='error')errors.push(m.text().slice(0,300))})
@@ -152,6 +159,8 @@ async function run(){
       await p.waitForSelector('#walk-ui[hidden]',{state:'attached'})
     }
   }
+  const requests=await p.evaluate(()=>window.__pointerRequests)
+  if(requests!==0)throw new Error('Unexpected pointer lock request while entering a walk')
   if(errors.length)throw new Error('JS errors: '+errors[0])
  }finally{await ctx.close();if(server)server.close()}
 }
