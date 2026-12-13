@@ -99,6 +99,10 @@ outer=union([s.buffer(w/2+6) for name,w,s,k in roads if k in ('outer','ring')])
 base=clean(union([outer,campus,park,rect(-365,-275,-193,-233),rect(-504,-338,-435,-224),rect(-235,-385,-144,-238),path([(96,-265),(96,-160)],80),path([(-580,-280),(-504,-178)],55)]).buffer(26,quad_segs=5).buffer(-20,quad_segs=5).simplify(.65))
 base=clean(union([Polygon(g.exterior) for g in parts(base)]))
 water=clean(water.intersection(base.buffer(-.45)).simplify(.26))
+# North crossings are constrained by both banks on the 2024 nadir view.
+# Share endpoints with the plan, the desktop walking surface and UE limits.
+footbridges=[((105.,231.),(139.,207.)),((206.,284.),(235.,261.)),
+             ((231.,526.),(285.,526.)),((277.,602.),(364.,602.))]
 built=[];reserved=[];plazas=[];plantbeds=[];talltrees=[];shrubs=[];pois=[]
 # The exclusion polygons are reused by the planting pass and the plan QA.
 def register(p):

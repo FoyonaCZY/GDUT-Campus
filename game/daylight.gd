@@ -181,27 +181,3 @@ func set_quality(index):
     vp.use_taa=true
     vp.texture_mipmap_bias=-.22 if on else .0
     print("Render: ",vp.size," × ",vp.scaling_3d_scale," TAA=",vp.use_taa," MSAA=",1<<vp.msaa_3d)
-
-func lake_material():
-    var mat=ShaderMaterial.new()
-    var sh=Shader.new()
-    sh.code="""shader_type spatial;
-render_mode cull_back, diffuse_burley, specular_schlick_ggx;
-varying vec3 pos;
-void vertex(){pos = (MODEL_MATRIX * vec4(VERTEX,1.0)).xyz;}
-void fragment(){
-    vec2 q=pos.xz;
-    float t=TIME*.61;
-    float a=sin(dot(q,vec2(1.9,3.8))+t);
-    float b=sin(dot(q,vec2(3.7,8.1))+t*1.57+a*.86);
-    float c=sin(dot(q,vec2(-8.1,4.2))+t*.88+b*.6);
-    float d=sin(dot(q,vec2(5.0,22.6))+t*1.8+1.7*c);
-    vec2 u=vec2(a*.009+b*.014+c*.009,b*.011+d*.009+a*.012);
-    NORMAL=normalize((VIEW_MATRIX * vec4(normalize(vec3(u.x,1.,u.y)),0.)).xyz);
-    ALBEDO=vec3(.047,.109,.089)*(.92+.07*b+.035*c);
-    ROUGHNESS=.155+.028*b;
-    METALLIC=.21;
-    SPECULAR=.77;
-}"""
-    mat.shader=sh
-    return mat

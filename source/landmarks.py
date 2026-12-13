@@ -112,9 +112,14 @@ def library(sc):
         for k in range(9):
             u,v=spans[k:k+2]
             # Perimeter screening around the roof terrace
-            m.wall(pt(u,.58),pt(v,.58),35.47,2.34,'edf0ed','copper',1,.5)
+            # The upper terrace is open behind the horizontal aluminium louvres.
+            for z in seq(35.55,37.76,10):m.beam(pt(u,.59),pt(v,.59),z,.145,.089,'e2e1d9')
+            for t in seq(u,v,round((v-u)/1.93))[:-1]:
+                m.box(*pt(t,.51),35.49,.089,.089,2.39,'d8d7cf')
             m.beam(pt(u,.54),pt(v,.54),37.77,.22,.19,'e5e3da')
             m.beam(pt(u,-.1),pt(u,-5.4),35.8,.26,1.96,palette[(k+side)%6])
+            if k not in (0,4,8):
+                m.beam(pt(u+.32,-2.4),pt(v-.38,-2.4),35.86,.17,1.18,palette[(k+side+1)%6])
         for e in ([1,4,7] if side in (0,2) else [2,4]):
             s=(spans[e]+spans[e+1])/2
             w=12.3 if e==4 else 7.5
@@ -156,6 +161,18 @@ def library(sc):
     for i in range(-3,4):
         m.box(X-6.34,cy+i*1.95,5.56,.25,1.81,3.83,'60818a')
         m.box(X-6.17,cy+i*1.95,5.56,.13,.11,3.83,'bfced2')
+    # Recessed automatic doors and warm ceiling slats.
+    for j in range(7):
+        yy=cy+(j-3)*1.95
+        m.box(X-6.14,yy,8.84,.24,1.93,.245,'35444c')
+        for d in (-.78,.78):
+            m.box(X-6.09,yy+d,6.14,.064,.045,1.39,'c7ccc4')
+        m.box(X-6.045,yy,6.82,.043,1.78,.093,'c0cdd0')
+    for j in range(18):
+        m.beam((X-6.29,cy-6.4+j*.752),(X-.15,cy-6.4+j*.752),10.94,.062,.085,'9f8262')
+    for sy0 in [cy-7.14,cy+7.14]:
+        m.box(X-3.9,sy0,5.55,.45,.45,2.6,'354c52')
+        m.box(X-3.9,sy0,8.13,.46,.46,.085,'928b76')
     sc.finish(m)
     sc.poi('图书馆',cx,cy,16,181,1.04,.31,'地标','工大魔方 校史馆 图书馆 GDUT Library')
     # Fan-shaped western forecourt and striped eastern forecourt.
@@ -175,14 +192,8 @@ def library(sc):
     for angle in (2.33,2.83,3.2,3.68,4.3,1.93,1.34):
         c=path([(cx,cy),(cx+cos(angle)*135,cy+sin(angle)*135)],6.5)
         m.surface((c&g)-area,.203,'plaza','d4d3d9')
-    # A boardwalk follows the actual western bank.
-    arc=lake.buffer(5).difference(lake.buffer(.85)).intersection(rect(105,103,261,260))
-    m.poly(arc,.21,'a88866','pavers',3)
-    for a,b,d,v in edges(arc):
-        if d>1 and Point(at(a,b,.5)).distance(lake)<1.25:rail(m,a,b,.21,.93,'7c6853')
-    reserve(arc)
     sc.finish(m)
-    sc.poi('团结湖',283,328,0,275,.56,.53,'地标','人工湖 湖心')
+    sc.poi('团结湖',261,266,3.5,133,.74,.36,'地标','人工湖 湖心')
     sc.poi('勤奋广场',403,137,2,145,-.78,.58,'地标','创新大道')
     m=Mesh('01 校园地标','勤奋广场 · 环带与树阵')
     # 001, top-down. Only the two inner circles are complete. The lower
@@ -244,6 +255,8 @@ def south(sc):
                         p=offset(at(a,b,t+.054),v,reach+.09)
                         m.beam(u,p,j*4.55+.48,.69,.51,'586631')
                         m.beam(u,p,j*4.55+.89,.61,.39,'aa4569')
+        from entrances import civil_facade
+        civil_facade(m,g,bid)
         top=clean(dil(g,1.45))
         m.prism(top,29.7,.77,'b4ac9d','c1bcb0',bottom=True)
         m.poly(top,30.49,'aaa9a4','roof')
@@ -252,7 +265,8 @@ def south(sc):
         sc.poi(name,(x+X)/2,(y+Y)/2,14,130,-1.07,.34,'地标')
         sc.finish(m)
     m=Mesh('01 校园地标','行政楼临水连廊')
-    m.prism(rect(311,449,344,488),4.75,.5,'b9b9af',ivory,bottom=True)
+    from entrances import civil_link
+    civil_link(m)
     for j in range(1,6):
         m.box(341,468,4.55*j-.2,6.13,40,.45,'cabeac')
         rail(m,(338,449),(338,488),4.55*j+.2)
@@ -326,6 +340,8 @@ def south(sc):
                 return (408+u,557.014+u*.5/3.8,23.3-v-u*.21/3.8)
             m.face([sp(i),sp(i+2),sp(i+3)],'fbe14d','fabric')
     for sx,sy in [(402,399),(417,477),(413,530)]:tree(sx,sy,'palm',1.03,.07)
+    for sx,sy in [(405,528),(420,526),(415,533),(410,532),(410,524.6),(420,532.2),(407.4,530.8)]:
+        tree(sx,sy,'palm',1.18,.05)
     reserve(deck);reserve(rect(350,360,480,630))
     sc.finish(m)
     m=Mesh('01 校园地标','南门 · 跨楼网架')

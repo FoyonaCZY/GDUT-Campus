@@ -15,6 +15,7 @@ from shapely.ops import unary_union as union
 from shapely import set_precision,make_valid,affinity
 from textures import materials
 from pbr import sets,basis
+import ground_light
 
 def parts(g):
     if g.is_empty:return
@@ -230,11 +231,18 @@ class Scene:
             if b.uv:
                 assert len(b.uv)==len(pos)*2,(key,m.name)
                 uv=np.frombuffer(b.uv,np.float32).reshape(-1,2)
+                if key=='sprig':
+                    normals=np.frombuffer(b.leaf_normals,np.float32).reshape(-1,3)
+                    assert len(normals)==len(pos)
+                    attrs['NORMAL']=self.acc(normals,5126)
                 if key in sets:
                     normals,tangents=basis(pos,uv,ix)
                     attrs['NORMAL']=self.acc(normals,5126)
                     attrs['TANGENT']=self.acc(tangents,5126,'VEC4')
                 attrs['TEXCOORD_0']=self.acc(uv,5126,'VEC2')
+                if key in ground_light.GROUND:
+                    world=np.frombuffer(b.verts,np.float32).reshape(-1,3)
+                    attrs['TEXCOORD_1']=self.acc(ground_light.coords(world,template),5126,'VEC2')
             prims.append(dict(attributes=attrs,indices=it,material=self.material(key)))
         k=self.add('meshes',dict(name=m.name,primitives=prims))
         if not template:
@@ -249,6 +257,8 @@ class Scene:
     def save(self,file):
         while len(self.data)%4:self.data.append(0)
         self.g['buffers']=[{'byteLength':len(self.data)}]
+        if '12 校外远景' in self.groups:
+            self.g['asset']['copyright']='Surroundings: © OpenStreetMap contributors · Overture Maps · Q. Shi et al. / ODbL. See github.com/FoyonaCZY/GDUT-Campus/blob/main/data/NOTICE.md'
         data=json.dumps(self.g,ensure_ascii=False,separators=(',',':')).encode('utf8')
         data+=b' '*(-len(data)%4)
         with open(file,'wb') as f:

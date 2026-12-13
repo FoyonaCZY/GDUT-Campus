@@ -147,7 +147,7 @@ func _draw():
     button(Rect2(x+569,gy+189,159,60),"脚步声   "+("开" if game.walker.sound else "关"),"audio")
     button(Rect2(x+741,gy+189,151,60),"光照   "+("傍晚" if game.daylight.evening else "晴天"),"light")
     button(Rect2(w-173,gy+189,117,60),"退出","quit")
-    label(Vector2(x,h-23),"实景参考  广东工业大学图库      ·      材质与天空  Poly Haven",13,Color(.78,.84,.85,.87))
+    label(Vector2(x,h-23),"实景参考  广东工业大学图库    ·    材质  Poly Haven    ·    校外轮廓  © OpenStreetMap contributors · Overture · Q. Shi et al.",13,Color(.78,.84,.85,.87))
 
 func _gui_input(event):
     if state=="walk" or state=="load":return

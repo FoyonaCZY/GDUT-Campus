@@ -75,14 +75,29 @@ def teaching_end(m):
         m.pole(x-1.92,sy,.11,.345,16.6,'ebe5d9',14)
     for i in range(2):
         m.box(129.16,y+5.84+12*i,16.93,3.69,9.8,.28,'b4af73')
-    # Restore the raised walkway in the north-west projection recorded
-    # in the site plan. Stop the columns clear of the live intersection.
-    corridor=rect(128.1,-141.56,134.91,-130.31)
+    # 046 and the pedestrian bridge alignment across the ring road.
+    # Keep both bearings off the carriageway. The landing is approximate.
+    corridor=rect(128.1,-175.24,134.91,-130.31)
     m.prism(corridor,7.84,.62,'bbb88c','c9c8b6',bottom=True)
     for sx in [128.4,134.53]:
-        rail(m,(sx,-141.56),(sx,-131.24),8.46,1.12,'cdcebd',True)
-        for sy in (-140.0,-135.7,-131.67):m.box(sx+.07,sy,.05,.51,.54,7.81,'edece4')
-    rail(m,(128.2,-141.47),(134.87,-141.47),8.46,1.11,'bdbca7',True)
+        lo=-175.18 if sx<130 else -171.07
+        rail(m,(sx,lo),(sx,-131.24),8.46,1.12,'cdcebd',True)
+        m.beam((sx,lo),(sx,-131.24),8.68,.09,.073,'8eac9c')
+        m.beam((sx,-174.95),(sx,-131.16),7.71,.6,.34,'c1bba6')
+        for sy in (-174.,-164.9,-140.0,-135.7,-131.67):
+            m.box(sx+.07,sy,.05,.51,.54,7.81,'edece4')
+            m.box(sx+.07,sy,7.62,.92,.71,.27,'dddacd')
+    rail(m,(128.2,-175.15),(134.87,-175.15),8.46,1.11,'bdbca7',True)
+    from entrances import slim_stair
+    slim_stair(m,(157.2,-173.15),(147.11,-173.15),3.65,.15,4.31)
+    m.box(146.05,-173.15,3.92,2.23,3.72,.39,'c6c3b9')
+    for sign1 in (-1,1):
+        yy=-173.15+sign1*1.835
+        m.box(146.08,yy,.1,.31,.34,3.89,'dbd6c7')
+        rail(m,(144.96,yy),(147.11,yy),4.31,1.10,'a2aaa8',True)
+    slim_stair(m,(144.99,-173.15),(134.86,-173.15),3.65,4.31,8.46)
+    for sy in (-174.7,-171.6):
+        m.box(140.23,sy,.06,.32,.32,5.86,'ddd8ca')
     for j in range(3):
         m.box(129.1,y+13,4.21*(j+1)+.11,.55,9.7,3.6,'deddd8')
     for i in range(4):

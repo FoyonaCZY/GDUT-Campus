@@ -64,6 +64,8 @@ def audit(name):
                     if u.get_editor_subsystem(u.StaticMeshEditorSubsystem).get_nanite_settings(mesh).get_editor_property('enabled'):nanite+=1
                 except Exception:pass
             actual[idx]=actual.get(idx,0)+count
+            if mesh.get_name().startswith('CampusMesh_') and source['meshes'][idx]['layer'].startswith('12 '):
+                if str(comp.get_collision_profile_name())!='NoCollision':summary['errors'].append([name,'scenery must not block',idx])
     note.update(meshes=len(actual),placements=sum(actual.values()),nanite_meshes=nanite,complex_colliders=collisions,lamps=lamps)
     note.update(boundary_segments=boundaries,surface_slots=assigned)
     if assigned!=state['slots']:summary['errors'].append([name,'material slots',assigned,state['slots']])
@@ -85,6 +87,12 @@ def audit(name):
         ('图书馆平台',[256,6.3,140],[256,5.15,140],True),
         ('图书馆外墙',[277,1.6,126],[247,1.6,126],True),
         ('湖岸',[360,1.5,328],[325,1.5,328],True),
+        ('图书馆西桥',[122,.95,219],[122,-.43,219],True),
+        ('半岛步桥',[220.5,.95,272.5],[220.5,-.43,272.5],True),
+        ('半岛游径',[265.9,.73,293.25],[265.9,.10,293.25],True),
+        ('教六桥面',[131.7,9.33,-154],[131.7,8.01,-154],True),
+        ('教六桥下净空',[153.,1.62,-154.],[121.,1.62,-154.],False),
+        ('东一食堂平台',[171.16,6.12,-534.3],[171.16,4.89,-534.3],True),
         ('临水连桥',[265,.95,526],[265,-.4,526],True),
         ('图书馆北梯',[268,4.1,113.6],[268,2.3,113.6],True),
         ('图书馆南梯',[268,4.1,172.1],[268,2.3,172.1],True),

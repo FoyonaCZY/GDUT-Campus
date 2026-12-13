@@ -35,12 +35,15 @@ def prepare(gl, data, manifest, root):
         return len(acc)-1
     images=root/'Textures'
     images.mkdir(exist_ok=True)
+    filenames=[]
     for i,im in enumerate(gl['images']):
         v=old_views[im['bufferView']]
         raw=data[v['byteOffset']:v['byteOffset']+v['byteLength']]
         im['bufferView']=chunk(raw)
         fn='CampusTex_%03d%s'%(i,'.png' if im['mimeType']=='image/png' else '.jpg')
         (images/fn).write_bytes(raw)
+        filenames.append(fn)
+    (root/'texture-files.json').write_text(json.dumps(filenames+['Lake_Ripple_N.png']),encoding='utf8')
     def texture(texinfo):
         if texinfo is None:return None
         return gl['textures'][texinfo['index']]['source']
@@ -50,6 +53,7 @@ def prepare(gl, data, manifest, root):
         meta.append(dict(id=k,title=m['name'],mask=m.get('alphaMode')=='MASK',two_sided=bool(m.get('doubleSided')),
             albedo=texture(pbr.get('baseColorTexture')),normal=texture(m.get('normalTexture')),
             orm=texture(pbr.get('metallicRoughnessTexture')),roughness=pbr['roughnessFactor'],
+            contact=texture(m['occlusionTexture']) if m.get('occlusionTexture',{}).get('texCoord')==1 else None,
             metal=pbr['metallicFactor']))
     for i,mesh in enumerate(gl['meshes']):
         slots=[]
@@ -63,7 +67,11 @@ def prepare(gl, data, manifest, root):
             uv=src(attrs['TEXCOORD_0']) if 'TEXCOORD_0' in attrs else None
             if 'NORMAL' in attrs:
                 normals=src(attrs['NORMAL'])
-                tangent=src(attrs['TANGENT'])
+                if 'TANGENT' in attrs:tangent=src(attrs['TANGENT'])
+                else:
+                    t=np.cross(normals,[0.,0.,1.])
+                    t/=np.maximum(np.linalg.norm(t,axis=1)[:,None],1.e-8)
+                    tangent=np.column_stack([t,np.ones(len(t))]).astype('f4')
             else:
                 # Vertices of our box geometry are indexed. Do not average across
                 # perpendicular faces: the original GLB, too, uses flat shading.
@@ -99,6 +107,8 @@ def prepare(gl, data, manifest, root):
             p['attributes']={'POSITION':add(pos,'VEC3',pos=True),'NORMAL':add(normals,'VEC3'),
                              'TANGENT':add(tangent,'VEC4'),'TEXCOORD_0':add(uv,'VEC2'),
                              'COLOR_0':add(col,'VEC4',normalized=True)}
+            if 'TEXCOORD_1' in attrs:
+                p['attributes']['TEXCOORD_1']=add(src(attrs['TEXCOORD_1']),'VEC2')
             p['indices']=add(ix.ravel().astype('u2' if len(pos)<65536 else 'u4'),'SCALAR')
         manifest['meshes'][i]['slots']=slots
     gl['accessors']=acc;gl['bufferViews']=views

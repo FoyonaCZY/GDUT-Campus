@@ -27,6 +27,9 @@ def build(draft=False):
             t=time.time()
             task(sc)
             print(task.__name__,round(time.time()-t,2),sc.ntri,flush=True)
+    if not draft:
+        import ground_light
+        ground_light.make(sc)
     sc.save('model/GDUT.glb')
     Path("data/locations.json").write_text(json.dumps(sc.landmarks,ensure_ascii=False,indent=1),encoding='utf8')
 if __name__=='__main__':build('--draft' in sys.argv)

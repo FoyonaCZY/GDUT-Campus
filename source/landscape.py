@@ -85,7 +85,7 @@ def streets(sc):
     asphalt=clean((union(pieces)&plot).buffer(5.9,quad_segs=8).buffer(-5.9,quad_segs=8).simplify(.085))
     walk=clean((union(walks)&plot)-asphalt)
     cycle=clean((union(ribbons)&asphalt)-asphalt.buffer(-2.42))
-    # The red cycling strips on the north-south spine turn blue at the junctions.
+    # Continuous coloured surfaces around the two main junctions.
     crossing=union([rect(53,-195,138,75),rect(62,38,126,75)])
     cycle=clean((cycle-crossing)|((asphalt-asphalt.buffer(-3.52))&crossing))
     spine=rect(87.09,-138.22,104.51,49.1)
@@ -144,14 +144,8 @@ def streets(sc):
                 for u in [.25,.5,.75]:
                     pt=q.interpolate(u,normalized=True)
                     m.pole(pt.x,pt.y,-2,.77,1.57,'a1a297')
-    # Pedestrian connection between the library's fan-shaped plaza and the woods.
-    for a,b in [((151,202),(134,264)),((178,273),(213,222)),((231,526),(285,526)),((277,602),(364,602))]:
-        bridge=path([a,b],3.66)
-        m.prism(bridge,-.23,.44,'838174','b09274',bottom=True)
-        for side in [-1,1]:
-            n=perp(a,b);rail(m,offset(a,n,side*1.74),offset(b,n,side*1.74),.21,1,'725649',True)
-        for t in seq(0,1,76):m.beam(offset(at(a,b,t),n,-1.8),offset(at(a,b,t),n,1.8),.21,.034,.019,'66534a')
-        reserve(bridge)
+    from waterfront import bridges
+    bridges(m)
     sc.finish(m)
     sc.poi('创新大道',359.6,244,3,110,.15,.23,'道路')
     sc.poi('知行大道',226,67.1,4,156,-1.22,.27,'道路')
@@ -163,7 +157,7 @@ def terrain(sc):
     m.prism(base,-12,10.7,'8a8679','738979',bottom=True)
     soil=clean(base-water)
     for a,b,d,v in edges(soil):m.wall(a,b,-1.31,1.31,'ffffff','wall',d/4,.35)
-    m.surface(soil,0,'lawn','a3efb3')
+    m.surface(soil,0,'lawn','a5d79f')
     natural=clean(union(G)&soil)
     m.surface(natural,.021,'lawn')
     land.natural=natural
@@ -205,6 +199,8 @@ def terrain(sc):
 def ground(sc):
     streets(sc)
     terrain(sc)
+    from waterfront import promenade
+    promenade(sc)
     m=Mesh('08 道路桥梁','楼前铺装与草坪')
     # Inset pedestrian aprons and courtyard walkways avoid z-fighting with streets.
     blocks=union(built)

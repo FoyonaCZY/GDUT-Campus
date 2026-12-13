@@ -7,7 +7,7 @@ from shapely.geometry import Point,Polygon
 from shapely.ops import unary_union
 from shapely import get_parts
 
-bridges=[((151,202),(134,264)),((178,273),(213,222)),((231,526),(285,526)),((277,602),(364,602))]
+from layout import footbridges as bridges
 openings=union([LineString([a,b]).buffer(2.14) for a,b in bridges]+
                [l.buffer(w*.5+2.1) for _,w,l,k in roads if l.intersects(water)]+
                [rect(271,398,352,545),rect(348,373,375,536)])

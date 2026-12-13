@@ -34,7 +34,7 @@ func _ready():
     view=Camera3D.new()
     view.current=true
     view.near=.046
-    view.far=2350
+    view.far=4200
     view.fov=67.0
     add_child(view)
     footsteps=AudioStreamPlayer.new()

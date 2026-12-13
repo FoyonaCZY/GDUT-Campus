@@ -106,16 +106,34 @@ def generate():
                 for i in range(nx):
                     x1=int(x+i*(X-x)/nx);y1=int(y+j*(Y-y)/ny)
                     x2=int(x+(i+1)*(X-x)/nx);y2=int(y+(j+1)*(Y-y)/ny)
-                    v=r.randrange(-16,19)
-                    if r.random()<.08:v+=24
-                    if k=='screen':v-=13
-                    col=(max(16,64+v),max(24,88+v),max(28,98+v))
-                    if r.random()<.22 and k!='screen':col=(115+v,132+v,133+v)
-                    rec(x1+3,y1+4,x2-3,y2-3,col)
-                    rec(x1+2,y1+2,x2-2,y1+3,'#a9b6b3')
-                    rec(x1+2,y1+2,x1+3,y2-2,'#a3aaa7')
-                    if r.random()<.3:
-                        rec(x1+5,y1+5,x2-4,y1+int((y2-y1)*r.uniform(.1,.48)),(143+v,153+v,147+v))
+                    # A related set of panes belongs to the same opening.
+                    # Keep the glazing gradient continuous through its transoms.
+                    u=(i//3)+5*(j//3)+int(x/384)
+                    shade=(u*31+11)%17-9
+                    sky=[11,3,-8][j%3]
+                    if k=='screen':shade=shade*.45-13;sky*=.4
+                    if k=='dorm':shade-=12
+                    if k=='office':shade-=7
+                    v=int(shade+sky+r.uniform(-3.,3.))
+                    base=(64,87,99) if k!='screen' else (71,94,109)
+                    col=tuple(max(24,min(148,n+v)) for n in base)
+                    darkcol=tuple(int(t*.53)for t in col)
+                    rec(x1+2,y1+2,x2-3,y2-3,col)
+                    # Deep reveal, a thin top reflection and lower gasket.
+                    rec(x1+3,y1+3,x2-3,y1+7,darkcol)
+                    rec(x1+3,y2-6,x2-3,y2-3,tuple(int(z*.8)for z in col))
+                    rec(x1+1,y1+3,x1+2,y2-2,'#8e999a' if k!='screen' else '#63727c')
+                    rec(x1+2,y1+1,x2-2,y1+2,'#849297' if k!='screen' else '#66757b')
+                    if k in ('dorm','office','glazing') and (u*37+i//2)%8 in (2,4,7):
+                        # Overlapping curtain pleats, interrupted below the transom.
+                        start=y1+8 if j%3 else y1+(y2-y1)//2
+                        limit=x2-4 if i%3!=1 else x1+(x2-x1)//2
+                        for sx in range(x1+6,limit,4):
+                            v0=round(136+shade+15*np.sin((sx-x1)*.23)+6*np.sin((sx-x1)*.09))
+                            rec(sx,start,min(limit,sx+3),y2-7,(v0-4,v0+4,v0+6))
+                    if k=='office' and j==0:
+                        rec(x1+3,y2-7,x2-3,y2-2,'#242f33')
+                        if i%4==2:rec(x1+8,y2-12,x2-5,y2-8,'#607376')
         if k=='glazing' or k=='screen':
             glass(0,0,w,h,12,6)
             if k=='screen':
@@ -123,7 +141,7 @@ def generate():
                     rec(x,0,x+2,h,'#889597')
                     for y in range(0,h,256):
                         rec(x+1,y+1,x+126,y+19,'#475354')
-                for y in range(0,h,5):d.line((0,y,w,y),'#7a8582',1)
+                for y in range(0,h,5):d.line((0,y,w,y),'#667375',1)
         if k=='office':
             glass(0,42,w,293,16,3)
             rec(0,293,w,302,'#989792')
@@ -148,6 +166,16 @@ def generate():
                 rec(x+293,288,x+317,293,'#93715f')
         a=np.array(im).astype(float)
         a+=noise(h,w,[(13,3),(128,3),(384,2)])[:,:,None]
+        # Small tile joints and streaks concentrate below the open gallery.
+        if k in ('office','dorm'):
+            period=32 if k=='office' else 36
+            a[::period,:]*=.96
+            a[:,::period]*=.95
+            w0=(np.arange(w)/(w-1.0))
+            depth=np.cos(w0*2*np.pi*16)**24
+            a+=(-10*depth[None,:]*np.exp(-np.arange(h)[:,None]/120.))[:,:,None]
+        elif k=='glazing':
+            a*=np.tile(np.linspace(.79,1.05,h//2),2)[:,None,None]
         if k in ('office','dorm'):
             a*=np.minimum(1,.57+np.arange(h)/310)[:,None,None]
         save(k,a)

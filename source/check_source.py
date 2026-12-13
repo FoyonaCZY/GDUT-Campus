@@ -71,12 +71,19 @@ for i,r in enumerate(d['meshes']):
             c=acc(g2,b2,b['attributes'][attr])
             assert np.all(np.isfinite(c))
             if attr in a['attributes']:assert np.array_equal(c[tri2],acc(g1,b1,a['attributes'][attr])[tri1])
+        if 'TEXCOORD_1' in a['attributes']:
+            uv0=acc(g1,b1,a['attributes']['TEXCOORD_1'])
+            uv1=acc(g2,b2,b['attributes']['TEXCOORD_1'])
+            assert np.allclose(uv0[tri1],uv1[tri2]) and uv1.min()>=0 and uv1.max()<=1
         ns=acc(g2,b2,b['attributes']['NORMAL'])
         assert np.allclose(np.linalg.norm(ns,axis=1),1.,atol=.00005)
 assert len(placements)==sum('mesh' in n for n in g1['nodes'])
 assert len(starts)==16 and len(limits)>200
+images=json.loads((root/'texture-files.json').read_bytes())
+assert len(images)==len(g2['images'])+1 and len(set(images))==len(images)
+assert all((root/'Textures'/file).is_file()for file in images)
 summary={'meshes':len(d['meshes']),'placements':len(placements),'unique_model_triangles':faces,
-         'transformation_tests':check_axes(placements),'source_texture_files':len(list((root/'Textures').glob('*'))),
+         'transformation_tests':check_axes(placements),'source_texture_files':len(images),
          'start_count':len(starts),'shoreline_and_edge_segments':len(limits),'input_sha256':d['sha256']}
 print(json.dumps(summary,indent=2))
 Path('data/source-verification.json').write_text(json.dumps(summary,indent=2),encoding='utf8')

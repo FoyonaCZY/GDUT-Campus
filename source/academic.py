@@ -25,8 +25,15 @@ def teaching(sc):
                 m.box(px,py,h+.76,6.1,5.8,2.15,'d1d4bb')
                 m.box(px,py,h+2.91,6.45,6.2,.3,'a6ae85','d9dac9')
         for sx in seq(x+4,X-4,round((X-x)/43)):
-            column_grid(m,(sx,y+1.2),(sx,y+10),1,h+.76,2.7,.24,'bcc39c',False)
-            m.box(sx,y+5.6,h+3.41,.73,11,.62,'b5bc92')
+            # All column feet must land on the roof, including setbacks and
+            # slots at the junction between wings 3/5 and 4/6.
+            trace=LineString([(sx,y),(sx,min(y+30,Y))]).intersection(roof.buffer(-.29))
+            runs=[q for q in getattr(trace,'geoms',[trace]) if q.geom_type=='LineString' and q.length>6]
+            if not runs:continue
+            front=min(runs,key=lambda p:p.bounds[1])
+            low=front.bounds[1]+.38; high=min(low+8.65,front.bounds[3]-.25)
+            column_grid(m,(sx,low),(sx,high),1,h+.76,2.7,.24,'bcc39c',False)
+            m.box(sx,(low+high)/2,h+3.41,.73,high-low+1.48,.62,'b5bc92')
         for a,b,d,v in edges(g):
             if d>22:
                 for j in range(n):
@@ -37,22 +44,29 @@ def teaching(sc):
         if idx in (1,2,3,4,5,6):
             sx=X+1.55 if idx<=2 else x-1.55 if idx>=5 else X+1.35
             sy=(y+Y)*.5
-            for j in range(n-1):
-                for side in (-1,1):
-                    yy=sy+side*4.6
-                    z=j*4.21+(0 if side<0 else 2.105)
-                    m.box(sx,yy,z,3.5,2,.32,'a1ab82')
-                    m.rod((sx-.75*side,yy,z+.34),(sx-.75*side,sy-side*4.6,z+2.36),.42,'c6c9b2',4)
-                    m.rod((sx-1.46*side,yy,z+1.23),(sx-1.46*side,sy-side*4.6,z+3.32),.069,'77857f')
-            for a in (sx-1.5,sx+1.5):
-                column_grid(m,(a,sy-5.3),(a,sy+5.3),2,0,h,.2,'c4c4ab',False)
+            from entrances import teaching_steps
+            teaching_steps(m,sx,sy,n)
             m.box(sx,sy,h,4.1,12,.61,'99a47d')
             side=-1 if idx>=5 else 1
             sign(m,'j'+str(idx),'教 '+str(idx),sx+side*2.1,sy,h-2,5,2.5,(0,side),'f8d578')
         if idx==6:
-            reserve(rect(126,-143,136,-104))
-            paved(rect(115,-140,204,-129.3))
+            reserve(rect(125,-177,137,-103))
+            reserve(rect(127,-177,157,-165))
+            reserve(rect(108,-147,151,-139))
+            paved(rect(126.42,-177.5,158.3,-161.3))
+            paved(rect(111.9,-148.35,204,-129.3))
             paved(rect(108,-138,132,-57))
+        from entrances import courtyard,way_marker
+        courtyard(m,g,idx)
+        marker={1:(672.3,14.2,1),2:(628.2,-82.4,1),3:(345.8,40.,1),
+                4:(346.8,-51.1,1),5:(123.15,31.6,-1),6:(123.15,-72.5,-1)}
+        way_marker(m,idx,*marker[idx])
+        for a,b,d,v in edges(g):
+            if d<17. or not (abs(v[1])>.9 or abs(v[0])>.97):continue
+            for j in range(1,n):
+                m.beam(offset(a,v,.10),offset(b,v,.10),j*4.21-.43,.28,.44,'9baa75' if idx<5 else '739d87')
+                for z0 in [.29,.64,1.04]:
+                    m.beam(offset(a,v,.013),offset(b,v,.013),j*4.21+z0,.056,.064,'85b9a3')
         paved(g.buffer(3.7))
         sc.finish(m)
         sc.poi(name,(x+X)/2,(y+Y)/2,h*.45,round((X-x)*1.08+42),-.52,.51,'教学区','教'+str(idx)+' 教'+nums[idx])

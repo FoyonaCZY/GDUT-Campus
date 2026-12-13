@@ -22,10 +22,8 @@ def field(sc,x,y,main):
     for j in range(9):
         lane=spine.buffer(r+1.22*j,quad_segs=38)
         m.poly(frame(lane,.105),.2,'f3dfd2')
-    for sign in [-1,1]:
-        for j in range(9):
-            m.stroke([(x+sign*(r+1.22*j),y+half),(x+sign*(r+1.22*j),y+half+19)],.21,.1,'f5e6d6')
-            m.stroke([(x+sign*r,y+half+j*2.15),(x+sign*(r+9.76),y+half+j*2.15)],.22,.075,'eee3df')
+    from stadium_details import race_numbers
+    race_numbers(m,x,y,r,half)
     w=34 if main else 32
     h=52.5 if main else 50
     pitch=rect(x-w,y-h,x+w,y+h)
@@ -57,6 +55,8 @@ def stands(sc):
     m=Mesh('07 体育场地','中心田径场 · GDUT看台与张拉膜')
     # The blue and green bleachers face east. The five centre bay colours
     # and letter order follow the 2026 GDUT field photographs.
+    from stadium_details import seats,trim_stand
+    seats()
     y0=-158;run=150;x=-257
     # 083–088. Pilotis are visible under the lower bank and the press
     # boxes on the back edge are set well below the tensile canopy.
@@ -83,6 +83,7 @@ def stands(sc):
             u=x-k*.87
             m.box(u,y+15,z-.55,.89,29.9,.56,c)
             m.box(u+.4,y+15,z-.08,.15,29.35,.25,c)
+            m.wall((u+.48,y+1.69),(u+.48,y+27.21),z-.21,.385,c,'chairs',3.08,1)
             if k%3==0:m.box(u+.41,y+15,z+.176,.09,26.95,.036,tint(c,.78))
             # The aisle at the top of each section has a recessed doorway.
             if j!=2 and 8<=k<=14:
@@ -115,6 +116,7 @@ def stands(sc):
             for s in (-1,1):
                 stairs(m,(-250.6,y+15+s*10.8),(-250.6,y+15+s*1.8),3.3,.16,2.93,2)
                 m.box(-253,y+15+.92*s,2.59,8,.124+1.95,.35,'e7e5de')
+    trim_stand(m,x,-83.)
     # Six joined tensile cones with curved eaves and steel supports.
     for i in range(6):
         sy=-135+i*17.4

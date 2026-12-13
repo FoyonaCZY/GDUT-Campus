@@ -141,7 +141,7 @@ def populate(rec,mesh):
             comp=a.get_component_by_class(ue.HierarchicalInstancedStaticMeshComponent)
             if not comp:raise RuntimeError('Instanced static mesh component not found.')
             comp.set_static_mesh(mesh)
-            comp.set_collision_profile_name("NoCollision" if group.startswith('09 灌木') else 'BlockAll')
+            comp.set_collision_profile_name("NoCollision" if group.startswith(('09 灌木','12 ')) else 'BlockAll')
             comp.add_instances([xform(place) for place in rows],False,True,False)
             mark(a,name,group)
             report['instances']+=len(rows);report['batches']+=1
@@ -155,7 +155,7 @@ def populate(rec,mesh):
         a=A.spawn_actor_from_object(mesh,trans.translation)
         a.set_actor_transform(trans,False,True)
         comp=a.static_mesh_component
-        comp.set_collision_profile_name("NoCollision" if water or group.startswith('09 灌木') else "BlockAll")
+        comp.set_collision_profile_name("NoCollision" if water or group.startswith(('09 灌木','12 ')) else "BlockAll")
         mark(a,row[0],group)
         report['instances']+=1
 try:

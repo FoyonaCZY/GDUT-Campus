@@ -31,7 +31,7 @@ async function run(){
   const p=ctx.pages()[0]||await ctx.newPage()
   p.setDefaultTimeout(software?150000:45000)
   p.on('pageerror',e=>{errors.push(e);console.error(e)})
-  p.on('console',m=>{if(['error','warning'].includes(m.type()))console.log(m.type(),m.text().slice(0,360))})
+  p.on('console',m=>{if(['error','warning'].includes(m.type()))console.log(m.type(),m.text().slice(0,480));if(m.type()==='error')errors.push(m.text().slice(0,300))})
   p.on('request',req=>{if(/^https?:/.test(req.url())&&new URL(req.url()).origin!==new URL(base).origin)throw new Error('unexpected network origin')})
   const response=await p.goto(base+(software?'#eco&fast&view=南门':'#fast&view=南门'),{waitUntil:'domcontentloaded'})
   if(base.startsWith('https://')) {
@@ -81,17 +81,22 @@ async function run(){
   await shot("restored")
   if(process.argv.includes('--recent')){
     await p.locator('#light').click()
-    for(const [name,key] of [['求是科技楼A座','qiushi'],['东二食堂','dining'],['文化活动中心','culture'],['教学六号楼','building6'],['勤奋广场','square']]){
+    for(const [name,key] of [['求是科技楼A座','qiushi'],['东二食堂','dining'],['文化活动中心','culture'],['教学六号楼','building6'],['勤奋广场','square'],['东一食堂','canteen1'],['团结湖','water']]){
       await p.locator('#query').fill(name)
       const result=p.locator('#results button').filter({hasText:name}).first()
       await result.click({timeout:software?120000:10000})
       await p.waitForTimeout(800)
       await shot(key)
       console.log('Photo target',name)
-      if(key==='culture'||key==='qiushi'){
+      if(key==='culture'||key==='qiushi'||key==='water'){
         await p.getByRole('button',{name:'漫游',exact:true}).click()
         await p.waitForSelector('#walk-ui:not([hidden])')
         await shot(key+'-walk')
+        if(key==='water'){
+          await p.keyboard.press('t')
+          await p.waitForTimeout(520)
+          await shot('water-dusk')
+        }
         await p.keyboard.press('m')
         await p.waitForSelector('#walk-ui[hidden]',{state:'attached'})
       }

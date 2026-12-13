@@ -2,6 +2,8 @@ extends SceneTree
 # Compile the public GLB into a native, instanced campus. All geometry remains in metres.
 var generated := 0
 var total_bodies := 0
+var tree_lod=preload('res://tools/tree_lod.gd').new()
+var covered=0
 var doc := GLTFDocument.new()
 var state := GLTFState.new()
 
@@ -14,11 +16,15 @@ func _initialize() -> void:
     var world = doc.generate_scene(state)
     for mat in state.materials:
         if mat is StandardMaterial3D:
+            if mat.ao_enabled:
+                mat.ao_light_affect=.72
             mat.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
             if mat.transparency==BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR:
                 mat.alpha_scissor_threshold=.32
                 mat.alpha_antialiasing_mode=BaseMaterial3D.ALPHA_ANTIALIASING_ALPHA_TO_COVERAGE
                 mat.alpha_antialiasing_edge=.26
+            if mat.resource_name=="小叶榕枝叶":
+                mat.alpha_scissor_threshold=.49
             if mat.resource_name in ["小叶榕枝叶","树冠","灌木"]:
                 mat.cull_mode=BaseMaterial3D.CULL_DISABLED
                 mat.backlight_enabled=true
@@ -40,7 +46,11 @@ func _initialize() -> void:
                 mat.metallic=.46
     # Mesh transforms for repeated props go into spatially bounded MultiMeshes.
     for layer in world.get_children():
-        if layer.name.begins_with("09") or layer.name.begins_with("10") or layer.name.begins_with("11"):
+        if layer.name.begins_with("12 校外远景"):
+            for obj in layer.get_children():
+                if obj is MeshInstance3D:obj.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+            continue
+        if layer.name.begins_with("12 街区乔木") or layer.name.begins_with("09") or layer.name.begins_with("10") or layer.name.begins_with("11"):
             combine(layer,world)
         else:
             for obj in layer.get_children():
@@ -54,6 +64,7 @@ func _initialize() -> void:
                     if shape:
                         shape.backface_collision=true
                         attach(obj,shape,Vector3.ZERO,world)
+    print('LOD covered ',covered,' native trees')
     own(world,world)
     var scene=PackedScene.new()
     err=scene.pack(world)
@@ -135,11 +146,17 @@ func combine(layer,world):
         obj.multimesh=mm
         if v[2].begins_with("路灯"):obj.set_meta("pole",true)
         obj.name="区域"+str(generated)
-        if v[2].contains("灌木") or v[2].contains("单车") or v[2].contains("垃圾箱"):
+        if layer.name.begins_with("12"):
+            obj.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+            obj.visibility_range_end=720
+            obj.visibility_range_end_margin=57
+        elif v[2].contains("灌木") or v[2].contains("单车") or v[2].contains("垃圾箱"):
             obj.visibility_range_end=230
             obj.visibility_range_end_margin=30
         elif layer.name.begins_with("09"):
             obj.visibility_range_end=695
             obj.visibility_range_end_margin=30
         layer.add_child(obj)
+        if layer.name.begins_with('09 乔木'):
+            covered+=tree_lod.install(layer,obj,mm)
         generated+=1

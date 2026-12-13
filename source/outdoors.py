@@ -83,6 +83,7 @@ def vehicles(sc):
     for x,y,n,d in [(239,92,31,0),(177,95,25,0),(158,173,14,0),(317,99,22,0),(179,46,24,0),(211,46,21,0),(276,46,35,0),
                      (540,37,39,0),(473,37,24,0),(-118,-414,18,0),(-89,-414,30,0),(-71,-271,20,0),
                      (185,-270,21,0),(216,-270,16,0),(-673,-415,34,0),(-837,-415,24,0),(-549,-415,28,0),
+                     (177,-511,28,0),(198,-511,28,0),(-575.3,-355,18,pi/2),(-929,-346,14,pi/2),
                      (-24.4,-374,18,pi/2),(-27.4,-374.5,18,pi/2),(-24.4,-350.7,18,pi/2),(-27.4,-351.5,19,pi/2),(119,-127,27,pi/2),(284,112,15,pi/2),(284,160,16,pi/2),
                      (285,-311,24,0),(21,-366,31,0),(-574,-354,23,pi/2),(291,-365,22,0),(-113,-326,14,0),
                      (485,216,34,0),(494,299,29,0),(520,379,25,0),(655,380,19,0),(461,478,22,0),
@@ -119,6 +120,7 @@ def vehicles(sc):
 def populate(sc):
     rng=random.Random(1257)
     reserve(rect(107.2,49.1,115.7,57.7))
+    reserve(rect(339.1,326.0,355.2,330.0))
     land.hard=union([*built,water,*land.plantbeds])
     prepare(land.hard)
     land.clear=clean(base-land.hard.buffer(.52)-rect(347,364,482,591))
@@ -203,6 +205,8 @@ def populate(sc):
     wayfinding(sc)
     from challenge import add_signs
     add_signs(sc)
+    from surroundings import add_surroundings
+    add_surroundings(sc)
     summary={'area_m2':round(campus.area,1),'plots_m2':{'west':round(west.area,1),'east':round(east.area,1),'academic':round(academic.area,1)},
         'lake_including_outlet_m2':round(lake.intersection(base).area,1),'points':len(sc.landmarks),
         'nodes':{k:len(sc.g['nodes'][v]['children'])for k,v in sc.groups.items()},

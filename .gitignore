@@ -37,6 +37,8 @@ Thumbs.db
 /data/*
 !/data/areas.json
 !/data/lines.json
+!/data/surroundings.json
+!/data/NOTICE.md
 !/data/pbr/
 /data/pbr/*
 !/data/pbr/sources.json

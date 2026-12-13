@@ -4,7 +4,7 @@ $ErrorActionPreference='Stop'
 $art=Join-Path $PSScriptRoot 'GDUTWalk'
 $proj=Join-Path $art 'GDUTWalk.uproject'
 $cmdEditor=Join-Path $EngineRoot 'Engine\Binaries\Win64\UnrealEditor-Cmd.exe'
-$cache=Join-Path $PSScriptRoot 'cache'
+$cache=if($env:GDUT_UE_CACHE){[IO.Path]::GetFullPath($env:GDUT_UE_CACHE)}else{Join-Path $PSScriptRoot 'cache'}
 foreach($folder in 'Temp','DDC','Zen','CUDA'){New-Item -ItemType Directory -Path (Join-Path $cache $folder) -Force|Out-Null}
 $env:TEMP=Join-Path $cache 'Temp'
 $env:TMP=$env:TEMP
@@ -25,5 +25,6 @@ if($ApplyLighting){Invoke-CampusPass FinishCampus polish '-RenderOffscreen'}
 Invoke-CampusPass VerifyCampus validation '-NullRHI'
 if($Render){
     $env:GDUT_COMPARE='1'
+    $env:GDUT_PORTALS='1'
     Invoke-CampusPass RenderChecks render '-RenderOffscreen'
 }

@@ -7,7 +7,7 @@ $art=Join-Path $PSScriptRoot 'GDUTWalk'
 $proj=Join-Path $art 'GDUTWalk.uproject'
 $check=Get-Content -LiteralPath (Join-Path $art 'Saved\GDUT-validation.json') -Raw -Encoding utf8 | ConvertFrom-Json
 if(!$check.completed -or $check.native.Count -ne 2){throw 'Run the two-map verification first.'}
-$cache=Join-Path $PSScriptRoot 'cache'
+$cache=if($env:GDUT_UE_CACHE){[IO.Path]::GetFullPath($env:GDUT_UE_CACHE)}else{Join-Path $PSScriptRoot 'cache'}
 $env:TEMP=Join-Path $cache 'Temp'
 $env:TMP=$env:TEMP
 $env:CUDA_CACHE_PATH=Join-Path $cache 'CUDA'

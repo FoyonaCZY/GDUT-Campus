@@ -52,6 +52,9 @@ def camera(name,x,y,h,dist,az,el):
     data.lens=29;data.clip_start=.15;data.clip_end=7500;data.display_size=4
     return cam
 scene.camera=camera("全校",-10,54,0,2250,-.164,.97)
+camera("团结湖东岸",220,172,15,186,.735,-.073)
+camera("北路过街天桥",133,-155,6.5,65,-1.91,.25)
+camera("半岛与步桥",253,240,5,127,.135,.29)
 for p in json.loads(Path('data/locations.json').read_text(encoding='utf8')):
     if p['name'] in ['图书馆','南门','教学一号楼','中心田径场','文化活动中心','工学一号馆','东区4栋','西区5栋','团结湖']:
         camera(p['name']+' · 视点',p['x'],p['y'],p['h'],p['r']*1.17,p['az'],p['el'])
@@ -70,6 +73,7 @@ for mat in bpy.data.materials:
         n.inputs['Roughness'].default_value=.14
         n.inputs['Metallic'].default_value=.42
 for ob in bpy.context.selected_objects:ob.select_set(False)
+scene['surroundings']='© OpenStreetMap contributors, Overture Maps, Q. Shi et al. / ODbL. github.com/FoyonaCZY/GDUT-Campus/blob/main/data/NOTICE.md'
 scene['coordinates']='metres · +X east · +Y north · +Z up'
 scene['source']='Guangzhou planning drawing 9930141, GDUT 2026 campus map. Indicative massing and reconstructed exterior details.'
 bpy.context.preferences.filepaths.save_version=0

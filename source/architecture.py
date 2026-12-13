@@ -222,17 +222,26 @@ def ancillary(sc):
         if bid==0:zone='校园周边'
         m=Mesh('06 '+zone+'配套',name,cad=bid,floors=floors)
         fh=3.32 if kind=='dorm' else (5.1 if kind=='glazing' else 4.2)
+        if bid==62:
+            from entrances import east_one
+            h=east_one(m,g)
+            sc.finish(m)
+            sc.poi(name,172,-526,h*.4,79,-.71,.29,zone)
+            continue
         h=block(m,g,floors,kind,'e3e1d7' if kind!='glazing' else 'fcf9f2','c2c6be',fh,openfloor=kind=='dorm')
         if '食堂' in name and floors>1 and bid!=17:
             # Broad canopies and second-storey terraces
             cap=dil(g,1.4)
             m.prism(cap,h+.55,.57,white,'cfd2cc',bottom=True)
-            if bid==18:
+            if bid in (18,84,118):
                 seen=set()
                 for a,b,d,v in edges(dil(g,1.01)):
                     for t in seq(0,1,max(1,round(d/9.))):
                         xx,yy=at(a,b,t)
-                        if xx>-37 or (round(xx),round(yy)) in seen:continue
+                        if (round(xx),round(yy)) in seen:continue
+                        if bid==18 and xx>-37:continue
+                        if bid==84 and xx<-568:continue
+                        if bid==118 and -947.9<xx<-938.5 and yy>-347.:continue
                         seen.add((round(xx),round(yy)))
                         m.pole(xx,yy,.05,.38,h+.5,ivory,12)
             else:edge_columns(m,dil(g,1.01),.05,h+.5,9,.38,ivory,True)
@@ -240,16 +249,21 @@ def ancillary(sc):
                 if d<10 or (bid==18 and max(a[0],b[0])>-37):continue
                 rail(m,offset(a,n,1.24),offset(b,n,1.24),fh+.25)
                 m.beam(offset(a,n,.6),offset(b,n,.6),fh-.09,1.72,.25,white)
-            cx=(x+X)/2
-            m.box(cx,y-1.1,4.36,16,4,.44,white)
-            m.box(cx,y-3.2,4.2,16,.3,2.3,'86534b')
-            sign(m,'food'+str(bid),name,cx,y-3.38,4.35,9,1.9,(1,0),white)
             if bid==18:
                 from calibration import dining
                 dining(m)
+            elif bid==84:
+                from entrances import west_three
+                west_three(m)
+            elif bid==118:
+                from entrances import west_four
+                west_four(m)
             paved(dil(g,5))
         sc.finish(m)
-        if bid not in (17,66,92,93):sc.poi(name,(x+X)/2,(y+Y)/2,h*.45,max(95,round(max(X-x,Y-y)*1.44)),2.7,.48,zone)
+        if bid==18:sc.poi(name,-35.3,-348.,4.,37.,1.04,.31,zone)
+        elif bid==84:sc.poi(name,-560.,-358.,4.2,56.,-1.12,.25,zone)
+        elif bid==118:sc.poi(name,-943.,-348.,4.,43.,-.35,.27,zone)
+        elif bid not in (17,66,92,93):sc.poi(name,(x+X)/2,(y+Y)/2,h*.45,max(95,round(max(X-x,Y-y)*1.44)),2.7,.48,zone)
     # Independent phase model. With the more recent 2026 guide as the reference
     # date these two sites are shown only as optional planning volumes.
     future=Scene()

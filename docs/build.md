@@ -43,7 +43,7 @@ npm run unreal
 .\tools\windows.ps1 -Target Unreal
 ```
 
-`OpenCampus.ps1` 会从模板生成本机 DefaultEngine.ini，创建白天和傍晚两个关卡并设置游戏模式。首次生成后运行一次带 `-ApplyLighting` 的验证脚本，保存光照和渲染所需的材质标记。只做检查时省略该参数。`-Render` 会在 `views/UE5` 生成对照截图。项目编辑、烘焙和 Windows 打包由本机完成。GitHub CI 核对虚幻导入所需的网格、坐标、边界和挂接关系。
+`OpenCampus.ps1` 会从模板生成本机 DefaultEngine.ini，创建白天和傍晚两个关卡并设置游戏模式。首次生成后运行一次带 `-ApplyLighting` 的验证脚本，保存光照和渲染所需的材质标记。只做检查时省略该参数。`-Render` 会在 `views/UE5` 生成场景截图、固定对照机位和 16 个起点的晴天及傍晚预览。需要复用已有的 D 盘缓存时，可在运行脚本前把 `GDUT_UE_CACHE` 指向指定目录。项目编辑、烘焙和 Windows 打包由本机完成。GitHub CI 核对虚幻导入所需的网格、坐标、边界和挂接关系。
 
 双击生成的虚幻漫游启动器可切换光照、画质和起点。WASD 走动，鼠标转向，Alt + F4 退出。可直接执行 `Unreal/Build/Windows/GDUTWalk.exe` 从默认起点进入。
 

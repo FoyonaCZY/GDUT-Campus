@@ -19,8 +19,8 @@ keep.set_keep_python_script_alive(True)
 cat={'completed':False,'captures':[]}
 queue=[('Campus','南门','SouthGate'),('Campus','图书馆','Library'),('Campus','全校','Aerial'),
        ('Campus','湖西步桥','Footbridge'),('Campus','中心田径场','Stadium'),
-       ('CampusEvening','南门','SouthGate_pm'),('CampusEvening','图书馆','Library_pm'),
-       ('CampusEvening','广工通道','EastRoad_pm')]
+       ('Campus','团结湖东岸','EastBank'),('CampusEvening','南门','SouthGate_pm'),('CampusEvening','图书馆','Library_pm'),
+       ('CampusEvening','广工通道','EastRoad_pm'),('CampusEvening','团结湖东岸','EastBank_pm')]
 survey={}
 if os.environ.get('GDUT_COMPARE'):
     for line in (ROOT/'SourceArt'/'photo-cameras.txt').read_text(encoding='utf8').splitlines():
@@ -28,6 +28,22 @@ if os.environ.get('GDUT_COMPARE'):
             k,fields=line.split('~')
             survey[k]=list(map(float,fields.split(',')))
     queue=queue[:5]+[('Campus',k,'Match_'+k) for k in survey]+queue[5:]
+# Use the real player origin and orientation for the launcher previews.
+# Save previews independently from survey screenshots so either set can be rerun.
+menu=os.environ.get('GDUT_PORTALS','')
+if menu:
+    entries=json.loads((ROOT/'SourceArt'/'starts.json').read_bytes())
+    preview=[]
+    for i,(label,(x,y,h,angle,pitch)) in enumerate(entries.items(),1):
+        name='Walk_%02d'%i
+        survey[name]=[x,y,h+1.66,angle,pitch,57.8]
+        for dusk in (False,True):
+            preview.append(('CampusEvening' if dusk else 'Campus',name,name+('_pm' if dusk else '')))
+    if menu=='only':
+        metrics=ROOT/'Saved'/'GDUT-preview.json'
+        queue=preview
+    else:queue.extend(preview)
+    queue.sort(key=lambda p:p[0])
 if os.environ.get('GDUT_RENDER_LIMIT'):
     queue=queue[:int(os.environ['GDUT_RENDER_LIMIT'])]
 class Session:
@@ -78,7 +94,8 @@ class Session:
             elif self.phase=='wait':
                 self.wait-=1
                 if self.wait<0:
-                    self.task=u.AutomationLibrary.take_high_res_screenshot(2560,1440,str(self.path),self.camera,delay=.6,force_game_view=True)
+                    width=1600 if self.path.name.startswith('Walk_') else 2560
+                    self.task=u.AutomationLibrary.take_high_res_screenshot(width,int(width*9/16),str(self.path),self.camera,delay=.6,force_game_view=True)
                     self.phase='shot'
                     # The first call blocks while UE builds distance fields.
                     # Begin the image write timeout after it returns.
@@ -86,7 +103,7 @@ class Session:
             elif self.phase=='shot':
                 if self.path.is_file() and self.path.stat().st_mtime>=self.began-.05 and self.path.stat().st_size>15000:
                     cat['captures'].append(str(self.path))
-                    if self.path.name.startswith('Match_'):actors.destroy_actor(self.camera)
+                    if self.path.name.startswith(('Match_','Walk_')):actors.destroy_actor(self.camera)
                     self.phase='aim'
                     self.save()
                 elif now-self.requested>90:raise TimeoutError('No image at '+str(self.path))

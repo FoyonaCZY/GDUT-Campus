@@ -21,7 +21,8 @@ sealed class WalkLauncher:Form {
     string Cache=Path.Combine(Root,@"Unreal\cache");
     string[] places;
     double[][] loc;
-    Image plan,day,evening;
+    Image plan,day,evening,selected;
+    string selectedPath="";
     bool dark,showMap;
     int spot,hover=-1,quality=1;
     string[] presets={"流畅","高清","极致"};
@@ -116,7 +117,26 @@ sealed class WalkLauncher:Form {
         ButtonAt(g,4,dark?"傍晚":"晴天",27,667,121,47);
         ButtonAt(g,5,"画质   "+presets[quality],159,667,164,47);
         LabelAt(g,"WASD  移动     鼠标  环顾     Alt + F4  退出",358,690,15,muted);
+        LabelAt(g,"校外轮廓  © OpenStreetMap contributors · Overture · Q. Shi et al.  /  ODbL",28,724,12,muted);
         ButtonAt(g,2,"进入 "+places[spot],886,667,327,47,true);
+    }
+    Image Preview(){
+        string file=@"views\UE5\Walk_"+(spot+1).ToString("00")+(dark?"_pm":"")+".png";
+        if(selectedPath!=file){
+            if(selected!=null)selected.Dispose();
+            selected=LoadArt(file);
+            selectedPath=file;
+        }
+        return selected??(dark&&evening!=null?evening:day);
+    }
+    protected override void Dispose(bool disposing){
+        if(disposing){
+            if(selected!=null)selected.Dispose();
+            if(day!=null)day.Dispose();
+            if(evening!=null)evening.Dispose();
+            if(plan!=null)plan.Dispose();
+        }
+        base.Dispose(disposing);
     }
     void Compose(Graphics g){
         hitList.Clear();
@@ -125,12 +145,14 @@ sealed class WalkLauncher:Form {
         g.TextRenderingHint=TextRenderingHint.AntiAliasGridFit;
         g.Clear(Color.FromArgb(12,32,36));
         if(showMap||day==null){DrawMap(g);return;}
-        Image pic=dark&&evening!=null?evening:day;
+        Image pic=Preview();
         var zoom=Math.Max(W/pic.Width,H/pic.Height);
         float wide=pic.Width*zoom,tall=pic.Height*zoom;
         g.DrawImage(pic,(W-wide)/2,(H-tall)/2,wide,tall);
-        using(var grad=new LinearGradientBrush(new RectangleF(0,348,W,H-347),Color.Transparent,Color.FromArgb(249,4,18,22),90f))
+        using(var grad=new LinearGradientBrush(new RectangleF(0,348,W,H-347),Color.FromArgb(0,4,18,22),Color.FromArgb(249,4,18,22),90f)){
+            grad.WrapMode=WrapMode.TileFlipY;
             g.FillRectangle(grad,0,348,W,H-347);
+        }
         Tile(g,new RectangleF(54,492,5,23),gold,2);
         LabelAt(g,"广东工业大学   /   大学城校区",71,503,19,pale,true);
         LabelAt(g,"大学城漫游",50,557,46,pale,true);
@@ -140,6 +162,7 @@ sealed class WalkLauncher:Form {
         ButtonAt(g,4,dark?"光照   傍晚":"光照   晴天",440,641,153,53);
         ButtonAt(g,5,"画质   "+presets[quality],605,641,155,53);
         ButtonAt(g,6,"打开编辑器",1024,641,167,53);
+        LabelAt(g,"© OpenStreetMap contributors · Overture · Q. Shi et al.  /  ODbL",54,718,12,muted);
     }
     protected override void OnPaint(PaintEventArgs e){
         base.OnPaint(e);
@@ -214,6 +237,11 @@ sealed class WalkLauncher:Form {
                 using(var g=Graphics.FromImage(bmp)){
                     form.Compose(g);
                     bmp.Save(Path.Combine(Root,@".work\launcher.png"),System.Drawing.Imaging.ImageFormat.Png);
+                    int original=form.spot;
+                    form.spot=2;form.dark=true;
+                    form.Compose(g);
+                    bmp.Save(Path.Combine(Root,@".work\launcher-lake.png"),System.Drawing.Imaging.ImageFormat.Png);
+                    form.spot=original;form.dark=false;
                     form.showMap=true;form.Compose(g);
                     bmp.Save(Path.Combine(Root,@".work\launcher-map.png"),System.Drawing.Imaging.ImageFormat.Png);
                 }

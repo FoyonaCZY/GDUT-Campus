@@ -89,7 +89,7 @@ def lighting(position):
     subsys.set_level_viewport_camera_info(cam,direction)
     for place,p0,p1 in [('图书馆',[315,1.85,175],[219,16,142]),('全校',[-250,1490,1230],[0,0,0]),
                         ('南门',[447,1.84,628],[400,14,528]),('中心田径场',[-165,1.9,-85],[-267,8,-83]),
-                        ('广工通道',[95.8,1.73,-133.],[95.8,7,-313.]),('湖西步桥',[176,1.81,274],[225,12,143])]:
+                        ('广工通道',[95.8,1.73,-133.],[95.8,7,-313.]),('湖西步桥',[207,1.88,283.2],[235,7,170]),('团结湖东岸',[343.4,1.85,310.],[232.,16.,212.])]:
         tag(api.spawn_actor_from_class(u.CameraActor,position(p0),u.MathLibrary.find_look_at_rotation(position(p0),position(p1))),place,'视点')
     def set_mode(evening):
         az,alt=((-119.,9.) if evening else (133.,47.8))

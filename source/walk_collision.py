@@ -21,8 +21,9 @@ def proxy(w,h,d):
     return a[faces]
 
 clouds=[];lamps=[]
-for nd in j['nodes']:
-    if 'mesh' not in nd:continue
+exterior={i for group in j['nodes'] if group['name'].startswith('12 ') for i in group.get('children',[])}
+for index,nd in enumerate(j['nodes']):
+    if 'mesh' not in nd or index in exterior:continue
     name=nd['name']
     if name in ('团结湖 · 河涌水面','灌木'):continue
     mesh=j['meshes'][nd['mesh']]

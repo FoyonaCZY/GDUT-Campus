@@ -18,6 +18,9 @@ def save_map():
     poly(water,'#5d9da0')
     for name,w,line,k in roads:
         d.line([project(p) for p in line.coords], fill='#e5e4c5' if k=='walk' else '#fff9e6' if k not in ('outer','ring') else '#7e9792',width=max(2,round(w*scale)),joint='curve')
+    from waterfront import waterside
+    poly(waterside()[0],'#eadfc7')
+    for a,b in footbridges:d.line((project(a),project(b)),fill='#fffaee',width=8)
     poly(rect(168,101,349,185),'#e8decb')
     poly(rect(366,370,470,632),'#ece1c9')
     for x,y in [(-192.6,-83.1),(-3,309)]:

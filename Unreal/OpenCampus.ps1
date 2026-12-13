@@ -14,7 +14,7 @@ $editor=Join-Path $EngineRoot 'Engine\Binaries\Win64\UnrealEditor.exe'
 $cmdEditor=Join-Path $EngineRoot 'Engine\Binaries\Win64\UnrealEditor-Cmd.exe'
 $version=Get-Content -Raw -LiteralPath (Join-Path $EngineRoot 'Engine\Build\Build.version') | ConvertFrom-Json
 if($version.MajorVersion -ne 5) {throw 'UE 5.x required.'}
-$cache=Join-Path $PSScriptRoot 'cache'
+$cache=if($env:GDUT_UE_CACHE){[IO.Path]::GetFullPath($env:GDUT_UE_CACHE)}else{Join-Path $PSScriptRoot 'cache'}
 foreach($key in @('DDC','Zen','Temp','Shaders')) {New-Item -ItemType Directory -Force -Path (Join-Path $cache $key) | Out-Null}
 [Environment]::SetEnvironmentVariable('UE-LocalDataCachePath',(Join-Path $cache 'DDC'),'Process')
 [Environment]::SetEnvironmentVariable('UE-ZenDataPath',(Join-Path $cache 'Zen'),'Process')
@@ -29,8 +29,10 @@ $utf8=New-Object Text.UTF8Encoding($false)
 if (-not (Test-Path -LiteralPath $map)) {
     $engineVersion="$($version.MajorVersion).$($version.MinorVersion)"
     $cfg=Get-Content -LiteralPath $project -Raw -Encoding UTF8 | ConvertFrom-Json
-    $cfg.EngineAssociation=$engineVersion
-    [IO.File]::WriteAllText($project,($cfg | ConvertTo-Json -Depth 8),$utf8)
+    if($cfg.EngineAssociation -ne $engineVersion) {
+        $cfg.EngineAssociation=$engineVersion
+        [IO.File]::WriteAllText($project,($cfg | ConvertTo-Json -Depth 8),$utf8)
+    }
     & (Join-Path $PSScriptRoot 'PrepareWalking.ps1') -EngineRoot $EngineRoot
     # Creating UE material graphs requires a real RHI. Keep this import off screen.
     $script=Join-Path $root 'Tools\ImportCampus.py'

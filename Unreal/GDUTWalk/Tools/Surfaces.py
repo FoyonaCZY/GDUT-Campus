@@ -18,6 +18,42 @@ NAMES = {0:'Curtain',1:'Frame',3:'Guardrail',4:'LibraryScreen',5:'Glass',6:'Alum
          67:'Pitch',68:'Net',69:'Pool',71:'Asphalt',72:'RetainingWall',73:'Turf',
          74:'Lake',85:'Trunk',86:'Foliage',87:'Palm'}
 
+# Material identifiers are semantic. New assets and signage can change glTF ordering.
+KINDS={
+  "玻璃幕墙": 0,
+  "立面与构件": 1,
+  "广场花岗岩": 2,
+  "金属横栏": 3,
+  "图书馆穿孔遮阳屏": 4,
+  "幕墙玻璃": 5,
+  "金属格栅": 6,
+  "花岗岩铺地": 7,
+  "屋面板": 8,
+  "步道砖": 10,
+  "混凝土人行砖": 11,
+  "教室窗": 12,
+  "浅石材挂板": 13,
+  "柱廊饰面": 14,
+  "灌木": 15,
+  "张拉膜与旗帜": 16,
+  "天然花岗石": 17,
+  "宿舍窗及空调机": 29,
+  "室外机百叶": 30,
+  "混凝土": 65,
+  "细粒沥青": 66,
+  "草地": 67,
+  "球场围网": 68,
+  "泳池": 69,
+  "校园沥青": 71,
+  "清水混凝土": 72,
+  "草坪与落叶": 73,
+  "湖水": 74,
+  "朴树树皮": 85,
+  "小叶榕枝叶": 86,
+  "树冠": 87,
+  "大学城校区导览": 106
+}
+
 def get_or_create(name, typ, factory):
     path=BASE+'/'+name
     if A.does_asset_exist(path):
@@ -41,7 +77,11 @@ def texture_set(root, rows):
             if isinstance(obj,u.Texture2D):
                 found[int(place.group(1)) if place.group(1) else 'lake']=obj
     pending={}
-    for file in sorted((root/'Textures').iterdir()):
+    inventory=root/'texture-files.json'
+    if inventory.is_file():
+        files=[root/'Textures'/name for name in json.loads(inventory.read_bytes())]
+    else:files=sorted((root/'Textures').iterdir())
+    for file in files:
         m=re.match(r'CampusTex_(\d+)|Lake_Ripple_N',file.name)
         if not m:continue
         key=int(m.group(1)) if m.group(1) else 'lake'
@@ -58,6 +98,7 @@ def texture_set(root, rows):
             found[key]=next(t for t in task.get_objects() if isinstance(t,u.Texture2D))
     normals={r['normal'] for r in rows if r['normal'] is not None}|{'lake'}
     masks={r['orm'] for r in rows if r['orm'] is not None}
+    masks.update(r['contact'] for r in rows if r.get('contact') is not None)
     for key,obj in found.items():
         kind=u.TextureCompressionSettings
         if key in normals or key in masks:
@@ -122,8 +163,8 @@ class Surface:
             raise RuntimeError('Save failed: '+self.m.get_name())
         return self.m
 
-def build_master(row,textures,style):
-    key=row['id']
+def build_master(row,textures,style,by_title):
+    key=KINDS.get(row['title'],-1)
     surf=Surface(style,row['two_sided'],row['mask'])
     base=surf.make('VertexColor')
     sample=None
@@ -131,11 +172,22 @@ def build_master(row,textures,style):
         sample=surf.sample('Albedo',textures[row['albedo']])
         base=surf.times(sample,base)
     # Compensate for the photographed albedos on facades in the shaded galleries.
-    gain={7:1.84,11:1.48,14:1.9,17:1.17,73:1.18,86:1.25}.get(key,1.)
-    rough={0:.22,4:.36,5:.15,12:.41,29:.58,74:.14,69:.18}.get(key,row['roughness'])
-    metal={0:.28,4:.31,5:.39,6:.48,74:.24,69:.13}.get(key,row['metal'])
+    gain={7:1.84,11:1.48,14:1.9,17:1.17,67:.86,73:1.07,86:.83}.get(key,1.)
+    rough={0:.22,4:.36,5:.15,12:.41,29:.58,74:.112,69:.18}.get(key,row['roughness'])
+    metal={0:.28,4:.31,5:.39,6:.48,74:.105,69:.13}.get(key,row['metal'])
     if row['mask'] and sample is not None:
         surf.link(sample,'OPACITY_MASK','A')
+    if row.get('contact') is not None:
+        detail=surf.sample('GroundLight',textures[row['contact']],'MASKS')
+        uv=surf.make('TextureCoordinate',coordinate_index=1)
+        surf.pipe(uv,detail,'UVs')
+        # The same occlusion field modulates daylight across client renderers.
+        base=surf.times(base,surf.op('Add',surf.scalar('Bounce',.19),surf.times(detail,surf.scalar('Occlusion',.81))))
+    if key==74:
+        # Absorption is stronger in the green and blue channels of the imported
+        # cyan albedo. Let Lumen and the sky determine the reflected hue.
+        pigment=surf.make('Constant3Vector',constant=u.LinearColor(.55,.213,.158,1.))
+        base=surf.times(base,pigment)
     if key in (69,74):
         n1=surf.flow(surf.sample('RipplesA',textures['lake'],'NORMAL'),1.03,.018,.009)
         n2=surf.flow(surf.sample('RipplesB',textures['lake'],'NORMAL'),1.86,-.008,.011)
@@ -151,17 +203,18 @@ def build_master(row,textures,style):
         surf.link(surf.times(normal,scale),'NORMAL')
     if key==1:
         # Non-textured structural members have dedicated real-scale UVs.
-        scan=surf.sample('ConcreteNormal',textures[18],'NORMAL')
+        scan=surf.sample('ConcreteNormal',textures[by_title['柱廊饰面']['normal']],'NORMAL')
         soft=surf.make('Constant3Vector',constant=u.LinearColor(.165,.165,1.,1.))
         surf.link(surf.times(scan,soft),'NORMAL')
-        plaster=surf.sample('FineAggregate',textures[16])
+        plaster=surf.sample('FineAggregate',textures[by_title['柱廊饰面']['albedo']])
         weight=surf.make('Constant3Vector',constant=u.LinearColor(.78,.78,.78,1))
         variation=surf.times(plaster,surf.scalar('AggregateGain',.96))
         base=surf.times(base,surf.op('Add',weight,variation))
     if key==86:
+        surf.m.set_editor_property('opacity_mask_clip_value',.485)
         try:
             surf.m.set_editor_property('shading_model',u.MaterialShadingModel.MSM_TWO_SIDED_FOLIAGE)
-            surf.link(surf.times(base,surf.scalar('Translucency',.57)),'SUBSURFACE_COLOR')
+            surf.link(surf.times(base,surf.scalar('Translucency',.39)),'SUBSURFACE_COLOR')
         except Exception:
             # The masked diffuse shader is usable on non-foliage shading paths.
             surf.m.set_editor_property('shading_model',u.MaterialShadingModel.MSM_DEFAULT_LIT)
@@ -177,15 +230,16 @@ def build_master(row,textures,style):
 def create(root,logger):
     rows=json.loads((root/'materials.json').read_text(encoding='utf8'))
     textures=texture_set(root,rows)
+    by_title={r['title']:r for r in rows}
     output={}
     masters={}
     failures=[]
     for rec in rows:
         k=rec['id']
         if rec['mask'] and not rec['two_sided']:style='Lettering'
-        else:style=NAMES.get(k,'Tile_%03d'%k)
+        else:style=NAMES.get(KINDS.get(rec['title'],-1),'Tile_%03d'%k)
         try:
-            if style not in masters:masters[style]=build_master(rec,textures,style)
+            if style not in masters:masters[style]=build_master(rec,textures,style,by_title)
             if style=='Lettering':
                 instance=get_or_create('MI_Label_%03d'%k,u.MaterialInstanceConstant,u.MaterialInstanceConstantFactoryNew)
                 M.set_material_instance_parent(instance,masters[style])

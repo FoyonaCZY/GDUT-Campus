@@ -1,3 +1,5 @@
+import {foliageDetail} from './foliage.js'
+import {createReflection} from './reflections.js'
 import {setupWalking} from './walk.js'
 import {daylight} from './sun.js'
 import {createRefiner} from './clarity.js'
@@ -5,9 +7,11 @@ import * as T from 'three'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 const $=id=>document.getElementById(id)
+let updateLake=()=>{}
 const opts=new URLSearchParams(location.hash.slice(1))
 const eco=opts.has('eco')
 const scene=new T.Scene()
+const crowns=foliageDetail(scene,eco)
 const camera=new T.PerspectiveCamera(40,innerWidth/innerHeight,.3,7700)
 const canvas=$('view')
 const renderer=new T.WebGLRenderer({canvas,antialias:!eco,alpha:false,logarithmicDepthBuffer:true,preserveDrawingBuffer:true,powerPreference:'high-performance'})
@@ -65,7 +69,12 @@ function jump(v,duration=760){
   if(v.name==='全校')dest.r*=Math.max(1,1.68/camera.aspect)
   else dest.r*=Math.max(1,1.27/camera.aspect)
  }
- for(const b of $('nav').children)b.classList.toggle('active',b.textContent===current)
+ for(const b of $('nav').children){
+   const selected=b.textContent===current
+   b.classList.toggle('active',selected)
+   if(selected && $('nav').scrollWidth>$('nav').clientWidth)
+       b.scrollIntoView({block:'nearest',inline:'nearest'})
+ }
  $('results').hidden=true
  $('query').value=nav.includes(current)?'':current
  if(opts.has('fast'))duration=0
@@ -146,9 +155,11 @@ function paint(){
   if(freeze)return
   focusShadow()
   const d=control.getDistance()
-  scene.fog.density=walker?.active?.0029:Math.min(.00081,.27/(d+84))
+  scene.fog.density=walker?.active?.00166:Math.min(.00112,.36/(d+84))
   dome.position.copy(camera.position)
   if(eco&&!walker?.active)reduceProps(d)
+  crowns.update(camera.position,control.target,d,Boolean(walker?.active))
+  updateLake()
   renderer.render(scene,camera);if(!walker?.active)overlay()
   document.body.dataset.frame=String(renderer.info.render.frame)
   document.body.dataset.ready='true';refine()
@@ -200,13 +211,23 @@ async function start(){
  model.scene.updateMatrixWorld()
  model.scene.traverse(o=>{
   if(!o.isMesh)return
-  o.castShadow=true;o.receiveShadow=true
+  const offsite=o.name.includes('校外')||o.parent?.name.startsWith('12_')||o.parent?.name.startsWith('12 ')
+  o.castShadow=!offsite;o.receiveShadow=true
+  if(offsite)o.userData.offsite=true
   if(!o.geometry.attributes.normal){o.geometry.computeVertexNormals();o.material.flatShading=true}
   if(!o.material.userData.applied){
     for(const texture of [o.material.map,o.material.normalMap,o.material.roughnessMap])if(texture)texture.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),eco?2:16)
     if(['花岗岩铺地','柱廊饰面','混凝土人行砖'].includes(o.material.name))o.material.color.setRGB(2.18,2.55,3.03)
     if(o.material.name==='草坪与落叶')o.material.color.setRGB(1.12,1.13,.95)
-    if(o.material.name==='小叶榕枝叶')o.material.alphaTest=.38
+    if(o.material.name==='小叶榕枝叶')o.material.alphaTest=.49
+    if(o.material.aoMap?.channel===1){
+      o.material.onBeforeCompile=shader=>{
+        shader.fragmentShader=shader.fragmentShader.replace('#include <aomap_fragment>',`#include <aomap_fragment>
+          #ifdef USE_AOMAP
+          reflectedLight.directDiffuse*=mix(1.0,ambientOcclusion,.72);
+          #endif`)
+      }
+    }
     o.material.userData.applied=true
   }
   let key=o.geometry.id+'-'+o.material.id
@@ -216,12 +237,15 @@ async function start(){
  for(const group of batches.values()){
   if(group.length<4)continue
   const base=group[0],ins=new T.InstancedMesh(base.geometry,base.material,group.length)
-  ins.castShadow=true;ins.receiveShadow=true
+  ins.castShadow=base.castShadow;ins.receiveShadow=true
   group.forEach((o,i)=>{ins.setMatrixAt(i,o.matrixWorld);o.removeFromParent()})
   scene.add(ins)
-  groups.push([ins,group.map(o=>o.matrixWorld.clone()),eco?128:(/树|花木|棕榈|乔木/.test(base.name)?420:290)])
+  const matrices=group.map(o=>o.matrixWorld.clone())
+  if(crowns.add(base,ins,matrices))continue
+  groups.push([ins,matrices,eco?128:(/树|花木|棕榈|乔木/.test(base.name)?420:290)])
  }
  scene.add(model.scene)
+ updateLake=createReflection({scene,renderer,camera,dome,sunDir,eco,model:model.scene})
  daylight(scene,dome,ambient,light,sunDir,()=>{focusShadow(true);paint()})
  walker=setupWalking({
     camera,canvas,control,scene,groups,starts,lamps,focus:()=>find(current)||views[0],
