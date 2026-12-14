@@ -108,31 +108,38 @@ def residential(sc,name,x,y,out,half,side,public_name,aliases,eye=16.,pitch=3.):
     m=Mesh('08 道路桥梁',name+' · 入口')
     d=Mesh(TRIM_LAYER,name+' · 门窗与地面标记')
     district=name[:4]
-    side_name=name[2:]
-    f=entry(m,d,x,y,out,half,district,side,False,side_name)
-    # Give each side of the pedestrian approach its own kerb and narrow
-    # paving strip. No independent collision bodies for tile grooves.
-    for s in [-1,1]:
-        u=s*(half+.825)
-        f.block(u,-3.85,.098,1.48,3.31,.013,'c9c5b8')
-        for i in range(6):
-            f.block(u,-5.47+i*.632,.111,1.46,.019,.005,'807e73')
-        for j in (-1,0,1):
-            f.block(u+j*.086,-3.95,.112,.043,2.918,.009,'b8a575')
-    if name=='生活西区西门':
-        # Along the river, keep planting on the banks. The bridge deck,
-        # handrail and water limits come from the actual channel intersection.
+    if name=='生活西区东门':
+        from west_east_gate import build
+        f=build(m,d,x,y)
+    else:
+        side_name=name[2:]
+        f=entry(m,d,x,y,out,half,district,side,False,side_name)
+        # Give each side of the pedestrian approach its own kerb and narrow
+        # paving strip. No independent collision bodies for tile grooves.
         for s in [-1,1]:
-            for u in [8.17,11.08]:
-                f.block(u*s,-4.07,.096,2.72,1.34,.333,'b7ae99',True)
-                f.block(u*s,-4.07,.438,2.57,1.22,.056,'726955')
-                for t in [-.88,-.32,.32,.88]:
-                    hedge(*f.p(u*s+t,-4.07),.827,.43)
-    if name=='生活西区北门':
-        # Lower, narrow opening at the end of West Garden Road 1.
-        for s in [-1,1]:
-            f.block(s*(half+1.13),-3.25,.115,.073,4.78,.134,'b4b2a4')
+            u=s*(half+.825)
+            f.block(u,-3.85,.098,1.48,3.31,.013,'c9c5b8')
+            for i in range(6):
+                f.block(u,-5.47+i*.632,.111,1.46,.019,.005,'807e73')
+            for j in (-1,0,1):
+                f.block(u+j*.086,-3.95,.112,.043,2.918,.009,'b8a575')
+        if name=='生活西区西门':
+            # Along the river, keep planting on the banks. The bridge deck,
+            # handrail and water limits come from the actual channel intersection.
+            for s in [-1,1]:
+                for u in [8.17,11.08]:
+                    f.block(u*s,-4.07,.096,2.72,1.34,.333,'b7ae99',True)
+                    f.block(u*s,-4.07,.438,2.57,1.22,.056,'726955')
+                    for t in [-.88,-.32,.32,.88]:
+                        hedge(*f.p(u*s+t,-4.07),.827,.43)
+        if name=='生活西区北门':
+            # Lower, narrow opening at the end of West Garden Road 1.
+            for s in [-1,1]:
+                f.block(s*(half+1.13),-3.25,.115,.073,4.78,.134,'b4b2a4')
     sc.finish(m);sc.finish(d)
+    if name=='生活西区东门':
+        from west_east_gate import street_scene
+        street_scene(sc,x,y)
     az=atan2(out[0],out[1])
     sc.poi(name,x,y,1.88,hypot(eye+5.47,3.57),az,atan2(3.57,eye+5.47),
            district,public_name+' '+aliases)

@@ -129,6 +129,17 @@ class OpenSpaces(unittest.TestCase):
         self.assertTrue(any(.02<a<.11 for a in self.heights(-1010,-406.5,'环教路与湖畔步桥')))
         self.assertFalse(any(a>1.3 for a in self.heights(386.6,-406.5,'生活东区东门')))
 
+    def test_west_east_gate_sill_roof_and_pedestrian_openings(self):
+        gate='生活西区东门 · 入口'
+        sill=self.heights(-487.8,-411.56,gate)
+        self.assertTrue(any(1.08<h<1.13 for h in sill))
+        self.assertFalse(any(1.14<h<2.21 for h in sill))
+        self.assertTrue(any(3.39<h<3.5 for h in sill))
+        for y in (-408.22,-405.3):
+            for x in np.linspace(-494.5,-481.5,30):
+                self.assertFalse(any(.24<h<1.88 for h in self.heights(x,y,gate)))
+        self.assertTrue(any(1.08<h<1.14 for h in self.heights(-488.,-407.14,gate)))
+
     def test_northwest_entrance_is_not_a_link_to_west_residences(self):
         # Probe the actual triangles in the removed diagonal and the old
         # straight extension, including sidewalks and cycle ribbons.

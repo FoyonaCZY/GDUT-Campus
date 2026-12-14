@@ -49,6 +49,8 @@ test('all 20 starts have a walkable floor after lazy preparation',async()=>{
 test('the corridor and stairs remain traversable across regions',async()=>{
  const g=await ground()
  const paths=[
+   ['西区东门棚下',-494.5,-408.22,.061,90,13,.061],
+   ['西区东门宽道',-481.5,-405.3,.061,-90,13,.061],
    ['西区东门',-470.6,-406.5,.07,-90,111,.08],
    ['西四平台',-981.41,-396.36,.146,90.,31,1.239],
    ['西四石球入口',-922.42,-397.639,.16,-90,15,1.239],
