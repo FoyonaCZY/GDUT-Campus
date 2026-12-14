@@ -18,22 +18,33 @@ def north_drinks(m,d,z):
     x=-938.862;y=-394.873
     f=Front(m,d,x,y,NORTH,z+.457)
     for j in range(3):
-        v=1.149-j*.331
+        v=1.828-j*.331
         f.block(1.631,v,-.457,8.603,.377,(j+1)*.152,'a59c8f',True)
         f.block(1.631,v+.145,-.319+j*.152,8.59,.059,.017,'dfd6ba')
-    f.block(1.631,-.411,-.456,8.603,1.551,.457,'cbbfa8',True)
-    f.block(0,-1.123,.007,5.417,.161,2.917,'bd956c',True,mat='吧台暖墙')
+    f.block(1.631,-1.421,-.456,8.603,4.823,.457,'cbbfa8',True)
+    # A recessed rear counter rather than a wall across the open doors.
+    f.block(0,-3.617,.007,5.417,.161,2.917,'bd956c',True,mat='吧台暖墙')
+    f.block(0,-3.114,.061,4.48,.717,.862,'a33931',True)
+    f.block(0,-3.11,.923,4.52,.781,.078,'e0dbca',mat='ceramic')
+    for j in range(4):
+        f.poster(-1.707+j*1.134,-3.519,1.334,1.081,.588,'display','fff5e2',.242,j*.246)
+    for s in (-1,1):
+        f.block(s*2.697,-1.788,.018,.092,3.641,2.872,'a8927b',True)
+        m.wall(f.p(.904*s,.075),f.p(.745*s,.923),z+.534,2.104,'a4c1c6','shop_glass')
+        f.block(.904*s,.075,.01,.061,.063,2.213,'363536')
+        f.block(.745*s,.923,.01,.061,.063,2.213,'363536')
+        f.rod((s*.86,.788,.402),(s*.86,.788,1.84),.014,'b8a784',10)
+    f.letters('luckin coffee',0,.197,6.22,4.482,.435,'f4f4f0')
     for u in seq(-2.521,2.489,5):
-        f.block(u,-1.039,.201,.031,.016,2.174,'b59070')
-    f.block(0,-.443,2.267,5.626,1.942,.199,'c3b8a1',True)
+        f.block(u,-3.529,.201,.031,.016,2.174,'b59070')
+    f.block(0,-1.568,2.267,5.626,3.484,.199,'c3b8a1',True)
     f.block(0,.306,2.292,5.561,.284,.828,'c51826',True,mat='暖红墙')
     label(f,'蜜雪冰城',.331,2.442,3.538,.533,'f9f8eb',.493)
     f.rod((-1.943,.445,2.716),(-1.943,.503,2.716),.268,'fff2db',22)
-    for x1 in seq(-2.737,2.737,6):
+    for x1 in (-2.737,-1.825,-.904,.904,1.825,2.737):
         f.block(x1,.025,.049,.058,.108,2.223,'746963',mat='extrusion')
     f.pane(-1.787,.026,.082,1.712,2.16)
     f.pane(1.826,.026,.082,1.73,2.16)
-    for x1 in (-.879,.878):f.fit(fittings.door_pull,x1,.093,.754)
     for x1 in (-1.883,1.808):
         f.fixture(x1,-.383,2.043,True)
         f.block(x1,-.572,.071,1.572,.613,.787,'ad3b34',True)
@@ -42,7 +53,7 @@ def north_drinks(m,d,z):
         for i in range(3):f.fit(fittings.tea,x1-.491+i*.132,-.424,.94)
         f.poster(x1,-1.009,1.356,1.417,.606,'display','faebcf',.483)
         f.glow(x1,.071,2.218,1.243,.074,.047,False)
-    f.block(0,.066,1.981,5.541,.079,.051,'6a615e')
+    f.block(0,.066,2.184,5.541,.079,.051,'6a615e')
     f.block(2.373,.252,.079,.671,.451,.055,'515451')
     f.info(2.373,.381,.116,.612,1.139,'b74436','dfd294')
     # Paired glass return and illuminated entrance menu pole.
@@ -55,11 +66,8 @@ def north_drinks(m,d,z):
     for z1 in (.28,1.963,2.81):
         f.block(.024,.03,z1,4.601,.053,.074,'3c484b',mat='extrusion')
     f.fixture(1.51,.674,3.066,False)
-    f.block(.199,.133,3.648,4.846,1.304,.236,'cbc7b9',True)
     f.block(-1.732,.244,.083,.46,.546,.081,'5a534d')
     f.info(-1.733,.264,.19,.536,1.112,'a4463c','cda54e')
-    for u in (-.825,1.773):
-        f.block(u,.485,3.606,.309,.126,.066,'f4e9da',mat='west_strip')
 
 # Longitudinal grade from the three bollards up to the glass shop.
 EAST_FOOT=-924.243
@@ -206,7 +214,7 @@ def north_terrace(m,d,z):
     # The gap by the curb, the short slope beside the shop and the west end
     # steps are three independent ways onto the raised terrace.
     h=Front(m,d,-957.788,-394.402,NORTH,z)
-    h.block(0,.446,3.151,33.382,1.811,.383,'dadbce',True)
+    h.block(0,.446,3.151,32.34,1.811,.383,'dadbce',True)
     for q in seq(-16.611,16.611,23):h.block(q,.061,.17,.066,.08,2.991,'637477')
     for q in seq(-16.278,16.218,11):
         h.glow(q,.719,3.081,.26,.32,.087,False)
@@ -221,7 +229,6 @@ def north_terrace(m,d,z):
     h.lintel(.56,.839,3.241,7.027,.61,'c9c6bf','廣工西四食堂','443f34',.437)
     h.door(-14.982,.123,.027,2.801,2.659,False,'666760')
     h.info(-13.488,.578,.142,.701,1.142,'9d6f44')
-    m.box(-955.697,-395.357,4.906,40.223,3.615,.16,'e2decb','bebaa7')
     for x in (-942.684,-951.728,-962.493,-970.789):
-        d.box(x,-395.669,4.781,.213,2.821,.129,'b2b6aa')
+        d.box(x,-395.212,4.714,.213,1.802,.129,'b2b6aa')
         m.meta.setdefault('soffit',[]).append([x,4.101,-396.023,'cool'])

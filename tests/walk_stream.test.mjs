@@ -214,3 +214,23 @@ test('West 6 terrace joins the top tread and allows retreat from the tree',async
    for(let i=0;i<=23;i++)assert.ok(g.floor(x+i*.001*sign,.648,-397)>.63)
  g.clear()
 })
+
+test('Dining entrances, open stair undercroft and both walking lanes',async()=>{
+ const g=await ground()
+ try{
+   for(const [x,z,h,dx,dz,n,endHeight] of [
+     [-17.81,-355.25,.156,-.04,0,425,5.29],
+     [-17.81,-357.28,.156,-.04,0,425,5.29],
+     [-27,-360,.15,0,.04,165,.15],
+     [-26,-345.54,.155,-.04,0,260,.622],
+     [-938.86,-397.64,1.24,0,.04,124,1.697]
+   ]){
+     await g.prepare(x,z)
+     const p=new Vector3(x,g.floor(x,h,z,.4,.32),z)
+     for(let j=0;j<n;j++)g.step(p,dx,dz)
+     assert.ok(p.distanceTo(new Vector3(x+n*dx,endHeight,z+n*dz))<.08,p.toArray().join())
+     for(let j=0;j<n;j++)g.step(p,-dx,-dz)
+     assert.ok(p.distanceTo(new Vector3(x,h,z))<.08,p.toArray().join())
+   }
+ }finally{g.clear()}
+})

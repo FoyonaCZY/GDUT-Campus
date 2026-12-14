@@ -258,10 +258,66 @@ for(const style of ['StudioBay','DormBay','CurtainBay'])make(style,k=>{
  }
 })
 // Surveyed north counter of the West 4 terrace. Local X east, Y out.
+// Projected panes pivot under a head flashing. Side scissors, frame
+// returns and the lower pull channel are visible in profile.
+for(const [name,width,head,height,cx,dx] of [
+  ['ClassVent',.803,3.668,.793,-.426,.341],
+  ['DormVent',.614,2.927,.873,.364,.223],
+  ['LobbyVent',1.123,3.529,1.036,.001,.295]
+])make(name,k=>{
+ const {rod,box}=k
+ const toe=head-Math.sqrt(height*height-dx*dx)
+ const top=.112,bottom=dx+top,finish=0x69787a
+ for(const s of sides){
+   const x=cx+s*width/2
+   rod([x,top,head],[x,bottom,toe],.022,finish,.022,8)
+   rod([x-s*.021,top,head],[x-s*.021,bottom,toe],.008,0x292f32,.008,5)
+   const pivot=[x-s*.014,bottom-.12,toe+.079]
+   rod([x,.061,toe+.324],pivot,.01,steel,.01,6)
+   rod(pivot,[x,bottom-.011,toe+.036],.011,steel,.011,6)
+   rod([pivot[0]-.017,pivot[1],pivot[2]],[pivot[0]+.017,pivot[1],pivot[2]],.014,iron,.014,6)
+   box([x-s*.101,top,head],[.146,.053,.034],iron,.006)
+ }
+ section(k,[[bottom-.041,toe-.019],[bottom+.018,toe-.019],[bottom+.033,toe-.019,bottom+.033,toe],
+   [bottom+.014,toe+.031],[bottom-.029,toe+.023]],width,finish,[cx-width/2,0,0])
+ const pane=new T.PlaneGeometry(width-.025,height-.02)
+ pane.rotateX(Math.PI/2+Math.asin(dx/height))
+ k.paint(pane,0x587487,[cx,(top+bottom)*.5,(head+toe)*.5])
+ // Glazing has a smoother finish than the painted frame.
+ const uv=pane.attributes.uv
+ for(let j=0;j<uv.count;j++)uv.setXY(j,.152,.368)
+})
+// Shade a window recess from its actual aperture, including the underside
+// channels and the bent clips supporting the outward fold of the canopy.
+make('SunBlade',k=>{
+ const {rod,box}=k
+ for(const s of sides){
+   const x=s*1.361
+   rod([x,.05,4.076],[x,.417,3.858],.017,steel,.017,8)
+   rod([x,.032,3.848],[x,.436,3.848],.022,iron,.022,8)
+   box([x,.059,3.929],[.093,.052,.359],iron,.009)
+ }
+ for(let i=0;i<4;i++){
+   const y=.091+i*.097,z=3.925-.016*i
+   section(k,[[y-.034,z],[y-.023,z+.017,y+.002,z+.014],[y+.058,z],
+     [y+.063,z-.016],[y+.04,z-.01],[y-.019,z-.006]],3.414,0xb8bdb6,[-1.707,0,0])
+ }
+})
+make('RainElbow',k=>{
+ const {tube,rod}=k
+ tube([[1.704,.078,2.742],[1.704,.078,2.898],[1.65,.083,2.965],
+   [1.488,.083,3.011],[1.409,.083,3.024],[1.363,.014,3.034]],.021,0xaca89f,15,8)
+ for(const x of [1.461,1.594]){
+   rod([x,.021,2.982],[x,.112,2.982],.007,iron)
+   rod([x,.112,2.948],[x,.112,3.052],.009,steel)
+ }
+})
+
+
 make('WestFourFit',k=>{
  const {rod,box,tube,oval}=k
  for(let i=0;i<3;i++){
-   const y=1.149-.331*i,z=-.457+.152*(i+1)
+   const y=1.828-.331*i,z=-.457+.152*(i+1)
    section(k,[[-.154,.004],[.176,.004],[.202,.004,.202,-.014],
      [.202,-.029],[.191,-.029],[.184,-.018],[.154,-.018],[.154,-.011],[-.154,-.011]],
      8.598,0xbcb4a4,[-5.93,y,z])
@@ -313,6 +369,7 @@ make('WestFourFit',k=>{
  }
  // Folded flashings, silicone joints, reveal depth and a glazed return.
  for(let j=0;j<=6;j++){
+   if(j===3)continue
    const x=-2.737+j*5.474/6
    section(k,[[-.024,.041],[.024,.041],[.024,.077],[.016,.077],[.016,.086],
      [.027,.086],[.027,.106,.019,.106],[-.019,.106],[-.027,.106,-.027,.086],[-.016,.086],[-.016,.077],[-.024,.077]],
@@ -331,7 +388,7 @@ make('WestFourFit',k=>{
  for(let j=0;j<=19;j++){
    const x=-5.878+.446*j
    box([x,.079,-.001],[.005,.538,.005],0x958f82)
-   for(let h=0;h<3;h++)box([x,1.15-.331*h,-.303+h*.152],[.004,.319,.003],0x857c70)
+   for(let h=0;h<3;h++)box([x,1.829-.331*h,-.303+h*.152],[.004,.319,.003],0x857c70)
  }
  for(let j=0;j<9;j++)box([-2.67+j*.67,.451,2.344],[.004,.009,.122],0x811420)
  section(k,[[.287,2.292],[.481,2.292],[.507,2.292,.507,2.314],

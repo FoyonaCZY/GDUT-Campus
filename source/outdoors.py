@@ -117,12 +117,21 @@ def vehicles(sc):
         u=(cos(d),sin(d));a0=(x,y);a1=offset(a0,u,n*.71)
         p=path([a0,a1],2.28)
         if p.intersects(land.roadway) or p.intersects(land.hard):continue
-        m.surface(p,.218,'walk','eef0f1')
-        for sign1 in [-1,1]:
-            m.beam(offset(a0,perp(a0,a1),1.104*sign1),offset(a1,perp(a0,a1),1.104*sign1),.221,.045,.012,'e2e6df')
+        # Two short banks flank the doorway; neither the paint nor
+        # the parked-bike colliders should run straight across door 2.
+        east_two=x in (-24.4,-27.4) and -352<y<-350
+        strips=[(a0,a1)] if not east_two else [
+            ((x,-352.91),(x,-347.71)),((x,-343.36),(x,-343.36+(n-8)*.65))]
+        for start,end in strips:
+            m.surface(path([start,end],2.28),.218,'walk','eef0f1')
+            for sign1 in [-1,1]:
+                v=perp(start,end)
+                m.beam(offset(start,v,1.104*sign1),offset(end,v,1.104*sign1),.221,.045,.012,'e2e6df')
         for j in range(n):
             if rng.random()<.17:continue
             sx,sy=offset(a0,u,(j+.5)*.71)
+            if east_two:
+                sy=(-352.91 if j<8 else -343.36)+((j if j<8 else j-8)+.5)*.65
             if protected(sx,sy,.913):continue
             sc.place(rng.choice(cycles),'11 单车与停车','单车',sx+rng.uniform(-.08,.08),sy+rng.uniform(-.12,.12),.22,d+pi/2+rng.uniform(-.26,.26),rng.uniform(.93,1.04))
         reserve(p.buffer(.3))

@@ -42,22 +42,32 @@ def east_one(sc):
 def east_two(sc):
     m=Mesh('06 生活东区配套','东二 · 玻璃门与弧廊')
     d=Mesh(TRIM_LAYER,'东二 · 门框与灯箱')
-    p=Front(m,d,-31.32,-345.54,EAST,.185)
-    # Several food counters are visible under the outer balcony. Signs use
-    # colour strips in bays where the tenant wording is not established.
-    for u in (-3.61,-1.77,.01,1.81,3.61):
-        p.block(u,.182,3.071,1.703,.129,.301,'3d7674' if u<.1 else 'ad553a')
-        p.glow(u,.273,3.114,1.39,.041,.036,False)
-        for i in (-.504,-.22,.182,.362):
-            p.block(u+i,.269,3.209,.108,.044,.076,'f4f6df')
-    for u in (-4.41,4.336):
-        p.grille(u,.084,.046,.581,2.748,'78888b',True)
-        p.fixture(u*.536,1.346,3.173,False)
-    for u in (-2.23,2.29):panel(p,u,.15,.959,.534,.822,'438c8c','ded7b2')
-    p.slab(0.,.856,.047,4.877,1.162,'6d7672',.053)
-    trestle(p,-3.38,1.34,.716)
-    for y in (-357.99,-356.32,-354.61):
-        d.box(-32.15,y,6.33,.068,.087,.883,'d7dace')
+    p=Front(m,d,-32.04,-345.54,EAST,.622)
+    # Two side screens, an open centre and a recessed serving room. Keep
+    # fixtures on the inner side of the jambs, off the three entrance treads.
+    for s in (-1,1):
+        p.block(s*1.66,.234,.018,.117,.556,2.936,'78675d',True)
+        p.block(s*1.70,.504,.013,.052,.023,2.897,'ffdfb2')
+        p.block(s*3.09,.064,1.066,2.82,.044,.042,'a79973')
+        p.pane(s*1.53,-.496,.037,1.04,2.741,False)
+        p.block(s*1.53,-.495,.086,.053,1.17,.087,'514f48')
+        p.block(s*1.53,-.994,.081,.067,.069,2.725,'444548')
+        p.rod((s*1.43,-.948,.503),(s*1.43,-.948,1.86),.021,'c6b08d',12)
+        p.fixture(s*2.42,-1.446,3.927,True)
+        for j in range(2):
+            x=s*(2.29+1.337*j)
+            p.block(x,-3.671,.011,1.12,.698,.757,'9e7956',True)
+            p.block(x,-3.671,.769,1.18,.742,.053,'d6c2ab',mat='ceramic')
+    p.block(0,.208,2.765,3.394,.631,.17,'7c6855')
+    p.block(0,.515,2.76,3.43,.03,.044,'ffeed7')
+    p.block(0,-5.442,.027,7.82,.752,.963,'b78d65',True)
+    for i in range(5):
+        p.poster(-3.04+i*1.52,-5.839,1.557,1.393,.724,'display','efded1',.233,i*.17)
+    p.slab(0.,-.881,.014,2.55,1.243,'777a75',.012)
+    p.letters('东二一楼食堂 ②号门',0,.89,3.19,5.13,.464,'fff4da')
+    # Place handles against the actual upper doors, clear of the landing.
+    for yy in (-357.92,-356.32,-354.61):
+        d.box(-36.235,yy,6.33,.068,.087,.883,'d7dace')
     sc.finish(m);sc.finish(d)
 
 def west_four(sc):

@@ -58,43 +58,20 @@ function trim(k,a,b,z,c,r=.042){
 }
 function coffee(k){
  const {box,rod}=k
- col(k,2.91,.093,-.456,9.48,.396,cream)
- // Black-framed double leaves swing out. The handles sit inside the rails.
+ // Only joinery on the two sets of hinges. The corner pier, floor,
+ // return and actual glass leaves now live in the shared structure.
  for(const h of sides){
    const hinge=[.904*h,.075],end=[.745*h,.923]
-   for(const z of [.091,2.172])strip(k,[...hinge,z],[...end,z],.041,.079,frame)
-   for(const q of [hinge,end])box([...q,1.13],[.052,.055,2.17],frame,.004)
-   const x=.799*h
-   rod([x+.078*h,.798,.403],[x+.078*h,.798,1.84],.014,steel)
-   for(const z of [.495,1.725])rod([x,.769,z],[x+.078*h,.798,z],.011,steel)
+   for(const z of [.091,2.172])strip(k,[...hinge,z],[...end,z],.044,.065,frame)
+   const x=.767*h
+   for(const z of [.495,1.725])rod([x,.789,z],[.87*h,.789,z],.011,steel)
  }
- box([0,.123,3.731],[5.52,.258,1.18],0xf1efec)
- for(let j=0;j<5;j++)box([-2.68+1.34*j,.254,3.732],[.013,.009,1.166],0x978e81)
- // Recessed upper cafe, turning the corner into the projecting gallery.
- for(let j=0;j<6;j++){
-   const x=2.56-(j+.5)*.865
-   block(k,[x,.026,6.504],[.863,.036,4.464],j%3===0?0x475970:glass,0,.212)
-   box([x+.43,.057,6.505],[.052,.057,4.498],frame)
+ for(let j=0;j<5;j++)box([-2.68+1.34*j,.118,3.632],[.012,.012,.962],0x978e81)
+ for(const z of [4.232,5.11,7.714,8.69])box([-.076,.059,z],[5.291,.055,.063],frame)
+ for(const z of [3.672,4.388,6.884]){
+   for(let j=0;j<5;j++)box([-3.439-j*1.375,-.347,z],[1.358,.035,.043],frame)
  }
- for(const z of [4.33,5.109,7.715,8.672])box([-.063,.059,z],[5.33,.081,.063],frame)
- box([-.066,.091,8.135],[5.327,.087,.735],0x1a2338)
- sign(k,'luckin coffee',.231,.147,8.132,3.809,.432,white)
- sign(k,'瑞幸咖啡',-2.18,.147,8.132,.738,.173,white)
- for(const x of [-2.78,-3.71,-4.65,-5.57,-6.48,-7.39,-8.31]){
-   block(k,[x,-.116,6.5],[.925,.048,4.415],glass,0,.257)
-   box([x+.457,-.058,6.508],[.052,.095,4.477],frame)
- }
- for(const z of [4.33,6.278,7.916,8.66])box([-5.55,-.054,z],[6.535,.062,.059],frame)
- for(const z of [3.442,3.719,4.002,4.294]){
-   trim(k,[-2.71,.094],[-2.71,1.34],z,green)
-   trim(k,[-2.71,1.34],[-9.39,1.34],z,green)
- }
- for(let j=0;j<=5;j++)rod([-2.71-j*1.327,1.34,3.209],[-2.71-j*1.327,1.34,4.323],.046,green)
- box([-5.997,.57,3.034],[6.738,1.578,.583],0xe2dfd5)
- box([-2.667,.594,3.018],[.105,1.59,.612],white)
- box([-3.2,.146,8.994],[12.14,2.71,.41],cream)
- for(const z of [9.391,9.684,9.984])trim(k,[2.8,1.313],[-9.2,1.313],z,green)
- for(let j=0;j<=8;j++)rod([2.8-j*1.5,1.313,9.181],[2.8-j*1.5,1.313,9.985],.034,green)
+
  // Pavement board at the pillar, on the landing rather than the steps.
  box([2.17,.201,.738],[.665,.098,1.367],frame,.014)
  box([2.17,.258,.746],[.626,.038,1.312],0x1570b7,.004)
@@ -171,79 +148,75 @@ function eastOne(k){
 }
 function second(k){
  const {box,rod}=k
- // Tangent at the eastern public door. The opening and player route are
- // independent of the external stair flight further north.
- const C=-31.6,R=32.05
- for(const z of [4.769,10.609]){
-   const span=z<6?.257:.394,reach=z<6?2.18:2.83
-   for(let i=-Math.floor(span*149);i<=Math.floor(span*149);i++){
-     const t=i/149
-     const a=[C+R*cos(t),R*sin(t),z],b=[C+(R+reach)*cos(t),(R+reach)*sin(t),z]
-     strip(k,a,b,.077,.113,i%11===0?0x9b6048:0x817f77)
-     if(i%6===0)strip(k,[a[0],a[1],z-.063],[b[0],b[1],z-.063],.075,.021,white)
+ // Concentric soffit blades follow the east wall, not a second facade.
+ // The origin is the door at (-32.20, -345.54); +Y here points north.
+ const center=[-34.575,3.797]
+ const point=(a,r,z)=>[center[0]+r*cos(a),center[1]+r*sin(a),z]
+ const along=(v,r,z)=>point(Math.asin((v-center[1])/r),r,z)
+ for(const [z,r]of [[4.762,36.682],[10.595,37.447]]){
+   for(let i=-61;i<123;i++){
+     const a=i*.00568
+     const p=point(a,34.079,z),q=point(a,r,z)
+     if(z<6&&q[1]>8.1&&q[1]<13.47)continue
+     const a0=p[1]>-4.73&&p[1]<4.73?point(a,35.77,z):p
+     strip(k,a0,q,.062,.086,i%17?0x8b9294:0x936b55)
+     if(i%7===0)strip(k,[a0[0],a0[1],z-.051],[q[0],q[1],z-.051],.071,.017,white)
    }
-   arc(k,R+reach,-span,span,z-.012,.099,.166,0xa6a49e,C)
  }
- for(const z of [5.464,5.767,6.057,6.356]){
-   arc(k,34.184,-.24,.25,z,.078,.077,0x25423b,C)
+ // Keep the return behind the stair clear, including its headroom.
+ for(let i=0;i<16;i++){
+   const v=-6.9+i*1.397
+   if(v>8&&v<13.48)continue
+   const a=along(v,34.189,5.315),b=along(v,34.189,10.57)
+   rod(a,b,.033,frame,.033,10)
  }
- for(let j=-4;j<=4;j++){
-   const t=j*.057
-   rod([C+34.184*cos(t),34.184*sin(t),5.203],[C+34.184*cos(t),34.184*sin(t),6.38],.034,green)
- }
- const curve=(t,z,r=R)=>[C+r*cos(t),r*sin(t),z]
- for(let i=-6;i<6;i++){
-   const t=i*.047
-   strip(k,curve(t,7.976),curve(t+.047,7.976),.043,5.268,i%4?glass:0x33445b,.194)
-   rod(curve(t,5.327,R+.034),curve(t,10.614,R+.034),.047,frame)
- }
- for(const z of [6.492,7.536,8.768,9.777])arc(k,R+.052,-.282,.282,z,.117,.079,frame,C)
- printMark(k,'welcome',(u,v)=>curve(-.117+.15*u,7.584+.696*v,R+.205),white)
- printMark(k,'东二二楼食堂欢迎您',(u,v)=>curve(-.132+.252*u,6.63+.433*v,R+.204),white)
- box([1.164,0,4.082],[.261,9.688,1.156],0x554238,.036)
- printMark(k,'东二一楼食堂  ②号门',(u,v)=>[1.308,(u-.5)*6.445,3.813+.537*v],white)
- for(const side of sides){
-   // Paired rippled brass reveals with warm strip inserts.
-   for(const gap of [4.615,3.818]){
-     box([1.156,side*gap,1.952],[.37,.252,3.35],0x785439,.017)
-     box([1.352,side*gap,1.952],[.027,.068,3.35],0xffe2ab)
+ printMark(k,'welcome',(u,v)=>along(-3.916+u*5.22,34.272,7.239+.674*v),white)
+ printMark(k,'东二二楼食堂欢迎您',(u,v)=>along(-4.372+u*8.745,34.262,6.593+.358*v),white)
+ for(const s of sides){
+   // Anchored, outward opening handles and two wide brass reveals.
+   for(const gap of [4.59,3.816]){
+     box([1.026,s*gap,2.066],[.23,.13,2.873],0x805e46,.013)
+     box([1.15,s*gap,2.064],[.027,.033,2.856],0xffddac)
    }
-   for(const y of [2.733,3.414])rod([1.025,y*side,1.092],[1.025,y*side,2.36],.024,steel)
+   for(const y of [2.711,3.43]){
+     rod([.313,y*s,1.306],[.313,y*s,2.41],.023,steel)
+     for(const h of [1.425,2.281])rod([.207,y*s,h],[.313,y*s,h],.018,steel)
+   }
+   for(let j=0;j<2;j++){
+     const y=s*(5.38+j*.807)
+     box([.574,y,1.306],[.109,.751,2.144],frame,.042)
+     box([.644,y,1.364],[.031,.69,1.901],j?0xe7cfaa:0xa43735,.008)
+     for(let r=0;r<5;r++)box([.667,y,2.115-r*.103],[.011,.515-r*.027,.023],j?red:white)
+     rod([.665,y,1.08],[.683,y,1.08],.293,white,.29,34)
+     rod([.683,y,1.08],[.694,y,1.08],.262,0xaf6131,.26,32)
+     for(const h of sides)box([.572,y+h*.322,.214],[.577,.066,.089],frame,.006)
+   }
  }
- for(const [w,z] of [[9.295,3.58],[7.672,3.281]]){
-   box([1.142,0,z],[.406,w,.175],0x6e4537)
-   box([1.358,0,z-.014],[.012,w,.049],0xffedc6)
- }
- // The slim reveal stops before the existing broad doorway.
- for(const h of sides)for(let j=0;j<2;j++){
-   const y=h*(5.06+j*.795)
-   box([1.088,y,1.379],[.095,.756,2.19],frame,.044)
-   box([1.144,y,1.379],[.018,.721,2.15],j%2?0x972437:0xe6d6b2,.009)
-   for(let r=0;r<5;r++)box([1.159,y,2.247-r*.103],[.011,.528-r*.031,.03],j%2?white:red)
-   rod([1.147,y,1.08],[1.166,y,1.08],.317,white,.309,32)
-   rod([1.166,y,1.08],[1.174,y,1.08],.279,0xb5692e,.274,32)
- }
+ for(const w of [9.31,7.741])box([1.138,0,3.539],[.053,w,.052],0xefbd8d,.01)
 }
+
 function flight(k){
  const {rod,box}=k
- // Keep the real stair collision in the original map. The ochre side
- // panels follow the surveyed 10.04 m run and the landing at 5.28 m.
- for(const h of sides){
-   const points=[[0,.18],[0,1.04],[-3.25,2.721],[-3.79,2.721],[-7.04,4.404],
-     [-7.52,4.404],[-10.04,5.92],[-12.69,5.92],[-12.69,4.762],[-10.04,4.762],[-.79,.18]]
-   const shape=new T.Shape(points.map(p=>new T.Vector2(...p)))
-   const side=new T.ExtrudeGeometry(shape,{depth:.162,bevelEnabled:true,bevelSize:.014,bevelThickness:.012,bevelSegments:3})
-   side.rotateX(PI/2)
-   k.paint(side,0xf0a20a,[0,h*2.416+.081,0])
-   for(let j=1;j<8;j++)rod([points[j][0],h*2.416,points[j][1]+.027],
-     [points[j+1][0],h*2.416,points[j+1][1]+.027],.044,0x393b41,.044,12)
- }
- for(let j=0;j<32;j++){
-   const x=-.31375*j,z=.18+5.1*(j+1)/32+.016
-   box([x-.045,0,z],[.024,4.59,.006],0x898884)
-   box([x-.092,0,z],[.026,4.59,.006],0xb3ada1)
+ // Three runs with two level landings. The structural slab, ochre cheeks
+ // and steel edge cap belong to the common scene, including collision.
+ let x=0,z=.156
+ const rise=(5.29-z)/32
+ for(const n of [11,0,10,0,11]){
+   const run=n?.285:1.01
+   for(let j=0;j<n;j++){
+     z+=rise
+     for(const d of [.068,.083])box([x-d,0,z+.002],[.007,4.505,.005],0x7f817e)
+     if(j===0||j===n-1)for(let i=-4;i<5;i++)box([x-.114,i*.472,z+.002],[.021,.057,.005],0xf2ca65)
+     x-=run
+   }
+   if(!n)x-=run
+   for(const h of sides){
+     rod([x+.041,h*2.454,z+.887],[x+.041,h*2.465,z+.887],.033,steel,.029,8)
+     box([x+.042,h*2.46,z+.411],[.008,.008,.875],0xc58a14)
+   }
  }
 }
+
 function market(k){
  const {box,rod}=k
  // The measured centre projects roughly a metre beyond the two wings.

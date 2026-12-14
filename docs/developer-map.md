@@ -1,8 +1,21 @@
 # 大学城漫游开发包
 
-同一版地图提供两种用法。需要查看或二次建模时，可在 [Releases](https://github.com/FoyonaCZY/GDUT-Campus/releases) 下载 `GDUT-UE.glb`。在 Blender 等软件里按场景导入，保留网格实例。它使用米制、Y 向上的 glTF 坐标，包含全校布置、近景几何和材质。部分灯光效果由虚幻生成。
+### 还原 v0.7.2 的虚幻工程或整校 GLB
 
-要继续开发虚幻项目，请下载同一个 Release 下的 `GDUT-Campus-UE5.9.zip`。包内已经有对应的模型库、纹理、每个实例的位置、材质绑定、碰撞与光照脚本。用这个压缩包就能生成关卡，无需再下载单独的 GLB，也不需要 Node.js、Blender、拍摄原片、点云或重新生成字形。
+从 [Releases](https://github.com/FoyonaCZY/GDUT-Campus/releases) 取得 `GDUT-Campus-v0.7.2.zip`，解压到新的可写目录。保留里面的 `update.zip`。在同一目录中打开 PowerShell，使用 Python 3.11 或更新版本执行所需命令。工具只使用 Python 标准库。
+
+| 用途 | 命令 | 输出 |
+| --- | --- | --- |
+| 虚幻开发、漫游和骑行 | `python restore_map.py kit --download` | `GDUT-Campus-UE5.9` |
+| Blender 等 glTF 软件查看米制整校场景 | `python restore_map.py scene --download` | `GDUT-UE.glb` |
+
+`--download` 从本仓库 v0.7.0 的发布页下载所需基础文件。它们的校验值固定在脚本中。已经有 v0.7.0 原始的 `GDUT-Campus-UE5.9.zip` 或 `GDUT-UE.glb` 时，把对应文件放在当前目录或通过 `--base` 指定其目录，去掉 `--download` 即可离线重建。本次更新与 v0.7.1 的补充内容合并发布，无需另装 v0.7.1。
+
+脚本读取基准文件中完全相同的网格段，合并新数据并核对每个结果的 SHA-256。已有目标文件或目录不会被覆盖。可用 `--output` 选择其他输出位置。开发包不需要另取整校 GLB，也不需要原始实拍或私人资料。
+
+### 饭堂与全校建筑
+
+东二外梯的梯下通道、两处休息平台、②号门前场和西四转角、咖啡店、临街平台由共享模型生成。外梯以当前平面定位为基础，开间、弧面半径、室内纵深和门窗开启状态是根据照片推定的近似值。餐厅深处和厨房没有完整建模。近景另有宿舍及教室开启扇、窗台型材、立面遮阳片和排水管接头。
 
 ## 虚幻近景
 
@@ -16,7 +29,7 @@
 
 ## 校验下载
 
-把文件解压到新的可写目录。保留原有目录层级，在含有 `MAP.json` 的根目录打开 PowerShell。使用 Python 3.11 或更新版本运行下列命令。校验只读取文件，不下载数据。
+工程还原完成后，进入含有 `MAP.json` 的根目录打开 PowerShell。使用 Python 3.11 或更新版本运行下列命令。校验只读取文件，不下载数据。
 
 ```powershell
 python .\tools\verify_map.py

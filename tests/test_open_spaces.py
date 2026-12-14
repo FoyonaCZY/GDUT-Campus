@@ -198,6 +198,32 @@ class OpenSpaces(unittest.TestCase):
         top=(h==19629)&(x>=-565590)&(x<=-564140)&(y>-531000)&(y<-525000)
         self.assertGreaterEqual(np.count_nonzero(top),6)
 
+    def test_east_two_hollow_flights_and_level_landings(self):
+        for x,h in [(-22.72,1.921),(-26.57,3.525)]:
+            for xx in (x-.31,x,x+.31):
+                hs=self.heights(xx,-355.25,'东二食堂')
+                self.assertTrue(any(abs(k-h)<.002 for k in hs),hs)
+                self.assertTrue(any(abs(k-(h-.265))<.002 for k in hs),hs)
+        for y in (-355.25,-357.28):
+            # The top landing meets the balcony, without a canopy lip.
+            for x in (-30.44,-31.94,-34.81):
+                hs=self.heights(x,y,'东二食堂')
+                self.assertTrue(any(abs(k-5.29)<.002 for k in hs),hs)
+                self.assertFalse(any(5.31<k<7.22 for k in hs),hs)
+        self.assertFalse(self.heights(-95.,-363.,'东二食堂'))
+
+    def test_west_four_corner_recess_and_courtyard(self):
+        # The upper cafe and its adjoining balcony share one datum. On
+        # the other side of the return there is only the high roof.
+        for x,y in [(-943.,-395.66),(-940.,-394.58),(-936.3,-394.37)]:
+            hs=self.heights(x,y,'西四食堂')
+            self.assertTrue(any(abs(k-5.25)<.002 for k in hs),hs)
+        for x,y in [(-936.2,-395.44),(-938.9,-395.53),(-935.1,-394.845)]:
+            hs=self.heights(x,y,'西四食堂')
+            self.assertTrue(any(abs(k-10.55)<.002 for k in hs),hs)
+            self.assertFalse(any(2.4<k<10 for k in hs),hs)
+        self.assertFalse(self.heights(-942.,-359.,'西四食堂'))
+
     def test_dining_four_approach_rise(self):
         steps=[]
         for x in np.linspace(-924.18,-935.77,20):

@@ -15,7 +15,7 @@ prefix='StreetDetail_'
 report={'completed':False,'levels':{}}
 status=root/'Saved'/'GDUT-closeup.json'
 models=['StreetCycle%02d'%i for i in range(12)]
-facades=['DormBay','StudioBay','CurtainBay']
+facades=['DormBay','StudioBay','CurtainBay','ClassVent','DormVent','LobbyVent','SunBlade','RainElbow']
 terrace=['WestFourFit','WestVestibule','WestFourLights']
 dining=json.loads((root/'SourceArt'/'dining-anchors.json').read_bytes())
 names=facades+models+list(dining)+['WestVestibule','WestFourLights']+['StreetFlange','PathFlange','StreetBench','StreetBins','StreetGrate','WestFourFit']+['LeafDrift%d'%i for i in range(4)]
@@ -125,6 +125,7 @@ def add_group(name,rows,mesh,group):
     c.set_collision_profile_name('NoCollision')
     c.set_cull_distances(*ranges.get(re.sub(r'\d+$','',name),(3800,5900)))
     if name in facades:c.set_cull_distances(7100,11000)
+    if name in ('RainElbow','ClassVent','DormVent','LobbyVent'):c.set_cull_distances(4200,6700)
     if name in dining:c.set_cull_distances(13500,18200)
     if name.startswith('Leaf') or name=='StreetGrate':c.set_cast_shadow(False)
     c.add_instances(rows,False,True,False)

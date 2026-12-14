@@ -5,14 +5,39 @@ GASKET='4a5659'
 CAP='d7d3c5'
 
 def sash(m,x,z,width,height,depth=.094):
-    """Return lip and gasket inside a recessed frame."""
-    for s in (-1,1):
-        u=x+s*width*.5
-        m.box(u,depth*.5,z,.051,depth,height,SASH)
-        m.box(u-s*.036,depth*.683,z+.011,.017,depth*.371,height-.023,GASKET)
-        h=z+height*(s+1)*.5
-        m.box(x,depth*.5,h-.021,width+.03,depth,.05,SASH)
-        m.box(x,depth*.914,h-.031,width-.01,.018,.017,'b8c0bb')
+    """Sweep one stepped section around four mitred corners of a window."""
+    # Rings run in the x/z plane, +y out of the building. Recess the pane
+    # stop and its seal behind the rounded nose of the outer extrusion.
+    section=[(-.032,.002,SASH),(-.032,depth-.007,SASH),
+             (-.029,depth-.002,'97a19e'),(-.024,depth,'aeb6b2'),
+             (.008,depth,SASH),(.014,depth-.004,'636f72'),
+             (.014,depth-.021,GASKET),(.026,depth-.021,SASH),
+             (.026,depth-.037,GASKET),(.037,depth-.041,GASKET),
+             (.037,.003,SASH)]
+    def ring(inset,y):
+        radius=width*.5-inset
+        return [(x-radius,y,z+inset),(x+radius,y,z+inset),
+                (x+radius,y,z+height-inset),(x-radius,y,z+height-inset)]
+    for (i,y,c),(ii,yy,_) in zip(section,section[1:]+section[:1]):
+        a=ring(i,y);b=ring(ii,yy)
+        for j in range(4):
+            m.face([a[j-1],b[j-1],b[j],a[j]],c)
+
+def sill(m,x,z,width,reach):
+    """Stone stool with sloped top, folded edge, undercut and drip groove."""
+    r=reach
+    profile=[(.004,.03),(r-.017,.012),(r-.005,.009),(r,.002),(r,-.026),
+             (r-.008,-.034),(r-.029,-.034),(r-.035,-.022),(r-.042,-.034),
+             (.004,-.034)]
+    for (a,b),(c,d) in zip(profile,profile[1:]+profile[:1]):
+        points=[(x+width*s*.5,y,z+v) for s,y,v in [(-1,a,b),(-1,c,d),(1,c,d),(1,a,b)]]
+        m.face(points,'716f67' if b==-.022 else CAP if b>=0 else 'a09a8f')
+    for side in (-1,1):
+        # The end grain returns around the lip without extending into the sash.
+        m.box(x+side*(width/2-.007),r*.5,z-.034,.015,r,.048,'bbb5aa')
+    for offset in (-.33,.33):
+        m.box(x+width*offset,r-.001,z-.019,.055,.004,.009,'565a59')
+
 
 def dorm(m):
     # x positive is right when facing the balcony. Handedness is the
@@ -23,15 +48,14 @@ def dorm(m):
     m.box(.821,.101,1.446,.04,.091,.136,GASKET)
     m.box(1.252,.196,.064,1.198,.429,.057,'aea99a')
     sash(m,-.367,1.09,2.022,1.872)
-    m.box(-.369,.136,1.027,2.154,.346,.089,'c0baab')
-    m.box(-.368,.271,1.106,2.172,.087,.027,'ded9c7')
-    m.box(-.368,.299,1.02,2.154,.027,.017,'8e9086')
+    sill(m,-.367,1.057,2.154,.305)
     for x in (-.695,-.027):m.box(x,.043,1.11,.038,.08,1.823,SASH)
     m.box(-.362,.069,2.019,2.061,.065,.043,SASH)
     for x in (-1.072,.267):m.box(x,.099,1.468,.022,.049,.204,'a9afac')
-    m.box(-1.706,.071,.066,.098,.155,3.209,'a6a89e')
+    m.pole(-1.706,.092,.066,.064,3.209,'a6a89e',12)
     for h in (.489,2.671):
-        m.box(-1.701,.074,h,.154,.201,.043,'7d857f')
+        m.pole(-1.706,.092,h,.079,.044,'7d857f',12)
+        m.box(-1.706,.038,h+.005,.204,.061,.033,'6d7672')
 
 def condenser_rack(m):
     # Thin return, support brackets, copper and condensate pipes and cage.
@@ -58,9 +82,7 @@ def classroom(m):
     for z in (1.873,2.806):
         m.box(.013,.067,z,3.354,.097,.043,SASH)
         m.box(.013,.113,z+.003,3.337,.028,.018,'b3c0be')
-    m.box(.013,.163,.871,3.523,.385,.118,'c5bfae')
-    m.box(.013,.343,.971,3.533,.079,.043,'e1dcc9')
-    m.box(.016,.352,.858,3.52,.053,.019,'838680')
+    sill(m,.013,.908,3.524,.385)
     for x in (-1.463,.747):
         m.box(x,.099,1.317,.026,.054,.217,'bbc1be')
     m.box(1.688,.085,.053,.157,.225,3.962,'c3c0b7')

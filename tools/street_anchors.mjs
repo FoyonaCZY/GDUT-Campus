@@ -75,6 +75,8 @@ for(const r of meta.meshes)if(['近景件 · dorm','近景件 · classroom'].inc
 }
 for(const rec of meta.meshes){
  if(Number(rec.layer.slice(0,2))>8||rec.placements.length!==1)continue
+ // The two rebuilt halls carry their own curved and stepped mullion system.
+ if(['东二食堂','西四食堂'].includes(rec.name))continue
  const [,[tx,tz,ty],q,s]=rec.placements[0]
  if(Math.abs(q[3])<.9999||s.some(x=>Math.abs(x-1)>.001))continue
  for(const p of gl.meshes[rec.id].primitives){
@@ -102,7 +104,16 @@ for(const rec of meta.meshes){
        const key=cell(cx,cy,base)
        if(occupied.has(key)||seen.has(key))continue
        seen.add(key);blocks.add(rec.id)
-       placements.push([type,cx*100,cy*100,base*100,Math.atan2(dy,dx)*180/Math.PI,span/n/width,h/floors/unit])
+       const transform=[cx*100,cy*100,base*100,Math.atan2(dy,dx)*180/Math.PI,span/n/width,h/floors/unit]
+       placements.push([type,...transform])
+       const variant=Math.abs(Math.round(cx*37+cy*17+base*73))%19
+       if(type==='StudioBay'&&variant%4===0)placements.push(['ClassVent',...transform])
+       if(type==='StudioBay'&&variant%4!==0&&base>3.1&&variant%3===0)placements.push(['SunBlade',...transform])
+       if(type==='DormBay'){
+         placements.push(['RainElbow',...transform])
+         if(variant%5===0)placements.push(['DormVent',...transform])
+       }
+       if(curtain&&variant%5===0&&base>3.1)placements.push(['LobbyVent',...transform])
      }
    }
  }
