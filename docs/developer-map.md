@@ -22,7 +22,7 @@ python .\tools\verify_map.py --scene ..\GDUT-UE.glb
 
 ## 生成可编辑的虚幻关卡
 
-实测环境为 Windows、UE 5.9 和 DirectX 12。请在本机安装对应版本和 Templates and Feature Packs，首次导入用较快的本地磁盘，并留足构建缓存空间。使用 PowerShell 7，把下面的引擎路径换成自己的安装目录。
+实测环境为 Windows、UE 5.9 和 DirectX 12。请在本机安装对应版本和 Templates and Feature Packs，以及 VS 2022 C++ 工具链（实测 MSVC 14.44、Windows SDK 10.0.26100、.NET Framework SDK）。从 Git 构建请先按仓库说明生成地图并运行 `npm run unreal`。本版开发包已经带有骑行数据，首次导入用较快的本地磁盘，并留足构建缓存空间。使用 PowerShell 7，把下面的引擎路径换成自己的安装目录。
 
 ```powershell
 $ue = 'D:\Epic Games\UE_5.9'
@@ -31,7 +31,7 @@ $ue = 'D:\Epic Games\UE_5.9'
 .\Unreal\OpenCampus.ps1 -EngineRoot $ue
 ```
 
-导入过程会先保存网格库，结束第一个编辑器进程释放内存，再创建关卡。项目位于 `Unreal/GDUTWalk/GDUTWalk.uproject`。在内容浏览器中打开 `/Game/GDUT/Campus`、`CampusEvening` 或 `CampusNight`。点击播放可用 WASD 步行、鼠标环顾，按住左 Shift 加速。`Unreal/GDUTWalk/Saved/GDUT-validation.json` 保存各地图的起点、碰撞、材质和实例核对结果。
+导入过程会先保存网格库，结束第一个编辑器进程释放内存，再创建关卡。项目位于 `Unreal/GDUTWalk/GDUTWalk.uproject`。在内容浏览器中打开 `/Game/GDUT/Campus`、`CampusEvening` 或 `CampusNight`。点击播放可用 WASD 步行、鼠标环顾，按住左 Shift 加速。V 切换视角，F 取还车，B 换车型，骑行时 A/D 转向，S 刹车。修改 `source/cycles.js` 后可用 `npm ci` 和 `node tools/bake_cycles.mjs` 重新生成骑行数据。`Unreal/GDUTWalk/Saved/GDUT-validation.json` 保存各地图的起点、碰撞、材质和实例核对结果。
 
 `SourceArt/Library.glb` 是局部坐标下的可复用模型库。整校位置在 `placements.json` 中，由导入器负责换轴和米到厘米的转换。请勿将模型库作为整校拖入原点。如需完整布好的场景，请使用 Release 单独提供的 GLB。
 

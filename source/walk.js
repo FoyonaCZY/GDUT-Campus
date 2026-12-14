@@ -1,3 +1,4 @@
+import {mobility} from './mobility.js'
 import * as T from 'three'
 import {LocalGround} from './ground_stream.js'
 
@@ -10,7 +11,7 @@ const R=.28, STEP=.335, DROP=.505, HEIGHT=1.66
 const $=id=>document.getElementById(id)
 const unit=(angle)=>new T.Vector3(Math.sin(angle),0,-Math.cos(angle))
 const keys=new Set()
-const lookCodes=['KeyA','KeyW','KeyS','KeyD','ArrowUp','ArrowLeft','ArrowRight','ArrowDown','ShiftLeft','ShiftRight']
+const lookCodes=['Space','KeyA','KeyW','KeyS','KeyD','ArrowUp','ArrowLeft','ArrowRight','ArrowDown','ShiftLeft','ShiftRight']
 const delta=new T.Vector3(),normal=new T.Vector3(),tn=new T.Vector3()
 const cap=new T.Line3(),box=new T.Box3(),t0=new T.Vector3(),t1=new T.Vector3()
 const ray=new T.Ray(new T.Vector3(),new T.Vector3(0,-1,0))
@@ -52,6 +53,12 @@ export class Ground extends LocalGround {
   if(dist<.00005||dist>.21)return 0
   const y=this.floor(delta.x,foot.y,delta.z)
   if(y===MISSING||this.floor(delta.x+.17*(delta.x-foot.x)/dist,y,delta.z+.17*(delta.z-foot.z)/dist)===MISSING)return 0
+  // A missed tread can expose the lower pavement through a hairline
+  // seam. Reject a drop that embeds the capsule in the adjacent riser.
+  if(foot.y-y>STEP){
+   const landing=this.resolve(new T.Vector3(delta.x,y,delta.z))
+   if(Math.hypot(landing.x-delta.x,landing.z-delta.z)>.02)return 0
+  }
   foot.set(delta.x,y,delta.z)
   return dist
  }
@@ -62,6 +69,12 @@ export function setupWalking({camera,canvas,control,scene,groups,focus,exit,ente
  const p=new T.Vector3(),vel=new T.Vector2(),heading=new T.Vector3()
  let playing=false,busy=false,yaw=0,pitch=0,eyeY=HEIGHT,previous=0,phase=0,spawn,drag=null,touch=null
  let joystick=new T.Vector2(),lastView=new T.Vector3(0,-999,0)
+ const ride=mobility(scene,geo,p,camera,eco)
+ function mode(key){
+   if(!playing||busy)return
+   ride.action(key,yaw)
+   vel.set(0,0);phase=0;dirty=true
+ }
  const map=$('ui'),hud=$('walk-ui'),hint=$('walkhint')
  const isTouch=matchMedia('(pointer:coarse)').matches
  const lampPoints=lamps.map(([x,y,z,entrance])=>({p:new T.Vector3(x,y,z),entrance,hall:x>199&&x<259&&z>125&&z<160}))
@@ -101,7 +114,7 @@ export function setupWalking({camera,canvas,control,scene,groups,focus,exit,ente
     updateAnchor()
  }
  function place(s){
-   spawn=s
+   ride.clear();spawn=s
    const [x,z,h,a,b]=s
    yaw=a*Math.PI/180;pitch=b*Math.PI/180
    const y=geo.floor(x,h,z,.8,.41)
@@ -156,7 +169,7 @@ export function setupWalking({camera,canvas,control,scene,groups,focus,exit,ente
  }
  function unlock(){
    if(!playing)return
-   playing=false;keys.clear();drag=null;touch=null;joystick.set(0,0)
+   ride.clear();playing=false;keys.clear();drag=null;touch=null;joystick.set(0,0)
    if(document.pointerLockElement===canvas)document.exitPointerLock()
    hud.hidden=true;map.hidden=false;control.enabled=true
    refreshProps(true,true)
@@ -202,7 +215,7 @@ export function setupWalking({camera,canvas,control,scene,groups,focus,exit,ente
      camera.clearViewOffset()
      keys.clear();place(dest);canvas.focus({preventScroll:true})
      previous=performance.now()
-     hint.textContent=isTouch?'左侧移动　右侧环顾':'WASD 移动　拖动环顾　单击锁定鼠标　T 光照　M 地图'
+     ride.display()
      requestAnimationFrame(loop)
    }catch(err){
      console.error(err);msg.hidden=true;unlock()
@@ -230,7 +243,12 @@ export function setupWalking({camera,canvas,control,scene,groups,focus,exit,ente
    if(dx||dy)look(dx*dt*704,dy*dt*595)
    let speed=down('ShiftLeft')||down('ShiftRight')?5.85:2.08
    const wish=new T.Vector2(down('KeyD')-down('KeyA')+joystick.x,down('KeyW')-down('KeyS')+joystick.y).clampLength(0,1).multiplyScalar(speed)
-   if(wish.lengthSq()>0||vel.lengthSq()>.00002){
+   if(ride.state.bike){
+     if(wish.lengthSq()||ride.state.speed||Math.abs(ride.state.steer)>.001){
+       yaw+=ride.drive(dt,wish.x/speed,wish.y/speed,speed>5,down('Space'))
+       dirty=true
+     }
+   }else if(wish.lengthSq()>0||vel.lengthSq()>.00002){
      const change=wish.clone().sub(vel).clampLength(0,17.5*dt)
      vel.add(change)
      const tick=Math.ceil(Math.max(.001,vel.length()*dt/.074))
@@ -243,8 +261,11 @@ export function setupWalking({camera,canvas,control,scene,groups,focus,exit,ente
    if(Math.abs(aim-eyeY)>.0003){eyeY+=(aim-eyeY)*(1-Math.exp(-dt*16));dirty=true}
    if(dirty){
      dirty=false
-     camera.position.set(p.x,eyeY,p.z)
-     camera.rotation.set(pitch,-yaw,0,'YXZ')
+     if(ride.state.third)dirty=ride.follow(dt,yaw,pitch,phase,vel,eyeY)
+     else {
+       camera.position.set(p.x,eyeY,p.z)
+       camera.rotation.set(pitch,-yaw,0,'YXZ')
+     }
      control.target.copy(camera.position).addScaledVector(heading.copy(unit(yaw)),12)
      refreshProps(false)
      $('walkcompass').style.transform='rotate('+(-yaw)+'rad)'
@@ -260,13 +281,14 @@ export function setupWalking({camera,canvas,control,scene,groups,focus,exit,ente
    }
    if(lookCodes.includes(e.code)){keys.add(e.code);e.preventDefault()}
    if(e.code==='Escape'||e.code==='KeyM'){if(!e.repeat)unlock();return}
+   if(!e.repeat&&['KeyV','KeyF','KeyB'].includes(e.code)){e.preventDefault();mode(e.code)}
    if(e.code==='KeyR')resetPosition()
 
  })
  document.addEventListener('keyup',e=>keys.delete(e.code))
- window.addEventListener('blur',()=>{keys.clear();vel.set(0,0);drag=null;touch=null;joystick.set(0,0)})
+ window.addEventListener('blur',()=>{keys.clear();ride.state.speed=0;vel.set(0,0);drag=null;touch=null;joystick.set(0,0)})
  document.addEventListener('pointerlockchange',()=>{
-    if(!document.pointerLockElement&&playing)hint.textContent='单击画面环顾　WASD 移动　M 地图'
+    if(!document.pointerLockElement&&playing)ride.display()
  })
  document.addEventListener('mousemove',e=>{
     if(playing&&document.pointerLockElement===canvas)look(e.movementX,e.movementY)
@@ -294,6 +316,9 @@ export function setupWalking({camera,canvas,control,scene,groups,focus,exit,ente
     if(drag?.id===e.pointerId){if(e.type==='pointerup'&&drag.travel<4&&e.pointerType==='mouse')capture(e);drag=null}
  }
  canvas.addEventListener('pointerup',up);canvas.addEventListener('pointercancel',up)
+ $('third').onclick=()=>mode('KeyV')
+ $('cycle').onclick=()=>mode('KeyF')
+ $('cycleNext').onclick=()=>mode('KeyB')
  $('walk').onclick=walk
  $('walkexit').onclick=unlock
  $('walkreset').onclick=resetPosition

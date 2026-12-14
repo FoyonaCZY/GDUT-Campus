@@ -6,7 +6,7 @@ Front is +X. Both tire patches are at zero height, 1.11 m apart.
 from math import sin,cos,pi
 from geometry import Mesh,seq,tint,at
 
-PAINTS=['f0ba22','51aeaa','465357','d6d7cd','3987b9']
+PAINTS=['f9bd13','19bdab','f2a915','e3e8e9','188dd7']
 TIRE='303234'
 RIM='b0b8b8'
 INK='33393c'
@@ -135,7 +135,9 @@ def prototype(sc,paint,version):
         tube(b,(-.165,s*.021,.637),.023,.016)
         tube(a,(-.045,s*.056,.277),.019,.021)
         tube((.555,s*.058,.333),(.419,s*.066,.604),.019,.022)
-        tube((.419,s*.066,.604),(.358,s*.039,.734),.023,.022)
+        tube((.419,s*.066,.604),(.358,s*.039,.734),.023,.022,'f5f4ed' if version==2 else paint)
+        if version==2:
+            tube((.482,s*.062,.476),(.419,s*.066,.604),.028,.028,INK)
         tube((-.169,s*.082,.721),(-.331,s*.071,.583),.019,.02,LOCK)
     # Bent step-through construction and head tube.
     end=(-.044,0,.282)
@@ -149,7 +151,8 @@ def prototype(sc,paint,version):
         t=j/12
         q=at(at(end,(.164,0,.285),t),at((.164,0,.285),(.36,0,.776),t),t)
         tube(p,q,.037,.037);p=q
-    tube((-.113,0,shoulder),(.341,0,.763),.018,.028)
+    if version!=0:
+        tube((-.113,0,shoulder),(.341,0,.763),.018,.028,'238bda' if version==3 else paint)
     # Rear lock housing and reflectors.
     m.box(-.351,0,.576,.123,.143,.128,LOCK)
     m.box(-.358,0,.661,.111,.15,.043,paint)

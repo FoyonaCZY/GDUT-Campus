@@ -49,6 +49,10 @@ small{font-size:12px;color:#637276;letter-spacing:1.2px}
 #walk-ui #walkplace{top:18px;left:19px;right:auto;font-size:14px;padding:11px 14px}
 #walkcompass{color:#b53f38;font-size:18px;line-height:24px}
 #walkhint{position:absolute;bottom:22px;left:50%;transform:translateX(-50%);white-space:nowrap;padding:9px 15px;border-radius:9px;font-size:13px;color:white;background:#102426bb}
+#walk-ui #travel{top:82px}
+#travel [hidden],#walkcross[hidden]{display:none!important}
+#travel #cycle{background:#174347;color:white}
+@media(max-width:650px){#walkhint{white-space:normal;text-align:center;width:max-content;max-width:86vw}#walk-ui #travel{top:76px}}
 #walkexit{background:#174347;color:white}
 #walkcross{position:absolute;top:50%;left:50%;width:4px;height:4px;border-radius:4px;background:#ffffffad;box-shadow:0 0 3px #0038}
 @media(max-width:580px){#walkplace{display:none!important}#walk-ui button{padding:0 7px}#tools button{min-width:26px;padding:0 3px}#tools{gap:1px}#tools #walk>span{display:none}}
@@ -85,6 +89,7 @@ small{font-size:12px;color:#637276;letter-spacing:1.2px}
 </main>
 <div id="walk-ui" hidden>
 <div id="walkplace" class="panel"><strong id="walkcompass">↑</strong><b id="walkname">南门</b></div>
+<div class="panel" id="travel"><button id="third">第三人称</button><button id="cycle">骑车</button><button id="cycleNext" hidden>换车</button></div>
 <div class="panel"><button id="walksun">切换光照</button><button id="walkreset">回到起点</button><button id="walkexit">返回地图</button></div>
 <div id="walkhint"></div><div id="walkcross"></div></div>
 <div id="loading"><span>正在载入校园模型</span></div>

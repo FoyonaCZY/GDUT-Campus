@@ -24,7 +24,8 @@ $log=Join-Path $projectRoot '.work\logs\UE-Package.log'
 New-Item -ItemType Directory -Path (Split-Path -Parent $log) -Force|Out-Null
 $uat=Join-Path $UE 'Engine\Build\BatchFiles\RunUAT.bat'
 foreach($where in @($env:DOTNET_CLI_HOME,$env:NUGET_PACKAGES,$env:uebp_LogFolder,$build)){New-Item -ItemType Directory -Path $where -Force|Out-Null}
-$opts=@("BuildCookRun","-installed","-project=$proj","-noP4","-utf8output","-nocompile","-nocompileuat","-nocompileeditor","-skipbuild","-cook","-stage","-package","-pak","-iostore","-compressed","-platform=Win64","-clientconfig=Development","-targetplatform=Win64","-unattended","-archive","-archivedirectory=$build","-map=/Game/GDUT/Campus+/Game/GDUT/CampusEvening+/Game/GDUT/CampusNight","-AdditionalCookerOptions=-unattended -NoLiveCoding -ZenDataPath=$cache\Zen")
+& (Join-Path $PSScriptRoot 'CompileWalking.ps1') -EngineRoot $EngineRoot
+$opts=@("BuildCookRun","-installed","-project=$proj","-noP4","-utf8output","-nocompile","-nocompileuat","-nocompileeditor","-build","-cook","-stage","-package","-pak","-iostore","-compressed","-platform=Win64","-clientconfig=Development","-targetplatform=Win64","-unattended","-archive","-archivedirectory=$build","-map=/Game/GDUT/Campus+/Game/GDUT/CampusEvening+/Game/GDUT/CampusNight","-AdditionalCookerOptions=-unattended -NoLiveCoding -ZenDataPath=$cache\Zen")
 & $uat @opts > $log 2>&1
 $rc=$LASTEXITCODE
 Get-Content $log -Tail 24

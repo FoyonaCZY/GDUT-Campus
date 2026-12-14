@@ -43,6 +43,7 @@ def main(target):
             run(engine,*options,'--script','res://tools/'+script+'.gd')
         run(engine,'--headless','--path','game','--quit-after','360','--','verify')
     elif target=='unreal':
+        run('node','tools/bake_cycles.mjs')
         py('native_scene')
         run('node','--max-old-space-size=5072','source/validate.cjs','--native')
         py('unreal_data','--native')

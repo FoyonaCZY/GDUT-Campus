@@ -127,7 +127,7 @@ sealed partial class WalkLauncher:Form {
         ButtonAt(g,4,timeLabels[period],27,667,121,47);
         ButtonAt(g,5,"画面   "+presets[quality],159,667,164,47);
         ButtonAt(g,7,DisplaySize(sizeIndex),334,667,191,47);
-        LabelAt(g,"WASD  步行    Shift  快跑    鼠标  环顾",547,690,15,muted);
+        LabelAt(g,"WASD 移动    V 视角    F 骑车    B 换车",547,690,15,muted);
         LabelAt(g,"校外轮廓  © OpenStreetMap contributors · Overture · Q. Shi et al.  /  ODbL",28,724,12,muted);
         ButtonAt(g,2,"进入 "+places[spot],886,667,327,47,true);
     }
@@ -167,7 +167,7 @@ sealed partial class WalkLauncher:Form {
         Tile(g,new RectangleF(54,492,5,23),gold,2);
         LabelAt(g,"广东工业大学   /   大学城校区",71,503,19,pale,true);
         LabelAt(g,"大学城漫游",50,557,46,pale,true);
-        LabelAt(g,"WASD  步行     Shift  快跑     鼠标  环顾     G  画面设置     Alt + F4  退出",54,610,15,muted);
+        LabelAt(g,"WASD 移动    Shift 加速    V 视角    F 上下车    B 换车    G 画面设置    Alt + F4 退出",54,610,15,muted);
         ButtonAt(g,2,"开始漫游",54,641,167,53,true);
         ButtonAt(g,3,"起点   "+places[spot],233,641,195,53);
         ButtonAt(g,4,"光照   "+timeLabels[period],440,641,153,53);
@@ -226,7 +226,7 @@ sealed partial class WalkLauncher:Form {
         string map="/Game/GDUT/Campus"+levelSuffix[period];
         string head=standalone?"":"\""+Project+"\" ";
         return head+map+(edit?"":"#"+tag)+(standalone||edit?"":" -game")+
-            " -NoSplash -NoP4 -NoSourceControl -NoScreenMessages -ZenDataPath=\""+Path.Combine(Cache,"Zen")+"\""+
+            " -NoSplash -NoP4 -NoSourceControl -ZenDataPath=\""+Path.Combine(Cache,"Zen")+"\""+
             (edit?"":DisplayArgs());
     }
     void Start(bool edit) {

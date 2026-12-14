@@ -42,13 +42,19 @@ def threshold(m,d):
     for j in range(3):
         y=FRONT-.887+j*.337
         h=.162+(TOP-.162)*(j+1)/3
-        m.box((STRIP_WEST+STRIP_EAST)/2,y,.09,STRIP_EAST-STRIP_WEST,.396,h-.09,'aaa394','ccc7bb')
+        # End the highest tread exactly at the slab. A gap admits the
+        # ground ray but is too narrow for the capsule to escape.
+        back=FRONT if j==2 else y+.198
+        front=y-.198
+        m.box((STRIP_WEST+STRIP_EAST)/2,(front+back)/2,.09,STRIP_EAST-STRIP_WEST,back-front,h-.09,'aaa394','ccc7bb')
         d.box((STRIP_WEST+STRIP_EAST)/2,y-.173,h+.002,STRIP_EAST-STRIP_WEST,.032,.009,'f1e9d3')
     for s,x in [(-1,STRIP_WEST),(1,STRIP_EAST)]:
         # Keep stairs within the ends of the terrace.
         for j in range(3):
             h=.162+(TOP-.162)*(j+1)/3
-            m.box(x+s*(.89-.336*j),-396.44,.094,.401,5.327,h-.094,'aaa59b','d0cabd')
+            outer=1.0905-.336*j
+            inner=0 if j==2 else outer-.401
+            m.box(x+s*(outer+inner)/2,-396.44,.094,outer-inner,5.327,h-.094,'aaa59b','d0cabd')
     plaza=rect(-700.68,-401.42,-595.3,-393.28)
     m.poly(rect(STRIP_WEST-1.22,-401.42,STRIP_EAST+.21,-399.96),.159,'a69a8e','west_brick',2.8)
     paved(plaza);reserve(plaza)

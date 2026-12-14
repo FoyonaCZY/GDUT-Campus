@@ -290,6 +290,13 @@ def build_master(row,textures,style,by_title):
     return surf.save()
 
 def create(root,logger):
+    # Independent vertex material for moving parts. Alpha carries roughness.
+    ride=Surface('Cycle',True)
+    paint=ride.make('VertexColor')
+    ride.link(paint,'BASE_COLOR')
+    ride.link(paint,'ROUGHNESS','A')
+    ride.link(ride.scalar('Metallic',.105),'METALLIC')
+    ride.save()
     rows=json.loads((root/'materials.json').read_text(encoding='utf8'))
     textures=texture_set(root,rows)
     by_title={r['title']:r for r in rows}

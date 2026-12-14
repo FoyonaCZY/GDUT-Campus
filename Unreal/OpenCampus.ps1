@@ -21,6 +21,7 @@ foreach($key in @('DDC','Zen','Temp','Shaders')) {New-Item -ItemType Directory -
 $env:TEMP=Join-Path $cache 'Temp'
 $env:TMP=$env:TEMP
 $env:CUDA_CACHE_PATH=Join-Path $cache 'CUDA'
+& (Join-Path $PSScriptRoot 'CompileWalking.ps1') -EngineRoot $EngineRoot
 $map=Join-Path $root 'Content\GDUT\Campus.umap'
 $report=Join-Path $root 'Saved\GDUT-import.json'
 $ini=Join-Path $root 'Config\DefaultEngine.ini'
@@ -61,6 +62,7 @@ if (-not (Test-Path -LiteralPath $map)) {
     if($gm){
         $path0=$gm.FullName.Substring((Join-Path $root 'Content').Length).Replace('\','/').Replace('.uasset','')
         $mode="/Game$path0.$($gm.BaseName)_C"
+        $s=[regex]::Replace($s,'(?m)^GlobalDefaultGameMode=/Game/FirstPerson/[^\r\n]*\r?\n','')
         $s=$s.Replace('GameDefaultMap=/Game/GDUT/Campus',"GameDefaultMap=/Game/GDUT/Campus`nGlobalDefaultGameMode=$mode")
     }
     [IO.File]::WriteAllText($ini,$s,$utf8)

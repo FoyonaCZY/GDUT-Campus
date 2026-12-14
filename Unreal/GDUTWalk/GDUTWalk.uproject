@@ -19,6 +19,17 @@
     {
       "Name": "Interchange",
       "Enabled": true
+    },
+    {
+      "Name": "ProceduralMeshComponent",
+      "Enabled": true
+    }
+  ],
+  "Modules": [
+    {
+      "Name": "GDUTWalk",
+      "Type": "Runtime",
+      "LoadingPhase": "Default"
     }
   ]
 }

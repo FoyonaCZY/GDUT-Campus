@@ -93,7 +93,7 @@ def furniture(sc):
 def vehicles(sc):
     rng=random.Random(257)
     from transport import bicycle,car
-    cycles=[bicycle(sc,c,i)for i,c in enumerate(['f5b942','55aaaf','42515a','e4e0db','478dc2'])]
+    cycles=[bicycle(sc,c,i)for i,c in enumerate(['f9bd13','19bdab','f2a915','e3e8e9','188dd7'])]
     from west_quarter import parked_bikes
     parked_bikes(sc,cycles)
     from innovation_lab import parked as lab_bikes

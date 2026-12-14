@@ -192,3 +192,25 @@ test('delayed adjacent geometry never permits a blind step across a seam',async(
  await delay(1)
  assert.equal(g.jobs.size,0)
 })
+test('West 6 terrace joins the top tread and allows retreat from the tree',async()=>{
+ const g=await ground()
+ await g.prepare(-602,-400)
+ for(const x of [-600,-602,-604,-610,-618,-645]){
+   for(let j=0;j<24;j++){
+     const z=-399.46-j*.001
+     assert.ok(Math.abs(g.floor(x,.648,z)-.648)<.012)
+     const p=new Vector3(x,.648,-398.97+j*.001)
+     const step=[.015,.041,.072][j%3]
+     for(let k=0;k<1.75/step;k++)g.step(p,0,-step)
+     if(x===-602){
+       assert.ok(p.z> -400.5&&p.z< -399.95)
+       for(let k=0;k<25;k++)g.step(p,-.062,0)
+     }else assert.ok(p.z< -400.54,x+' '+p.z)
+     for(let k=0;k<2/step;k++)g.step(p,0,step)
+     assert.ok(p.z> -399.4&&p.y>.63,x+' '+p.toArray())
+   }
+ }
+ for(const [x,sign] of [[-659.46,-1],[-598.136,1]])
+   for(let i=0;i<=23;i++)assert.ok(g.floor(x+i*.001*sign,.648,-397)>.63)
+ g.clear()
+})
