@@ -40,7 +40,7 @@ const settings='const locations='+dataFor('locations')+',starts='+dataFor('start
 const runtime=settings+boot.replace('__CAMPUS_CODE__',()=>bundle)
 const entry=writeAsset(Buffer.from(runtime),'js')
 const icon=writeAsset(fs.readFileSync('source/campus.ico'),'ico')
-const license=['Three','BVH'].map(s=>fs.readFileSync('preview/'+s+'-LICENSE.txt','utf8')).join('\n')+'\nTextures & HDRIs from Poly Haven (CC0) https://polyhaven.com/license\nCampus reference: Guangdong University of Technology, January 2026 https://www.gdut.edu.cn/info/1715/23413.htm\nSite layout: Guangzhou planning notice 9930141 https://ghzyj.gz.gov.cn/attachment/7/7699/7699507/9930141.pdf\n'
+const license=['Three','BVH'].map(s=>fs.readFileSync('preview/'+s+'-LICENSE.txt','utf8')).join('\n')+'\nExposed character mesh & skin derived from MakeHuman Community, CC0 https://github.com/makehumancommunity/makehuman/blob/master/LICENSE.ASSETS.md\nTextures & HDRIs from Poly Haven (CC0) https://polyhaven.com/license\nCampus reference: Guangdong University of Technology, January 2026 https://www.gdut.edu.cn/info/1715/23413.htm\nSite layout: Guangzhou planning notice 9930141 https://ghzyj.gz.gov.cn/attachment/7/7699/7699507/9930141.pdf\n'
 fs.writeFileSync(path.join(out,'credits.txt'),license+'\n'+fs.readFileSync('data/NOTICE.md','utf8'))
 let html=fs.readFileSync('source/view.html','utf8')
 html=html.replace('<script>const locations=__PLACES__, starts=__STARTS__, lamps=__LAMPS__;</script>','')

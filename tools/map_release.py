@@ -17,7 +17,7 @@ FIXED=[
     'tools/verify_map.py','tools/bench_walk.py','docs/developer-map.md','game/Plan.png','data/locations.json',
     'data/native-detail.json','data/source-verification.json',
 ]
-FIXED+=['Unreal/CompileWalking.ps1','source/cycles.js','tools/bake_cycles.mjs','package.json','package-lock.json']
+FIXED+=['Unreal/CompileWalking.ps1','source/cycles.js','source/student.js','source/student_data.js','tools/fit_student.py','tools/bake_cycles.mjs','package.json','package-lock.json']
 FIXED+=['Unreal/GDUTWalk/Source/'+f for f in ('GDUTWalk.Target.cs','GDUTWalkEditor.Target.cs',
     'GDUTWalk/GDUTWalk.Build.cs','GDUTWalk/GDUTWalk.cpp','GDUTWalk/CampusCycle.cpp','GDUTWalk/CampusCycle.h')]
 FIXED+=['Unreal/GDUTWalk/Content/Cycles/'+n+'.bin' for n in ['walk']+list(map(str,range(12)))]

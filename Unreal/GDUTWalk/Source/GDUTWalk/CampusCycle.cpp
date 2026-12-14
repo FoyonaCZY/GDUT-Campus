@@ -87,7 +87,7 @@ bool ACampusCycle::LoadRig(int32 Model)
     FStream R(Raw);
     if (R.Value() != 7412) return false;
     const int32 Num = R.Size(32), Len = R.Size(128);
-    if (Num != (IsBike ? 7 : 11) || R.IsError()) return false;
+    if (Num != (IsBike ? 7 : 15) || R.IsError()) return false;
     FCycleTrack Track;
     Track.Count = Num + (IsBike ? Walk.Count : 0);
     Track.Radius = R.Value();
@@ -126,7 +126,7 @@ bool ACampusCycle::LoadRig(int32 Model)
         }
         auto* Mesh = Parts[Start+I].Get();
         Mesh->SetMaterial(0,Paint);
-        Mesh->CreateMeshSection_LinearColor(0,Points,Indices,Normals,{},Colors,{},false,true);
+        Mesh->CreateMeshSection_LinearColor(0,Points,Indices,Normals,{},Colors,{},false,false);
     }
     Track.Frames = R.Size(256);
     if (!Track.Frames || R.IsError()) return false;
@@ -292,6 +292,8 @@ void ACampusCycle::Animate(float Delta)
         FTransform Pose = Track.Sample(I,Phase,bRiding?-Steer:Stride-1);
         if (bRiding && (I==Walk.Count || I==Walk.Count+1))
             Pose.SetRotation(Pose.GetRotation()*FQuat(FVector::RightVector,-Spin));
+        // The standing and seated pleats follow different silhouettes.
+        if (I==3 || I==4) Parts[I]->SetVisibility((I==4)==bRiding);
         Parts[I]->SetRelativeTransform(Pose);
     }
 }
@@ -348,13 +350,23 @@ void ACampusCycle::Tick(float Delta)
         ChangeView(true);
         ++TestStage;
     }
-    if (PC->WasInputKeyJustPressed(EKeys::V))
+    // Enhanced input and the console can send repeated presses while a
+    // physical key stays down. Toggle once until the corresponding release.
+    auto Pressed = [PC](const FKey& Key, bool& Held)
+    {
+        const bool Down = PC->IsInputKeyDown(Key);
+        const bool Trigger = !Held && (Down || PC->WasInputKeyJustPressed(Key));
+        Held = Down || PC->WasInputKeyJustPressed(Key);
+        return Trigger;
+    };
+    const bool Change = Pressed(EKeys::B,bNextDown);
+    if (Pressed(EKeys::V,bViewDown))
     {
         if (bRiding) ToggleRide();
         else ChangeView(!bThird);
     }
-    if (PC->WasInputKeyJustPressed(EKeys::F)) ToggleRide();
-    if (bRiding && PC->WasInputKeyJustPressed(EKeys::B))
+    if (Pressed(EKeys::F,bRideDown)) ToggleRide();
+    if (bRiding && Change)
     {
         Bike = (Bike+1)%ModelCount;
         if (LoadRig(Bike)) Notify(Ride.Label);

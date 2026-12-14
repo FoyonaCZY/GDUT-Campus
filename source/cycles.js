@@ -1,5 +1,6 @@
 // Metres, +X forward, +Y left, +Z up. Each part has its own pivot.
 // The same tessellator feeds the live web scene and the native mesh bake.
+import {student} from './student.js'
 import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
@@ -46,7 +47,7 @@ function kit(fine){
  function finish(name){
    const geo=mergeGeometries(chunks)
    chunks.forEach(g=>g.dispose());chunks.length=0
-   const mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.59,metalness:.09})
+   const mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.68,metalness:.03,side:T.DoubleSide})
    const mesh=new T.Mesh(geo,mat)
    mesh.name=name;mesh.castShadow=true;mesh.receiveShadow=true
    parts.add(mesh)
@@ -86,7 +87,7 @@ function kit(fine){
    g.setAttribute('uv',new T.Float32BufferAttribute(new Float32Array(verts.length/3*2),2))
    g.setIndex(ids);g.computeVertexNormals();paint(g,c)
  }
- return {parts,finish,rod,tube,box,oval,arc,loft}
+ return {paint,parts,finish,rod,tube,box,oval,arc,loft}
 }
 
 export function cycle(index,fine=false){
@@ -225,61 +226,30 @@ export function cycle(index,fine=false){
 }
 
 export function rider(fine=false){
- const {parts,finish,rod,tube,box,oval,loft}=kit(fine)
- const skin=0xc48966,hair=0x261f21,shirt=0xf1efe9,jeans=0x34435b,pack=0x264841
- loft([[-.069,0,.02,.067],[-.02,0,.122,.163],[.155,0,.107,.155],[.342,.014,.12,.184],[.43,.013,.092,.198],[.492,.014,.071,.087],[.5,0,.02,.02]],shirt)
- oval([0,0,.002],[.107,.156,.101],jeans)
- rod([0,0,.465],[.021,0,.576],.061,skin,.052)
- oval([.034,0,.636],[.102,.089,.128],skin)
- oval([.004,0,.712],[.113,.1,.083],hair)
- oval([-.029,0,.636],[.074,.1,.094],hair)
- oval([.133,0,.63],[.016,.015,.021],skin)
- oval([.129,0,.591],[.004,.021,.003],0x7e4037)
- box([-.148,0,.247],[.143,.309,.411],pack,.06)
- box([-.22,0,.181],[.078,.27,.183],0x1e3834,.033)
- box([-.258,0,.227],[.008,.213,.01],0x829895)
- box([-.26,0,.163],[.006,.059,.032],0xd1ad74)
- for(const h of sides){
-   const y=.128*h
-   tube([[-.148,y,.389],[-.058,y,.47],[.075,y,.449],[.103,y,.368],[.08,y,.188],[-.121,y,.089]],.023,pack)
-   oval([.024,h*.086,.628],[.021,.013,.031],skin)
-   oval([.131,h*.035,.65],[.006,.007,.005],hair)
-   rod([.123,h*.022,.67],[.119,h*.057,.667],.004,hair)
-   tube([[-.23,y,.213],[-.238,y,.255],[-.23,y,.296]],.003,steel)
- }
- finish('body')
- for(const h of sides){
-   const s=h>0?'L':'R'
-   // Local Z runs along the bone. Knee and elbow targets drive both ends.
-   loft([[-.062,0,.004,.004],[0,0,.081,.075],[.18,0,.073,.07],[.36,0,.057,.059],[.438,0,.06,.057],[.475,0,.01,.01]],jeans)
-   finish('thigh'+s)
-   loft([[-.046,0,.005,.005],[0,0,.061,.06],[.13,0,.064,.058],[.34,0,.046,.045],[.405,0,.044,.044],[.414,0,.01,.01]],jeans)
-   rod([0,0,.396],[0,0,.44],.035,shirt)
-   finish('shin'+s)
-   box([.044,0,-.056],[.257,.101,.038],white,.015)
-   oval([.047,0,-.023],[.123,.053,.047],0x4b6067)
-   for(let k=0;k<4;k++)rod([.031+.016*k,-.036,.017-k*.004],[.031+.016*k,.036,.017-k*.004],.003,shirt)
-   finish('shoe'+s)
-   rod([0,0,.172],[0,0,.302],.044,skin,.037)
-   oval([0,0,0],[.064,.064,.072],shirt)
-   rod([0,0,0],[0,0,.204],.065,shirt,.059)
-   finish('arm'+s)
-   oval([0,0,.004],[.037,.037,.047],skin)
-   rod([0,0,0],[0,0,.277],.039,skin,.026)
-   oval([0,0,.291],[.041,.036,.05],skin)
-   if(h===1)rod([0,0,.216],[0,0,.24],.034,black)
-   finish('hand'+s)
- }
- return parts
+ return student(kit(fine),fine)
 }
 
 export function pose(person,bike,phase,spin,stride,steer=0){
  const {L,R,hb}=bike?.userData||{}
  const part=(name)=>person.getObjectByName(name)
  const body=part('body')
- const lean=bike?.324:.058+stride*.07
- body.position.set(bike?-.175:0,0,bike?.943:.956+stride*.027*cos(phase*2))
- body.rotation.set(0,lean,bike?0:.09*stride*sin(phase))
+ const lean=bike?.243:.018+stride*.075
+ body.position.set(bike?-.175:0,0,bike?.937:.877+stride*.02*cos(phase*2))
+ const sway=bike?.026:.044*stride
+ body.rotation.set(sway*sin(phase),lean,bike?-.024*sin(phase):.085*stride*sin(phase))
+ body.position.y=sway*.43*sin(phase)
+ const head=part('head'),tail=part('tail')
+ head.position.copy(body.position).add(v(.011,0,.498).applyQuaternion(body.quaternion))
+ head.rotation.set(-.018+sway*.21*sin(phase),bike?.065:-.01,body.rotation.z*.42-steer*.34)
+ head.position.sub(v(0,0,.498).applyQuaternion(head.quaternion))
+ tail.position.copy(head.position).add(v(.005,.099,.748).applyQuaternion(head.quaternion))
+ tail.rotation.set(.11*stride*sin(phase)-steer*.32,(bike?.22:.04)+.105*(bike?1:stride)*cos(phase),head.rotation.z)
+ for(const name of ['seated','skirt']){
+   const skirt=part(name)
+   skirt.visible=(name==='seated')===!!bike
+   skirt.position.copy(body.position)
+   skirt.rotation.set(bike?-.081*cos(phase):.045*stride*cos(phase),0,bike?0:-.048*stride*sin(phase))
+ }
  const fork=new T.Quaternion().setFromAxisAngle(axis,steer)
  if(bike){
    const b=name=>bike.getObjectByName(name)
@@ -293,7 +263,9 @@ export function pose(person,bike,phase,spin,stride,steer=0){
  function bone(name,p,q,len){
    const o=part(name),d=q.clone().sub(p)
    o.position.copy(p);o.scale.z=d.length()/len
-   o.quaternion.setFromUnitVectors(axis,d.normalize())
+   const z=d.normalize(),y=z.clone().cross(v(1,0,0)).normalize()
+   if(y.lengthSq()<1e-6)y.set(0,1,0)
+   o.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(y.clone().cross(z),y,z))
  }
  function bend(a,c,l1,l2,sign){
    const d=c.clone().sub(a),len=d.length()
@@ -304,8 +276,8 @@ export function pose(person,bike,phase,spin,stride,steer=0){
  }
  for(const h of sides){
    const s=h>0?'L':'R'
-   const hip=body.position.clone().add(v(0,h*.103,0))
-   const shoulder=v(0,h*.184,.409).applyQuaternion(body.quaternion).add(body.position)
+   const hip=body.position.clone().add(v(0,h*.078,0))
+   const shoulder=v(0,h*.165,.438).applyQuaternion(body.quaternion).add(body.position)
    let ankle,grip
    if(bike){
      const pedal=bike.getObjectByName('pedal'+s)
@@ -313,13 +285,16 @@ export function pose(person,bike,phase,spin,stride,steer=0){
      ankle=pedal.position.clone().add(v(-.071,0,.09))
      grip=v(.287-L,h*.257,hb+.014).applyQuaternion(fork).add(v(L,0,0))
    }else{
-     ankle=v(stride*h*.325*cos(phase),h*.102,.076+stride*.157*Math.max(0,-h*sin(phase)))
-     grip=v(.071-stride*h*.244*cos(phase),h*.216,.813+.104*stride)
+     ankle=v(stride*h*.292*cos(phase),h*.079,.077+stride*.117*Math.max(0,-h*sin(phase)))
+     grip=v(.016-stride*h*.213*cos(phase),h*.224,.718+.088*stride)
    }
-   const knee=bend(hip,ankle,.446,.445,1),elbow=bend(shoulder,grip,.303,.294,-1)
-   bone('thigh'+s,hip,knee,.446);bone('shin'+s,knee,ankle,.445)
-   part('shoe'+s).position.copy(ankle)
-   bone('arm'+s,shoulder,elbow,.303);bone('hand'+s,elbow,grip,.294)
+   const knee=bend(hip,ankle,.417,.395,1),elbow=bend(shoulder,grip,.303,.294,-1)
+   bone('thigh'+s,hip,knee,.417);bone('shin'+s,knee,ankle,.395)
+   const shoe=part('shoe'+s)
+   shoe.position.copy(ankle)
+   shoe.rotation.set(0,bike?0:stride*.39*Math.max(0,-h*sin(phase)),bike?0:h*.083)
+   bone('arm'+s,shoulder,elbow,.303);bone('hand'+s,elbow,grip,.296)
+   if(bike)part('hand'+s).rotateZ(h*1.29)
  }
 }
 export function disposeRig(group){

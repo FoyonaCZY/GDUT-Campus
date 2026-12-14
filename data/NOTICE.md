@@ -7,3 +7,7 @@
 渲染中用这些轮廓作为场景背景，部分高度依据公开属性，其余楼高、窗格、植被和道路宽度为视觉估算。外景不参与步行碰撞，也不用于导航。
 
 Surrounding scenery contains modified data from [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) and Overture Maps, available under the [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/). Building data includes [Qian Shi et al., Zenodo (2023)](https://doi.org/10.5281/zenodo.8174931), licensed under CC BY 4.0. The background extract is clipped, simplified and transformed into local coordinates. [Source database](https://github.com/FoyonaCZY/GDUT-Campus/blob/main/data/surroundings.json).
+
+## 人物来源
+
+面部、手和四肢的基础几何来自 [MakeHuman Community HM08](https://github.com/makehumancommunity/makehuman/tree/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data)，皮肤色彩采样自 [MakeHuman 系统素材包](https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html)。两者按 [CC0](https://github.com/makehumancommunity/makehuman/blob/master/LICENSE.ASSETS.md) 适配。发型、花饰、校服、步行与骑行姿态在项目中生成。没有使用真人照片做皮肤贴图。

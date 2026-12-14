@@ -50,6 +50,7 @@ private:
     void Notify(const FString& Text) const;
     void Drive(float Delta);
 
+    bool bViewDown = false, bRideDown = false, bNextDown = false;
     bool bThird = false, bRiding = false, bPreviousView = false;
     float OldSpeed = 168, OldAccel = 0, OldJump = 0, OldStep = 0;
     float Speed = 0, Steer = 0, Phase = 0, Spin = 0, Heading = 0;

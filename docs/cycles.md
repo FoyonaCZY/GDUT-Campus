@@ -17,3 +17,9 @@
 - 运行 `node tools/bake_cycles.mjs` 将部件和动作写入 `Unreal/GDUTWalk/Content/Cycles`。虚幻端使用厘米、反向横轴。每种车保存 64 个踏板相位与三个转角样本，车轮按实际位移转动。
 - `node --test tests/cycles.test.mjs tests/walk_stream.test.mjs` 检查车轮接地、双脚位置、关节变换、步行和西六路面。步行测试依赖已完成的网页构建。
 - 开发版客户端加 `-CycleTest=0` 至 `-CycleTest=11` 可在起点执行短距离骑行、转向、侧面观察与下车检查。
+
+## 人物
+
+角色采用成人比例。面部、手和四肢的几何来自 MakeHuman HM08，保留原拓扑的面部特征，将肤色按 UV 采样到顶点。头、侧马尾和两种衣摆分别跟随骨骼。步行和骑行共用一套关节接口。顶点色不包含真人照片。来源与授权见 [数据说明](../data/NOTICE.md)。
+
+日常构建直接读取已拟合的 `source/student_data.js`。如需重新拟合，取得 [MakeHuman 数据目录](https://github.com/makehumancommunity/makehuman/tree/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data) 和 [系统素材压缩包](https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html)，在仓库根目录用装有 NumPy 和 Pillow 的 Python 运行 `python tools/fit_student.py <数据目录> <系统素材包.zip>`，再执行骑行烘焙命令。

@@ -5,7 +5,16 @@ import {cycle,rider,bikes,pose,disposeRig} from '../source/cycles.js'
 
 test('baked rig order, wheel contacts and pedal linkage for all designs',()=>{
  const avatar=rider(true)
- assert.equal(avatar.children.length,11)
+ assert.equal(avatar.children.length,15)
+ assert.deepEqual(avatar.children.slice(0,5).map(o=>o.name),['body','head','tail','skirt','seated'])
+ pose(avatar,null,0,0,0)
+ assert.equal(avatar.getObjectByName('skirt').visible,true)
+ assert.equal(avatar.getObjectByName('seated').visible,false)
+ for(const o of avatar.children){
+   o.geometry.computeBoundingSphere()
+   assert.ok(Number.isFinite(o.geometry.boundingSphere.radius))
+ }
+ assert.ok(avatar.getObjectByName('head').geometry.index.count>90000)
  assert.equal(bikes.length,12)
  const profiles=new Set()
  for(const i of bikes.keys()){
@@ -22,6 +31,8 @@ test('baked rig order, wheel contacts and pedal linkage for all designs',()=>{
    for(let j=0;j<64;j++){
      const phase=Math.PI*j/32
      pose(avatar,bike,phase,2*phase,1,.42*Math.cos(phase))
+     assert.equal(avatar.getObjectByName('seated').visible,true)
+     assert.equal(avatar.getObjectByName('skirt').visible,false)
      for(const item of [...bike.children,...avatar.children]){
        item.updateMatrix()
        assert.ok(item.matrix.elements.every(Number.isFinite))
