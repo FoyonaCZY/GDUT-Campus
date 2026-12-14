@@ -83,6 +83,9 @@ async function run(){
     await p.mouse.move(608,390,{steps:8})
     await p.mouse.up()
     await shot("bicycle-side")
+    for(let j=0;j<7;j++)await p.keyboard.press('b')
+    await p.waitForFunction(()=>document.body.dataset.bicycle.includes('2026'))
+    await shot('suspension')
   }
   await p.keyboard.press("b")
   if(first===await p.locator('body').getAttribute('data-bicycle'))throw Error('Model selection')

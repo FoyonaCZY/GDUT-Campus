@@ -17,7 +17,8 @@ status=root/'Saved'/'GDUT-closeup.json'
 models=['StreetCycle%02d'%i for i in range(12)]
 facades=['DormBay','StudioBay','CurtainBay']
 terrace=['WestFourFit','WestVestibule','WestFourLights']
-names=facades+models+['WestVestibule','WestFourLights']+['StreetFlange','PathFlange','StreetBench','StreetBins','StreetGrate','WestFourFit']+['LeafDrift%d'%i for i in range(4)]
+dining=json.loads((root/'SourceArt'/'dining-anchors.json').read_bytes())
+names=facades+models+list(dining)+['WestVestibule','WestFourLights']+['StreetFlange','PathFlange','StreetBench','StreetBins','StreetGrate','WestFourFit']+['LeafDrift%d'%i for i in range(4)]
 ranges={'StreetCycle':(10300,16000),'StreetBench':(8300,11200),'StreetBins':(7600,10000),
         'StreetGrate':(3100,4500),'LeafDrift':(1400,2200)}
 def save_report():
@@ -124,6 +125,7 @@ def add_group(name,rows,mesh,group):
     c.set_collision_profile_name('NoCollision')
     c.set_cull_distances(*ranges.get(re.sub(r'\d+$','',name),(3800,5900)))
     if name in facades:c.set_cull_distances(7100,11000)
+    if name in dining:c.set_cull_distances(13500,18200)
     if name.startswith('Leaf') or name=='StreetGrate':c.set_cast_shadow(False)
     c.add_instances(rows,False,True,False)
     if c.get_instance_count()!=len(rows):raise RuntimeError(name+' incomplete')
@@ -138,6 +140,19 @@ def stage(level,meshes,group,records,ground):
     for actor in actors.get_all_level_actors():
         if actor.get_actor_label().startswith(prefix):
             actors.destroy_actor(actor);continue
+        # The generic service entrance occupies the same space as the
+        # photographed commercial centre. Remove only that old insert and
+        # its door collision, retaining the structural walls and base floor.
+        sm=actor.get_component_by_class(u.StaticMeshComponent)
+        if sm:
+            asset=sm.get_editor_property('static_mesh')
+            key=re.search(r'CampusMesh_(\d+)',asset.get_name()) if asset else None
+            if key and records[int(key.group(1))]['name'] in ('服务中心 · 入口构架','服务中心 · 雨棚与门窗'):
+                actor.modify();sm.modify()
+                actor.set_actor_hidden_in_game(True)
+                sm.set_visibility(False,True)
+                sm.set_collision_profile_name('NoCollision')
+                continue
         c=actor.get_component_by_class(u.HierarchicalInstancedStaticMeshComponent)
         if not c:continue
         obj=c.get_editor_property('static_mesh')
@@ -163,6 +178,9 @@ def stage(level,meshes,group,records,ground):
                 seen+=1
             if target:buckets[target].append(tr)
     for tag in terrace:buckets[tag].append(u.Transform(location=u.Vector(-93886.2,-39487.3,169.6)))
+    for name,(x,y,z,yaw) in dining.items():
+        buckets[name].append(u.Transform(location=u.Vector(x*100,y*100,z*100),
+            rotation=u.Rotator(roll=0,pitch=0,yaw=yaw)))
     for name,x,y,z,yaw,*scale in ground:
         size=u.Vector(scale[0],1.,scale[1]) if scale else u.Vector(1.,1.,1.)
         buckets[name].append(u.Transform(location=u.Vector(x,y,z),rotation=u.Rotator(roll=0,pitch=0,yaw=yaw),scale=size))

@@ -23,6 +23,7 @@ export function manufactured(k,fine){
    g.setAttribute('uv',new T.Float32BufferAttribute(new Float32Array(points.length/3*2),2))
    g.setIndex(rev?indices.reverse():indices);g.computeVertexNormals()
    paint(g,c)
+   return g
  }
  // Vary section dimensions along the fitted tube. Lateral and vertical
  // radii are interpolated independently for the forged junctions.
@@ -30,7 +31,7 @@ export function manufactured(k,fine){
    const path=new T.CatmullRomCurve3(stations.map(p=>V(...p.slice(0,3))))
    const rings=Math.ceil((fine?8:4)*(stations.length-1)*detail)
    let P,A,B
-   grid(fine?18:10,rings,(t,u)=>{
+   return grid(fine?18:10,rings,(t,u)=>{
      if(u===0){
        const w=t*(stations.length-1),i=Math.min(stations.length-2,Math.floor(w))
        const size=j=>T.MathUtils.lerp(stations[i][j],stations[i+1][j],T.MathUtils.smoothstep(w-i,0,1))
@@ -153,5 +154,5 @@ export function manufactured(k,fine){
    grid(fine?38:18,fine?48:22,seat,tyre)
    for(const f of [.023,.478])tube(Array.from({length:21},(_,i)=>seat(i/20,f)),.0027,0x56534e,33,6)
  }
- return {fork,basket,frame}
+ return {fork,basket,frame,grid,sweep,shell}
 }

@@ -7,12 +7,20 @@
 | 系列 | 四种外观 | 参考线索 |
 | --- | --- | --- |
 | 哈罗 / 哈啰 | 经典双梁、蓝圈低跨、城市通勤、变速运动 | [品牌沿革](https://hellobike.com/about-history.html)与[变速单车报道](https://finance.sina.com.cn/wm/2026-11-17/doc-inizaitt1560325.shtml) |
-| 美团 | 黄轮经典、弯梁通勤、白黄运动、减震宽座 | [运动款的前白后黄配色](https://www.51ldb.com/shsldb/cj/content/0195d163f97ec0010000d7c90f012edc.html)与[减震前叉、加厚座垫](https://sghexport.shobserver.com/html/baijiahao/2026/04/02/1729660.html) |
+| 美团 | MTC2.0 黑筐、C2.9 黄筐、白黄运动、2026 减震 | [运动款的前白后黄配色](https://www.51ldb.com/shsldb/cj/content/0195d163f97ec0010000d7c90f012edc.html)与[减震前叉、加厚座垫](https://sghexport.shobserver.com/html/baijiahao/2026/04/02/1729660.html) |
 | 青桔 | 初代直梁、小轮轻骑、加宽车筐、深筐稳骑 | [广州投放](https://huacheng.gz-cmc.com/pages/2025/08/28/SF1432055911c74044ece84a6593457d.html)与[新一代深筐](https://www.fjdaily.com/app/content/2026-02/11/content_3893902.html) |
+
+## 美团单车对照
+
+黑筐与黄筐款依据用户提供的整车前、侧、后三向参考区分。黑筐使用五组双肋铸轮、白前叉与黑色后挡泥板，黄筐使用交叉细辐条与黄白低跨梁。新款按部件图制作银色前叉桥、分段套筒、宽掌托、中央手机托与带压纹的鞍面。相对黄筐参考款，2026 款鞍座加宽 30 毫米、车筐加深 15 毫米。部件均为外观还原，前叉行程和座杆高度没有接入物理模拟。
 
 ## 轮廓与截面
 
 `source/bike_shapes.js` 以连续截面构造弯梁、后叉、前叉、马鞍面和冲压挡泥板，筐丝按圆角筐口的弧长等距布置。停放与骑行使用同一组轴距和轮径。轮罩号码为生成的装饰编号，不对应真实车辆。
+
+## 近距离检查
+
+2026 款的前叉、座垫和掌托由 `source/precision.js` 生成。商品标识仅用于辨识外观。虚幻和网页都读取几何顶点携带的粗糙度及金属度。运行 `node tools/closeup.mjs` 后，可在装有 bpy 和 NumPy 的环境用 `python tools/product_views.py` 离线渲染该车的近景。脚本读取实际导入虚幻的 StreetCycle07，不会单独替换为展示用模型。渲染光源、相机和地面与实时场景不同。
 
 ## 维护
 

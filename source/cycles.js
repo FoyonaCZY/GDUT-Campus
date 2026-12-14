@@ -1,5 +1,6 @@
 // Metres, +X forward, +Y left, +Z up. Each part has its own pivot.
 // The same tessellator feeds the live web scene and the native mesh bake.
+import {special,castWheel,openPedal,steering,cityFrame} from './meituan.js'
 import {manufactured} from './bike_shapes.js'
 import {student} from './student.js'
 import * as T from 'three'
@@ -17,10 +18,10 @@ export const bikes=[
  ['哈啰 · 蓝圈低跨',white,blue,.54,.317,.185,36,1,'guard',.177,0],
  ['哈啰 · 城市通勤',blue,white,.55,.323,.205,28,2,'guard phone',.18,0],
  ['哈啰 · 变速运动',blue,0x193350,.564,.342,.146,32,3,'gears',.147,0],
- ['美团 · 黄轮经典',yellow,black,.522,.311,.164,32,0,'guard',.168,0],
- ['美团 · 弯梁通勤',yellow,yellow,.544,.318,.192,36,1,'guard',.176,0],
+ ['美团 · MTC2.0 黑筐',yellow,black,.522,.311,.164,0,0,'cast',.172,0],
+ ['美团 · C2.9 黄筐',yellow,yellow,.544,.318,.192,36,1,'wire',.177,0],
  ['美团 · 白黄运动',yellow,white,.561,.334,.183,28,3,'phone',.155,0],
- ['美团 · 减震宽座',yellow,white,.552,.329,.211,36,2,'guard phone',.203,.075],
+ ['美团 · 2026 减震',yellow,white,.552,.329,.207,36,2,'phone',.207,.075],
  ['青桔 · 初代直梁',jade,white,.52,.312,.159,32,0,'',.165,0],
  ['青桔 · 小轮轻骑',white,jade,.475,.27,.18,24,1,'guard',.16,0],
  ['青桔 · 加宽车筐',jade,0x125f60,.546,.324,.191,36,2,'guard phone',.18,0],
@@ -49,6 +50,15 @@ export function kit(fine){
    const geo=mergeGeometries(chunks)
    chunks.forEach(g=>g.dispose());chunks.length=0
    const mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.68,metalness:.03,side:T.DoubleSide})
+   // UV0 stores roughness and metallic weight. Match the native finish
+   // without splitting every rim, cable and seal into separate draws.
+   mat.onBeforeCompile=shader=>{
+     shader.vertexShader='varying vec2 surfaceFinish;\n'+shader.vertexShader.replace(
+       '#include <begin_vertex>','#include <begin_vertex>\n surfaceFinish = uv;')
+     shader.fragmentShader='varying vec2 surfaceFinish;\n'+shader.fragmentShader
+       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = surfaceFinish.x;')
+       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = surfaceFinish.y;')
+   }
    const mesh=new T.Mesh(geo,mat)
    mesh.name=name;mesh.castShadow=true;mesh.receiveShadow=true
    parts.add(mesh)
@@ -107,6 +117,7 @@ export function cycle(index,fine=false,detail=false){
      rod([0,h*.057,0],[0,h*.082,0],.014,black,.014,6)
      if(fine)arc(0,h*.019,0,R-.027,.0019,0x505354)
    }
+   if(index===4)castWheel(hardware,shape,R)
    for(let j=0;j<spokes;j++){
      const t=tau*j/spokes,u=t+(j%4<2?.24:-.24)
      rod([.032*cos(u),j%2?.033:-.033,.032*sin(u)],[(R-.047)*cos(t),0,(R-.047)*sin(t)],.0016,steel,.0016,5)
@@ -118,23 +129,34 @@ export function cycle(index,fine=false,detail=false){
  }
  // Bicycle coordinates relative to crank centre or steering axis.
  rod([0,-.102,0],[0,.102,0],.023,steel)
- rod([0,-.083,0],[0,-.095,0],.101,black,.101,40)
+ rod([0,-.083,0],[0,-.095,0],.101,special(index)?yellow:black,.101,40)
  arc(0,-.097,0,.081,.006,rim)
  for(const h of sides){
-   rod([0,h*.104,0],[.162*h,h*.104,0],.018,steel,.013)
+   rod([0,h*.104,0],[.162*h,h*.104,0],.018,special(index)?black:steel,.013)
    rod([.162*h,h*.104,0],[.162*h,h*.215,0],.009,steel)
  }
  finish('crank')
  for(const h of sides){
-   box([0,0,0],[.094,.11,.023],black,.008)
+   if(special(index))openPedal(hardware,index)
+   else{
+    box([0,0,0],[.094,.11,.023],black,.008)
    for(const d of sides)box([.047*d,0,0],[.004,.078,.011],amber)
    for(let i=-2;i<=2;i++)box([i*.017,0,.012],[.005,.1,.005],rubber)
+   }
    finish(h>0?'pedalL':'pedalR')
  }
  // Steering assembly in coordinates relative to front contact X.
+ const hb=style===3?1.003:1.06
+ if(special(index)){
+   steering(hardware,shape,index,L,R,hb,depth,fine)
+   finish('fork')
+   cityFrame(hardware,shape,index,L,R,width,fine)
+   finish('frame')
+   parts.userData={L,R,hb}
+   return parts
+ }
  shape.fork(R,head,accent)
  const reach=.278-L
- const hb=style===3?1.003:1.06
  for(const h of sides){
    const a=[0,h*.062,R],b=[-.084,.055*h,.57]
 

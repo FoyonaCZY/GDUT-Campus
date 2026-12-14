@@ -85,7 +85,13 @@ bool ACampusCycle::LoadRig(int32 Model)
     if (!Paint) return false;
 
     FStream R(Raw);
-    if (R.Value() != 7412) return false;
+    const float Version = R.Value();
+    if (Version != 7412 && Version != 7413) return false;
+    if (IsBike && Version == 7413)
+    {
+        if (auto* Surface = LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/GDUT/Surfaces/M_StreetDetail.M_StreetDetail")))
+            Paint = Surface;
+    }
     const int32 Num = R.Size(32), Len = R.Size(128);
     if (Num != (IsBike ? 7 : 15) || R.IsError()) return false;
     FCycleTrack Track;
@@ -101,6 +107,8 @@ bool ACampusCycle::LoadRig(int32 Model)
         const int32 N = R.Size(300000), K = R.Size(600000);
         if (N < 3 || K < 3 || K%3 || R.IsError()) return false;
         TArray<FVector> Points,Normals;
+        TArray<FVector2D> Finish;
+        Finish.Reserve(N);
         TArray<FLinearColor> Colors;
         TArray<int32> Indices;
         Points.Reserve(N); Normals.Reserve(N); Colors.Reserve(N);
@@ -109,7 +117,9 @@ bool ACampusCycle::LoadRig(int32 Model)
             Points.Add(R.Vector());
             Normals.Add(R.Vector());
             FVector RGB = R.Vector();
-            Colors.Emplace(RGB.X, RGB.Y, RGB.Z, R.Value());
+            const float Roughness = R.Value();
+            Finish.Emplace(Roughness, Version == 7413 ? R.Value() : .105f);
+            Colors.Emplace(RGB.X, RGB.Y, RGB.Z, Roughness);
         }
         Indices.SetNumUninitialized(K);
         R.Serialize(Indices.GetData(),K*sizeof(int32));
@@ -126,7 +136,7 @@ bool ACampusCycle::LoadRig(int32 Model)
         }
         auto* Mesh = Parts[Start+I].Get();
         Mesh->SetMaterial(0,Paint);
-        Mesh->CreateMeshSection_LinearColor(0,Points,Indices,Normals,{},Colors,{},false,false);
+        Mesh->CreateMeshSection_LinearColor(0,Points,Indices,Normals,Finish,Colors,{},false,false);
     }
     Track.Frames = R.Size(256);
     if (!Track.Frames || R.IsError()) return false;

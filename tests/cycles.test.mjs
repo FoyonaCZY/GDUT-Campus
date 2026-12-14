@@ -3,6 +3,18 @@ import assert from 'node:assert/strict'
 import {Vector3} from 'three'
 import {cycle,rider,bikes,pose,disposeRig} from '../source/cycles.js'
 
+test('Meituan reference variants differ mechanically',()=>{
+ const cast=bikes[4],wire=bikes[5],sprung=bikes[7]
+ assert.equal(cast[6],0)
+ assert.ok(wire[6]>20)
+ assert.ok(Math.abs(sprung[9]-wire[9]-.03)<1e-7)
+ assert.ok(Math.abs(sprung[5]-wire[5]-.015)<1e-7)
+ assert.ok(sprung[10]>0)
+ const g=cycle(7,true,true),finish=g.getObjectByName('fork').geometry.attributes.uv
+ assert.ok(finish.array.some((m,i)=>i%2&&m>.9))
+ disposeRig(g)
+})
+
 test('baked rig order, wheel contacts and pedal linkage for all designs',()=>{
  const avatar=rider(true)
  assert.equal(avatar.children.length,15)
@@ -38,7 +50,7 @@ test('baked rig order, wheel contacts and pedal linkage for all designs',()=>{
    assert.deepEqual(bike.children.map(x=>x.name),['rear','front','crank','pedalR','pedalL','fork','frame'])
    profiles.add(JSON.stringify(bikes[i].slice(3)))
    const count=bike.children.reduce((v,x)=>v+x.geometry.index.count/3,0)
-   assert.ok(count>140000&&count<180000)
+   assert.ok(count>130000&&count<(i===7?215000:187000))
    for(const tire of bike.children.slice(0,2)){
      tire.geometry.computeBoundingBox()
      assert.ok(Math.abs(tire.geometry.boundingBox.min.z+R)<.001)

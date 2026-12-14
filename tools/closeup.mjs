@@ -2,6 +2,7 @@
 // campus GLB. UV0 carries the roughness/metal pair for the detail material.
 import * as T from 'three'
 import fs from 'node:fs'
+import {addFacades,sites} from './dining_forms.mjs'
 import {cycle,pose,rider,kit,disposeRig,bikes} from '../source/cycles.js'
 const PI=Math.PI,{sin,cos}=Math,sides=[-1,1]
 const TAU=2*PI,whitePaint=0xe6e6df
@@ -442,6 +443,8 @@ make('WestVestibule',k=>{
  }
 })
 
+addFacades(make)
+fs.writeFileSync('Unreal/GDUTWalk/SourceArt/dining-anchors.json',JSON.stringify(sites))
 model.buffers.push({byteLength:size})
 const raw=Buffer.from(JSON.stringify(model))
 const json=Buffer.alloc(Math.ceil(raw.length/4)*4,32)

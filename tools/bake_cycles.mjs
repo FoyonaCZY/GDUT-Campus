@@ -12,15 +12,15 @@ for(let i=-1;i<bikes.length;i++){
  const chunks=[]
  function put(...floats){chunks.push(Buffer.from(new Float32Array(floats).buffer))}
  const name=Buffer.from(i<0?'步行':bikes[i][0])
- put(7412,pieces.length,name.length,bike?.userData.R||0);chunks.push(name)
+ put(7413,pieces.length,name.length,bike?.userData.R||0);chunks.push(name)
  let tris=0
  for(const {geometry:g} of pieces){
    const {position:p,normal:n,color:c,uv}=g.attributes
-   const verts=new Float32Array(p.count*10)
+   const verts=new Float32Array(p.count*11)
    for(let j=0;j<p.count;j++){
      // Metres to centimetres, reflect the lateral axis into Unreal.
      verts.set([p.getX(j)*100,-p.getY(j)*100,p.getZ(j)*100,
-       n.getX(j),-n.getY(j),n.getZ(j),c.getX(j),c.getY(j),c.getZ(j),uv.getX(j)],j*10)
+       n.getX(j),-n.getY(j),n.getZ(j),c.getX(j),c.getY(j),c.getZ(j),uv.getX(j),uv.getY(j)],j*11)
    }
    put(p.count,g.index.count)
    chunks.push(Buffer.from(verts.buffer),Buffer.from(new Int32Array(g.index.array).buffer))

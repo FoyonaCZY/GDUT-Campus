@@ -46,6 +46,9 @@ def validate(root,model=None):
         require({'StreetCycle%02d'%i for i in range(12)}.issubset(names),'Missing close-up bicycle models')
         require({'StreetBench','StreetBins','StreetGrate','WestFourFit','StreetFlange','PathFlange'}.issubset(names),
                 'Missing street details')
+        if (art/'dining-anchors.json').is_file():
+            dining=json.loads((art/'dining-anchors.json').read_bytes())
+            require(set(dining)<=names and len(dining)==5,'Dining detail inventory mismatch')
         anchors=json.loads((art/'street-anchors.json').read_bytes())
         require(anchors['sha256']==art_index['sha256'] and len(anchors['placements'])>100 and
                 all(place[0] in names and len(place) in (5,7) for place in anchors['placements']), 'Mismatched street anchors')
