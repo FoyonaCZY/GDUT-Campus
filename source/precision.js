@@ -122,6 +122,8 @@ export function handle(k,shape,reach,hb,h,fine){
      return [x,y,z+.0013]
    },0x605d56)
  }
+ // Cap the brake tip and the bearing boss where the tapered lever ends.
+ oval([reach+.065,.311*h,hb-.02],[.0061,.0066,.0066],paint)
  const pin=[reach+.052,h*.166,hb-.003]
  oval(pin,[.021,.022,.02],paint)
  for(const dz of [-.013,.013])rod([pin[0]-.015,pin[1],pin[2]+dz],
@@ -171,17 +173,17 @@ export function saddle(k,shape,width,fine){
  }
  // Rear pressure-relief tab, following the camber of the tail.
  const badge=(t,f)=>{
-   const x=(f-.5)*.137,z=(t-.5)*.023
-   return [-.3436+.0048*(x/.069)**4+.0018*(z/.012)**2,x,.838+z]
+   const x=(f-.5)*.129,z=(t-.5)*.021
+   return [-.3435+.0019*(x/.0645)**4+.0013*(z/.011)**2,x,.838+z]
  }
  finish(shape.grid(28,9,badge,paint,false,false),.41,.06)
  for(const f of [0,1]){
-   shape.grid(8,9,(t,s)=>{const p=badge(t,f);p[0]+=.012*s;return p},paint,f===0,false)
-   shape.grid(28,8,(s,t)=>{const p=badge(f,t);p[0]+=.013*s;return p},paint,f===1,false)
+   shape.grid(8,9,(t,s)=>{const p=badge(t,f);p[0]+=.003*s;return p},paint,f===0,false)
+   shape.grid(28,8,(s,t)=>{const p=badge(f,t);p[0]+=.003*s;return p},paint,f===1,false)
  }
  if(fine){
-   printMark(k,'云感舒压',(u,v)=>{const p=badge(.18+v*.69,.87-.52*u);p[0]-=.001;return p},0x433a32)
-   printMark(k,'Max',(u,v)=>{const p=badge(.24+v*.47,.295-.19*u);p[0]-=.001;return p},0x433a32)
+   printMark(k,'云感舒压',(u,v)=>{const p=badge(.18+v*.69,.87-.52*u);p[0]-=.00036;return p},0x433a32)
+   printMark(k,'Max',(u,v)=>{const p=badge(.24+v*.47,.295-.19*u);p[0]-=.00036;return p},0x433a32)
    printMark(k,'Ag+ 银离子抗菌',(u,v)=>{
      const p=at(.25+u*.229,.25+(v-.5)*.011);p[2]+=.00031;return p
    },0x777269)
