@@ -200,7 +200,12 @@ def build_master(row,textures,style,by_title):
     if row.get('opacity') is not None:
         surf.m.set_editor_property('blend_mode',u.BlendMode.BLEND_TRANSLUCENT)
         surf.m.set_editor_property('translucency_lighting_mode',u.TranslucencyLightingMode.TLM_SURFACE)
-        surf.link(surf.scalar('GlazingOpacity',row['opacity']),'OPACITY')
+        opacity=surf.scalar('GlazingOpacity',row['opacity'])
+        if row['title']=='沿街清玻璃':
+            edge=surf.make('Fresnel',exponent=3.4,base_reflect_fraction=.03)
+            opacity=surf.op('Add',opacity,surf.times(edge,surf.scalar('EdgeReflection',.49)))
+            surf.link(surf.scalar('GlassSpecular',.73),'SPECULAR')
+        surf.link(opacity,'OPACITY')
     base=surf.make('VertexColor')
     sample=None
     if row['albedo'] is not None:
@@ -218,7 +223,7 @@ def build_master(row,textures,style,by_title):
         surf.pipe(uv,detail,'UVs')
         # The same occlusion field modulates daylight across client renderers.
         base=surf.times(base,surf.op('Add',surf.scalar('Bounce',.19),surf.times(detail,surf.scalar('Occlusion',.81))))
-    if key in (1,7,11,71,73):
+    if key in (1,7,11,13,14,71,73):
         # Slow changes of aggregate and weathering should not repeat with
         # every brick. Sample an independent scan at a much larger scale.
         detail=surf.sample('Weathering',textures[by_title['清水混凝土']['albedo']])
@@ -227,6 +232,12 @@ def build_master(row,textures,style,by_title):
         lightness=surf.op('Add',surf.scalar('WeatheringFloor',.902 if key==1 else .858),
                           surf.times(detail,surf.scalar('WeatheringVariation',.766 if key==1 else .983)))
         base=surf.times(base,lightness)
+    if key in (1,13,14):
+        # Broad rain bands cut across the fine aggregate in the facade UVs.
+        stains=surf.sample('Runoff',textures[by_title['清水混凝土']['albedo']])
+        band=surf.make('TextureCoordinate',u_tiling=.714,v_tiling=.061)
+        surf.pipe(band,stains,'UVs')
+        base=surf.times(base,surf.op('Add',surf.scalar('RenderBase',.862),surf.times(stains,surf.scalar('RunoffGain',1.08))))
     if key==74:
         # Absorption is stronger in the green and blue channels of the imported
         # cyan albedo. Let Lumen and the sky determine the reflected hue.
@@ -269,7 +280,15 @@ def build_master(row,textures,style,by_title):
     if row['orm'] is not None:
         orm=surf.sample('ORM',textures[row['orm']],'MASKS')
         surf.link(orm,'AMBIENT_OCCLUSION','R')
-        if key in (7,11,71):
+        if key in (0,4,12,29):
+            gloss=surf.make('Multiply')
+            surf.pipe(orm,gloss,'A','G')
+            surf.pipe(surf.scalar('PaneRoughness',.76 if key!=29 else .88),gloss,'B')
+            surf.link(surf.op('Add',gloss,surf.scalar('ReflectionFloor',.041)),'ROUGHNESS')
+            edge=surf.make('Fresnel',exponent=3.2,base_reflect_fraction=.03)
+            sky=surf.make('Constant3Vector',constant=u.LinearColor(.052,.076,.098,1.))
+            base=surf.op('Add',base,surf.times(sky,edge))
+        elif key in (7,11,71):
             grain=surf.make('Multiply')
             surf.pipe(orm,grain,'A','G')
             surf.pipe(surf.scalar('FinishRoughness',.914 if key==71 else .819),grain,'B')

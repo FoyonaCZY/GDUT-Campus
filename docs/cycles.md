@@ -10,6 +10,10 @@
 | 美团 | 黄轮经典、弯梁通勤、白黄运动、减震宽座 | [运动款的前白后黄配色](https://www.51ldb.com/shsldb/cj/content/0195d163f97ec0010000d7c90f012edc.html)与[减震前叉、加厚座垫](https://sghexport.shobserver.com/html/baijiahao/2026/04/02/1729660.html) |
 | 青桔 | 初代直梁、小轮轻骑、加宽车筐、深筐稳骑 | [广州投放](https://huacheng.gz-cmc.com/pages/2025/08/28/SF1432055911c74044ece84a6593457d.html)与[新一代深筐](https://www.fjdaily.com/app/content/2026-02/11/content_3893902.html) |
 
+## 轮廓与截面
+
+`source/bike_shapes.js` 以连续截面构造弯梁、后叉、前叉、马鞍面和冲压挡泥板，筐丝按圆角筐口的弧长等距布置。停放与骑行使用同一组轴距和轮径。轮罩号码为生成的装饰编号，不对应真实车辆。
+
 ## 维护
 
 - 在 `source/cycles.js` 编辑车架参数、车轮、前叉、踏板和人物。正 X 向前，正 Y 向左，正 Z 向上。脚踝和手腕跟随踏板与握把，肘膝通过两段骨骼反解定位。

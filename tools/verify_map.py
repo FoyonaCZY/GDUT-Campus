@@ -48,7 +48,7 @@ def validate(root,model=None):
                 'Missing street details')
         anchors=json.loads((art/'street-anchors.json').read_bytes())
         require(anchors['sha256']==art_index['sha256'] and len(anchors['placements'])>100 and
-                all(place[0] in names and len(place)==5 for place in anchors['placements']), 'Mismatched street anchors')
+                all(place[0] in names and len(place) in (5,7) for place in anchors['placements']), 'Mismatched street anchors')
     library=gltf(art/'Library.glb')
     meshes=art_index['meshes']
     require(len(meshes)==expected['meshes']==len(library['meshes'])-1,'Inconsistent mesh count')

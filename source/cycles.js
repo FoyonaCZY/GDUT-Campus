@@ -1,5 +1,6 @@
 // Metres, +X forward, +Y left, +Z up. Each part has its own pivot.
 // The same tessellator feeds the live web scene and the native mesh bake.
+import {manufactured} from './bike_shapes.js'
 import {student} from './student.js'
 import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
@@ -92,7 +93,7 @@ export function kit(fine){
 
 export function cycle(index,fine=false,detail=false){
  const [,body,accent,L,R,depth,spokes,style,opt,width,travel]=bikes[index]
- const hardware=kit(fine)
+ const hardware=kit(fine),shape=manufactured(hardware,fine)
  const {parts,finish,rod,tube,box,oval,arc,loft}=hardware
  const rim=index<2?blue:body,head=style===3?.79:.746
  for(const s of sides){
@@ -131,11 +132,12 @@ export function cycle(index,fine=false,detail=false){
    finish(h>0?'pedalL':'pedalR')
  }
  // Steering assembly in coordinates relative to front contact X.
+ shape.fork(R,head,accent)
  const reach=.278-L
  const hb=style===3?1.003:1.06
  for(const h of sides){
-   const a=[0,h*.062,R],b=[-.084,.055*h,.57],c=[-.118,0,head]
-   tube([a,b,c],.018,accent)
+   const a=[0,h*.062,R],b=[-.084,.055*h,.57]
+
    if(travel){
      rod(a,b,.028,body,.031)
      rod(b,[-.105,h*.026,.57+travel],.022,steel)
@@ -145,7 +147,7 @@ export function cycle(index,fine=false,detail=false){
    rod([reach+.028,.204*h,hb],[reach,.321*h,hb],.022,rubber)
    rod([reach,.322*h,hb],[reach,.329*h,hb],.023,accent)
    tube([[reach+.04,.187*h,hb],[reach+.077,.217*h,hb-.023],[reach+.05,.304*h,hb-.025]],.006,black)
-   tube([[reach+.047,.185*h,hb],[.007,.127*h,.88],[-.089,.078*h,.68],[0,h*.061,R]],.0034,rubber,24,6)
+   tube([[reach+.047,.185*h,hb],[-.112,.125*h,.864],[-.089,.078*h,.68],[0,h*.061,R]],.0034,rubber,24,6)
  }
  rod([-.116,0,head],[-.176,0,hb-.044],.021,steel)
  rod([-.147,0,.88],[-.176,0,hb-.044],.031,body)
@@ -159,52 +161,22 @@ export function cycle(index,fine=false,detail=false){
  }
  const w=index===10?.217:.179,base=2*R+.07
  rod([-.119,0,.778],[.052,0,base],.017,black)
- box([.075,0,base],[.236,w*1.74,.014],black,.006)
- for(const h of sides){
-   for(let i=0;i<=12;i++) {
-     const f=i/6-1
-     rod([.075+f*.115,h*w*.85,base],[.075+f*.145,h*w,base+depth],.0038,body)
-     rod([.075+.115*h,f*w*.85,base],[.075+.145*h,f*w,base+depth],.0038,body)
-   }
-   for(const a of [.52,1]){
-     const z=base+depth*a,l=.115+.03*a,d=w*(.85+a*.15)
-     rod([.075-l,d*h,z],[.075+l,d*h,z],.008,body)
-     rod([.075+l*h,-d,z],[.075+l*h,d,z],.008,body)
-   }
- }
+ shape.basket(w,base,depth,body,index)
  box([.219,0,base+depth-.036],[.018,.114,.053],black,.007)
  box([.23,0,base+depth-.036],[.009,.085,.032],white,.004)
- for(const h of sides)arc(0,h*.015,R,R+.016,.019,accent,.51,2.98)
+
  if(detail)forkDetail(hardware,reach,hb,base,w,depth,body)
  finish('fork')
- const bb=[-.046,0,.288],neck=[L-.115,0,head]
- rod(bb,[-.183,0,.692],.035,body)
+
+ shape.frame(L,R,style,width,body,accent,opt.includes('guard'))
  rod([-.18,0,.69],[-.208,0,.827],.019,steel)
  rod([-.18,0,.677],[-.185,0,.703],.039,black)
  rod([L-.096,0,head-.09],[L-.137,0,head+.092],.039,accent)
- if(style===1||style===2)
-   tube([bb,[.124,0,.304],[.237,0,.403],neck],style===1?.036:.044,body,24)
- else rod(bb,neck,.036,body,.027)
- if(style!==1)rod([-.17,0,[.53,0,.413,.674][style]],neck,.019,accent,.025)
  for(const h of sides){
-   const a=[-L,h*.059,R]
-   rod(a,[-.174,h*.024,.663],.013,body)
-   rod(a,[-.046,h*.046,.288],.017,body)
-   rod(a,[-L-.29,h*.034,R+.211],.004,steel)
-   arc(-L,h*.014,R,R+.017,.019,body,.21,3.57)
-   if(opt.includes('guard')){
-     for(let j=0;j<23;j++){
-       const t=.41+j*.107
-       rod([-L+.094*cos(t),h*.052,R+.094*sin(t)],[-L+(R-.036)*cos(t),h*.052,R+(R-.036)*sin(t)],.015,body,.019,6)
-     }
-     box([-L,.072*h,R+.173],[.273,.005,.068],white,.002)
-     for(let k=0;k<7;k++)box([-L-.098+k*.032,.076*h,R+.172],[.012,.004,.029-.003*(k%3)],rim)
-   }
+   rod([-L,h*.059,R],[-L-(R+.023)*.817,h*.034,R+(R+.023)*.58],.004,steel)
    tube([[-.282,h*.055,.838],[-.225,h*.048,.796],[-.114,h*.023,.84]],.006,steel)
  }
- // Saddle, lock, rear light, cable, chain case and optional derailleur.
- oval([-.235,0,.844],[.102,width*.5,.036],rubber)
- oval([-.143,0,.842],[.107,.045,.029],rubber)
+ // Lock, rear light, cable, chain case and optional derailleur.
  box([-.357,0,.594],[.115,.157,.137],black,.025)
  box([-.357,0,.655],[.12,.154,.048],body,.02)
  box([-L-.273,0,R+.233],[.039,.075,.043],0xd33c2d,.01)
@@ -226,7 +198,7 @@ export function cycle(index,fine=false,detail=false){
  if(detail)driveDetail(hardware,L,R,body)
  finish('frame')
  parts.userData={L,R,hb}
- return parts
+ return detail?finishCycle(parts,index):parts
 }
 
 export function rider(fine=false){
@@ -378,14 +350,83 @@ export function forkDetail(k,reach,hb,base,w,depth,body){
    }
    rod([reach+.033,.185*h,hb-.014],[reach+.033,.185*h,hb+.012],.009,steel,.009,6)
    tube([[-.079,h*.033,.803],[.003,h*.069,base-.02],[.17,h*.121,base-.004]],.005,0x4a5155)
-   for(let j=0;j<8;j++){
-     const y=h*(.01+.016*j)
-     box([.074,y,base+.009],[.22,.004,.005],0x424446)
-   }
-   for(const x of [-.072,.221]){
-     rod([x,h*w,base+depth-.018],[x,h*w,base+depth+.003],.011,body,.011,9)
-   }
  }
  oval([reach+.035,.176,hb+.031],[.023,.023,.012],steel)
  rod([reach+.026,.176,hb+.042],[reach+.026,.176,hb+.046],.005,black,.005,6)
+}
+// Applied markings and contact wear are shared by the riding and parked
+// models. Small stamped IDs are fictional, unrelated to real vehicle codes.
+export function finishCycle(bike,id){
+ const {L,R}=bike.userData
+ const [,,accent,,,depth,,style,opt,width]=bikes[id]
+ const paint=[0x2380c8,0xf6b516,0x009d8f][Math.floor(id/4)]
+ const grey=0x383f48
+ const tail=kit(true)
+ const {box,oval,rod,tube}=tail
+ for(const h of sides){
+   // Pressed stay caps and a rear-facing reflector in a rubber cradle.
+   rod([-L,.078*h,R],[-L,.086*h,R],.019,grey,.019,6)
+   rod([-L,.086*h,R],[-L,.092*h,R],.011,steel,.011,6)
+   box([-L-.239,.023*h,R+.242],[.034,.036,.045],black,.007)
+   if(opt.includes('guard')){
+     const y=h*.066
+     box([-L,y,R+.175],[.266,.006,.063],paint,.003)
+     for(let i=0;i<3;i++){
+       const z=R+.154+.013*i
+       rod([-L+.112*h,y+.005*h,z],[-L+.084*h,y+.005*h,z+.019],.0045,white,.0045,5)
+     }
+     for(const [i,num] of String(301928+id*317).split('').entries()){
+       const x=-L-(i-2.5)*h*.021-.012*h,z=R+.175
+       {
+         const mask=[0x3f,0x06,0x5b,0x4f,0x66,0x6d,0x7d,0x07,0x7f,0x6f][Number(num)]
+         const c=id>=4&&id<8?grey:white
+         for(let seg=0;seg<7;seg++){
+           if(!(mask&(1<<seg)))continue
+           if(seg%3===0)box([x,y+.005*h,z+(seg===0?.014:seg===3?-.014:0)],[.013,.002,.0026],c)
+           else box([x-(seg<3?1:-1)*.006*h,y+.005*h,z+([1,5].includes(seg)?.007:-.007)],[.0026,.002,.012],c)
+         }
+       }
+     }
+     for(const x of [-L-.122,-L+.122])rod([x,y,R+.173],[x,y+.008*h,R+.173],.006,steel,.006,6)
+   }
+   // Metallic stripes and a narrow return lip on the folded fender.
+   for(const [x,z] of [[-.174,.673],[-.152,.601]]){
+     rod([x,h*.029,z],[x+.004,h*.029,z-.016],.009,accent,.008,6)
+   }
+ }
+ box([-L-.298,0,R+.238],[.019,.066,.025],0xe74124,.005)
+ for(let i=0;i<7;i++)box([-L-.308,-.024+i*.008,R+.238],[.002,.003,.017],0xff7955)
+ function join(part,extra){
+   const mesh=bike.getObjectByName(part)
+   extra.finish('trim')
+   const shape=extra.parts.children[0].geometry
+   const old=mesh.geometry
+   mesh.geometry=mergeGeometries([old,shape])
+   old.dispose();disposeRig(extra.parts)
+ }
+ join('frame',tail)
+ const front=kit(true),base=2*R+.07
+ front.box([.232,0,base+depth-.036],[.008,.099,.045],paint,.003)
+ for(const h of sides){
+   front.rod([.233,.038*h,base+depth-.036],[.24,.038*h,base+depth-.036],.004,steel,.004,6)
+   front.box([.236,.02*h,base+depth-.036],[.004,.019,.027],white)
+   front.rod([-.015,h*.062,R+.057],[-.021,h*.061,R+.086],.022,paint,.022,10)
+ }
+ front.oval([.237,0,base+depth-.036],[.004,.011,.011],0xf1d28c)
+ join('fork',front)
+ for(const mesh of bike.children){
+   const {position:p,color:c,uv}=mesh.geometry.attributes
+   // Vary the finish with local height, road splash, and fine abrasion.
+   for(let i=0;i<p.count;i++){
+     const x=p.getX(i),y=p.getY(i),z=p.getZ(i)
+     const wheel=mesh.name==='front'||mesh.name==='rear'
+     const road=wheel?Math.max(0,1-32*Math.abs(Math.hypot(x,z)-R)):Math.max(0,.5-z)
+     const noise=.5+.5*sin(81*x+20*y+sin(37*z))*cos(113*z+19*y)
+     const wear=(id%4===0?.24:id%4===1?.17:.093)*noise
+     const f=1-wear-road*.17
+     c.setXYZ(i,c.getX(i)*f+.034*road*noise,c.getY(i)*f+.025*road*noise,c.getZ(i)*f+.017*road*noise)
+     uv.setX(i,Math.min(.98,uv.getX(i)+.13*noise+.084*road))
+   }
+ }
+ return bike
 }

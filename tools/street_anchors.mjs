@@ -11,7 +11,7 @@ function array(id){
  const a=gl.accessors[id],b=gl.bufferViews[a.bufferView],offset=28+size+(b.byteOffset||0)+(a.byteOffset||0)
  const Type=({5126:Float32Array,5125:Uint32Array,5123:Uint16Array,5121:Uint8Array})[a.componentType]
  if(!Type||b.byteStride)throw Error('Unexpected vertex format')
- return new Type(data.buffer,data.byteOffset+offset,a.count*(a.type==='VEC3'?3:1))
+ return new Type(data.buffer,data.byteOffset+offset,a.count*(a.type==='VEC3'?3:a.type==='VEC2'?2:1))
 }
 const pieces=[],roads=[]
 for(const rec of meta.meshes){
@@ -65,4 +65,48 @@ for(const rec of meta.meshes){
 }
 console.log('Fitted',placements.length,'ground details,',placements.filter(r=>r[0]==='StreetGrate').length,'grates')
 if(placements.length<100)throw Error('Check ground mesh and pivots')
+// Locate each complete architectural bay from the source wall quad and
+// its atlas coordinates. Do not put a second frame over hand-built windows.
+const occupied=new Set(),seen=new Set(),blocks=new Set()
+const cell=(x,y,z)=>[Math.round(x*2),Math.round(y*2),Math.round(z*2)].join('/')
+for(const r of meta.meshes)if(['近景件 · dorm','近景件 · classroom'].includes(r.name)){
+ for(const [,[x,z,y]]of r.placements)
+   for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)occupied.add(cell(x+i*.35,y+j*.35,z))
+}
+for(const rec of meta.meshes){
+ if(Number(rec.layer.slice(0,2))>8||rec.placements.length!==1)continue
+ const [,[tx,tz,ty],q,s]=rec.placements[0]
+ if(Math.abs(q[3])<.9999||s.some(x=>Math.abs(x-1)>.001))continue
+ for(const p of gl.meshes[rec.id].primitives){
+   const title=material[p.material]?.title
+   const type={'教室窗':'StudioBay','宿舍窗及空调机':'DormBay','玻璃幕墙':'CurtainBay'}[title]
+   if(!type)continue
+   const verts=array(p.attributes.POSITION),uv=array(p.attributes.TEXCOORD_0),normals=array(p.attributes.NORMAL),ix=array(p.indices)
+   for(let i=0;i+5<ix.length;i+=6){
+     const ids=[...new Set(ix.subarray(i,i+6))]
+     if(ids.length!==4)continue
+     const z=Math.min(...ids.map(k=>verts[3*k+1]))
+     const h=Math.max(...ids.map(k=>verts[3*k+1]))-z
+     const low=ids.filter(k=>Math.abs(verts[k*3+1]-z)<.003).sort((a,b)=>uv[2*a]-uv[2*b])
+     if(low.length!==2||h<2.7||h>42)continue
+     const [a,b]=low,x=verts[a*3]+tx,y=verts[a*3+2]+ty
+     const dx=verts[3*b]-verts[3*a],dy=verts[3*b+2]-verts[3*a+2]
+     const span=Math.hypot(dx,dy),du=uv[2*b]-uv[2*a]
+     if(span<3.15||du<=0||dy*normals[a*3]-dx*normals[a*3+2]<.992*span)continue
+     const curtain=type==='CurtainBay'
+     const width=curtain?3.6:type==='StudioBay'?3.55:3.85,unit=curtain?3.6:type==='StudioBay'?4.15:3.32
+     const n=Math.round(du*4),floors=curtain?Math.round(h/3.67):1
+     if(!n||Math.abs(4*du-n)>.028||span/n<2.55||span/n>4.96||h/floors>5.1)continue
+     for(let j=0;j<n;j++)for(let l=0;l<floors;l++){
+       const f=(j+.5)/n,cx=x+f*dx,cy=y+f*dy,base=z+tz+h*l/floors
+       const key=cell(cx,cy,base)
+       if(occupied.has(key)||seen.has(key))continue
+       seen.add(key);blocks.add(rec.id)
+       placements.push([type,cx*100,cy*100,base*100,Math.atan2(dy,dx)*180/Math.PI,span/n/width,h/floors/unit])
+     }
+   }
+ }
+}
+console.log('Added',seen.size,'facade profiles across',blocks.size,'source meshes')
+for(const type of ['StudioBay','DormBay','CurtainBay'])console.log(type,placements.filter(p=>p[0]===type).length)
 fs.writeFileSync(dir+'street-anchors.json',JSON.stringify({sha256:meta.sha256,placements}))

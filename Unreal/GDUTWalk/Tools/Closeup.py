@@ -15,7 +15,9 @@ prefix='StreetDetail_'
 report={'completed':False,'levels':{}}
 status=root/'Saved'/'GDUT-closeup.json'
 models=['StreetCycle%02d'%i for i in range(12)]
-names=models+['StreetFlange','PathFlange','StreetBench','StreetBins','StreetGrate','WestFourFit']+['LeafDrift%d'%i for i in range(4)]
+facades=['DormBay','StudioBay','CurtainBay']
+terrace=['WestFourFit','WestVestibule','WestFourLights']
+names=facades+models+['WestVestibule','WestFourLights']+['StreetFlange','PathFlange','StreetBench','StreetBins','StreetGrate','WestFourFit']+['LeafDrift%d'%i for i in range(4)]
 ranges={'StreetCycle':(10300,16000),'StreetBench':(8300,11200),'StreetBins':(7600,10000),
         'StreetGrate':(3100,4500),'LeafDrift':(1400,2200)}
 def save_report():
@@ -33,6 +35,54 @@ def finish():
         s.m.set_editor_property(field,True)
     return s.save()
 
+def architectural_finishes():
+    # Existing UVs and window-light masks are retained in all time variants.
+    rows=json.loads((root/'SourceArt'/'materials.json').read_bytes())
+    bytitle={r['title']:r for r in rows}
+    tex={}
+    for folder_name in ['/Game/GDUT/Library',Surfaces.TEX]:
+        if not E.does_directory_exist(folder_name):continue
+        for path in E.list_assets(folder_name,recursive=True,include_folder=False):
+            found=re.search(r'CampusTex_(\d+)',path)
+            if found:tex[int(found.group(1))]=E.load_asset(path)
+    report['facade_materials']=[]
+    for title in ['图书馆内窗','玻璃幕墙','教室窗','宿舍窗及空调机','沿街清玻璃','立面与构件','柱廊饰面','浅石材挂板','幕墙玻璃']:
+        if title not in bytitle:continue
+        rec=bytitle[title]
+        style=Surfaces.NAMES.get(Surfaces.KINDS.get(title,-1),'Tile_%03d'%rec['id'])
+        if title in Surfaces.GLOW:style=Surfaces.GLOW[title][0]
+        mat=Surfaces.build_master(rec,tex,style,bytitle)
+        if rec.get('opacity') is None:mat.set_editor_property('used_with_nanite',True)
+        mat.set_editor_property('used_with_instanced_static_meshes',True)
+        E.save_loaded_asset(mat,False)
+        report['facade_materials'].append(title)
+
+def light_material():
+    s=Surfaces.Surface('TerraceLight',True)
+    tint=s.make('VertexColor')
+    s.link(tint,'BASE_COLOR')
+    s.link(s.times(tint,s.scalar('PanelLuminance',.71)),'EMISSIVE_COLOR')
+    s.link(s.scalar('Roughness',.43),'ROUGHNESS')
+    for prop in ['used_with_nanite','used_with_instanced_static_meshes']:s.m.set_editor_property(prop,True)
+    return s.save()
+
+def terrace_lights(level):
+    if level=='Campus':return
+    for label,(x,y,z),size,tint,power in [
+        ('Sign',(-938.86,-395.54,4.32),460,(1.,.045,.081),252.),
+        ('Counter',(-938.86,-395.15,3.805),420,(1.,.657,.344),275.),
+        ('Lobby',(-944.16,-395.61,4.234),438,(.58,.784,1.),244.)]:
+        actor=actors.spawn_actor_from_class(u.RectLight,u.Vector(x*100,y*100,z*100),u.Rotator(roll=0,pitch=-69,yaw=-90))
+        actor.set_actor_label(prefix+label)
+        actor.set_folder_path('GDUT/22 Street details')
+        c=actor.get_component_by_class(u.RectLightComponent)
+        c.set_mobility(u.ComponentMobility.MOVABLE)
+        c.set_light_color(u.LinearColor(*tint,1.))
+        c.set_intensity(power*(.044 if level.endswith('Evening') else .073))
+        for field,value in [('source_width',float(size)),('source_height',32.),('attenuation_radius',532.),('cast_shadows',False)]:
+            c.set_editor_property(field,value)
+
+
 def library():
     task=u.AssetImportTask()
     for key,value in [('filename',str(root/'SourceArt'/'Closeup.glb')),('destination_path',folder),
@@ -41,13 +91,14 @@ def library():
     u.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
     task.get_objects()
     mat=finish()
+    light=light_material()
     result={}
     for path in E.list_assets(folder,recursive=True,include_folder=False):
         mesh=E.load_asset(path)
         if not isinstance(mesh,u.StaticMesh):continue
         tag=next((name for name in names if name in mesh.get_name()),None)
         if not tag:continue
-        mesh.set_material(0,mat)
+        mesh.set_material(0,light if tag=="WestFourLights" else mat)
         opts=system.get_nanite_settings(mesh)
         opts.set_editor_property('enabled',True)
         opts.set_editor_property('fallback_target',u.NaniteFallbackTarget.PERCENT_TRIANGLES)
@@ -72,6 +123,7 @@ def add_group(name,rows,mesh,group):
     c.set_static_mesh(mesh)
     c.set_collision_profile_name('NoCollision')
     c.set_cull_distances(*ranges.get(re.sub(r'\d+$','',name),(3800,5900)))
+    if name in facades:c.set_cull_distances(7100,11000)
     if name.startswith('Leaf') or name=='StreetGrate':c.set_cast_shadow(False)
     c.add_instances(rows,False,True,False)
     if c.get_instance_count()!=len(rows):raise RuntimeError(name+' incomplete')
@@ -110,11 +162,13 @@ def stage(level,meshes,group,records,ground):
                 buckets[models[code]].append(tr)
                 seen+=1
             if target:buckets[target].append(tr)
-    buckets['WestFourFit'].append(u.Transform(location=u.Vector(-93886.2,-39487.3,169.6)))
-    for name,x,y,z,yaw in ground:
-        buckets[name].append(u.Transform(location=u.Vector(x,y,z),rotation=u.Rotator(roll=0,pitch=0,yaw=yaw)))
+    for tag in terrace:buckets[tag].append(u.Transform(location=u.Vector(-93886.2,-39487.3,169.6)))
+    for name,x,y,z,yaw,*scale in ground:
+        size=u.Vector(scale[0],1.,scale[1]) if scale else u.Vector(1.,1.,1.)
+        buckets[name].append(u.Transform(location=u.Vector(x,y,z),rotation=u.Rotator(roll=0,pitch=0,yaw=yaw),scale=size))
     if seen!=ref_count or not ground:raise RuntimeError('Incomplete anchors '+repr((seen,ref_count,len(ground))))
     for name,rows in buckets.items():add_group(name,rows,meshes[name],group)
+    terrace_lights(level)
     actors.clear_actor_selection_set()
     if not levels.save_current_level():raise RuntimeError('Cannot save '+level)
     report['levels'][level]={name:len(rows) for name,rows in buckets.items()}
@@ -123,6 +177,7 @@ try:
     if not (root/'Saved'/'GDUT-generated').is_file():raise RuntimeError('Expected generated GDUT project')
     state=json.loads((root/'Saved'/'GDUT-import.json').read_bytes())
     if state['axes']!=[[0,1],[2,1],[1,1]]:raise RuntimeError('Unknown source basis')
+    architectural_finishes()
     meshes=library()
     report['templates']=len(meshes)
     save_report()

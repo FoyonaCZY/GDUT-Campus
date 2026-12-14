@@ -20,10 +20,25 @@ test('baked rig order, wheel contacts and pedal linkage for all designs',()=>{
  for(const i of bikes.keys()){
    const bike=cycle(i,true,true)
    const {L,R}=bike.userData
+   for(const mesh of bike.children){
+     const {position,normal}=mesh.geometry.attributes
+     assert.ok(position.array.every(Number.isFinite))
+     assert.ok(normal.array.every(Number.isFinite))
+   }
+   const frame=bike.getObjectByName('frame').geometry
+   frame.computeBoundingBox()
+   assert.ok(frame.boundingBox.max.z>.84&&frame.boundingBox.max.z<.91)
+   assert.ok(frame.boundingBox.min.x< -L-R)
+   const fork=bike.getObjectByName('fork').geometry
+   fork.computeBoundingBox()
+   assert.ok(fork.boundingBox.max.y>.3&&fork.boundingBox.min.y<-.3)
+   const preview=cycle(i,false)
+   assert.equal(preview.children.length,bike.children.length)
+   disposeRig(preview)
    assert.deepEqual(bike.children.map(x=>x.name),['rear','front','crank','pedalR','pedalL','fork','frame'])
    profiles.add(JSON.stringify(bikes[i].slice(3)))
    const count=bike.children.reduce((v,x)=>v+x.geometry.index.count/3,0)
-   assert.ok(count>120000&&count<155000)
+   assert.ok(count>140000&&count<180000)
    for(const tire of bike.children.slice(0,2)){
      tire.geometry.computeBoundingBox()
      assert.ok(Math.abs(tire.geometry.boundingBox.min.z+R)<.001)
