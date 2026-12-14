@@ -26,7 +26,7 @@ export const bikes=[
  ['青桔 · 深筐稳骑',jade,white,.557,.332,.231,32,2,'guard phone cup',.19,0]
 ]
 const axis=v(0,0,1),sides=[-1,1]
-function kit(fine){
+export function kit(fine){
  const parts=new T.Group(),chunks=[]
  const seg=fine?16:8
  function paint(g,c,pos,quat){
@@ -41,7 +41,7 @@ function kit(fine){
    // Roughness is also encoded into vertex alpha by the native exporter.
    const uv=g.attributes.uv
    const rough=c===steel?.24:c===rubber?.86:c===black?.61:.46
-   for(let i=0;i<uv.count;i++)uv.setXY(i,rough,0)
+   for(let i=0;i<uv.count;i++)uv.setXY(i,rough,c===steel?.79:c===rubber?.018:.12)
    chunks.push(g)
  }
  function finish(name){
@@ -90,9 +90,10 @@ function kit(fine){
  return {paint,parts,finish,rod,tube,box,oval,arc,loft}
 }
 
-export function cycle(index,fine=false){
+export function cycle(index,fine=false,detail=false){
  const [,body,accent,L,R,depth,spokes,style,opt,width,travel]=bikes[index]
- const {parts,finish,rod,tube,box,oval,arc,loft}=kit(fine)
+ const hardware=kit(fine)
+ const {parts,finish,rod,tube,box,oval,arc,loft}=hardware
  const rim=index<2?blue:body,head=style===3?.79:.746
  for(const s of sides){
    const rear=s<0
@@ -111,6 +112,7 @@ export function cycle(index,fine=false){
    }
    box([R-.109,0,0],[.037,.011,.021],amber,.004)
    rod([0,0,-R+.052],[0,0,-R+.079],.004,black)
+   if(detail)wheelDetail(hardware,R,tyre,spokes,rear,rim)
    finish(rear?'rear':'front')
  }
  // Bicycle coordinates relative to crank centre or steering axis.
@@ -173,6 +175,7 @@ export function cycle(index,fine=false){
  box([.219,0,base+depth-.036],[.018,.114,.053],black,.007)
  box([.23,0,base+depth-.036],[.009,.085,.032],white,.004)
  for(const h of sides)arc(0,h*.015,R,R+.016,.019,accent,.51,2.98)
+ if(detail)forkDetail(hardware,reach,hb,base,w,depth,body)
  finish('fork')
  const bb=[-.046,0,.288],neck=[L-.115,0,head]
  rod(bb,[-.183,0,.692],.035,body)
@@ -220,6 +223,7 @@ export function cycle(index,fine=false){
     tube(Array.from({length:17},(_,i)=>[.21+.046*cos(i*pi/8),.09+.046*sin(i*pi/8),z]),.005,black)
    }
  }
+ if(detail)driveDetail(hardware,L,R,body)
  finish('frame')
  parts.userData={L,R,hb}
  return parts
@@ -299,4 +303,89 @@ export function pose(person,bike,phase,spin,stride,steer=0){
 }
 export function disposeRig(group){
  if(group)for(const mesh of group.children){mesh.geometry.dispose();mesh.material.dispose()}
+}
+// Close-range hardware. The two hub shells and spoke nipples rotate with
+// their wheels. Recesses sit below the bolt heads and the chain has a
+// separate pair of plates on either side of the rollers.
+export function wheelDetail(k,R,tyre,spokes,rear,paint){
+ const {rod,arc,box}=k,r=R-tyre
+ for(const h of sides){
+   arc(0,h*tyre*.78,0,r+.002,.00155,0x424447)
+   arc(0,h*.008,0,R-tyre*2-.002,.0023,steel)
+   const hub=rear?.047:.034
+   rod([0,h*.045,0],[0,h*.051,0],hub+.006,0x66717a,hub+.006,32)
+   rod([0,h*.062,0],[0,h*.072,0],.018,steel,.018,6)
+   for(let j=0;j<6;j++){
+     const t=tau*j/6,x=(hub-.009)*cos(t),z=(hub-.009)*sin(t)
+     rod([x,.05*h,z],[x,.054*h,z],.004,steel,.004,6)
+   }
+ }
+ for(let j=0;j<spokes;j++){
+   const t=tau*j/spokes
+   rod([(R-.066)*cos(t),0,(R-.066)*sin(t)],[(R-.046)*cos(t),0,(R-.046)*sin(t)],.0035,0x777e80,.003,6)
+ }
+ // Each tread block follows the crown of the tyre.
+ for(let j=0;j<96;j++){
+   const a=tau*j/96
+   for(const h of sides){
+     const d=a+.019*h
+     rod([(R-.0014)*cos(a),.002*h,(R-.0014)*sin(a)],
+        [(R-.0055)*cos(d),.013*h,(R-.0055)*sin(d)],.0022,0x2e3030,.0023,5)
+   }
+ }
+ rod([0,0,-R+.075],[0,0,-R+.086],.0048,paint,.005,8)
+ box([R-.109,.006,0],[.029,.004,.014],0xffbc44)
+}
+export function driveDetail(k,L,R,paint){
+ const {rod,arc,box,tube}=k
+ for(const sign of sides){
+   const x1=-L,z1=R+.048*sign,x2=-.046,z2=.288+.103*sign
+   const count=Math.round((x2-x1)/.0127)
+   for(let j=0;j<count;j++){
+     const x=x1+(x2-x1)*j/count,z=z1+(z2-z1)*j/count
+     rod([x,-.091,z],[x,-.102,z],.0037,0x878887,.0037,6)
+     for(const h of sides){
+       const y=-.096+h*(.003+(j%2)*.001)
+       rod([x,y,z],[x+(x2-x1)/count,y,z+(z2-z1)/count],.0028,0x4a4d4f,.0028,4)
+     }
+   }
+   const sx=-.206+sign*.036
+   rod([sx,-.046,.803],[sx,.046,.803],.006,steel,.006,6)
+
+ }
+ arc(-L,-.096,R,.049,.004,steel)
+ for(let j=0;j<18;j++){
+   const a=tau*j/18
+   rod([-L+.044*cos(a),-.096,R+.044*sin(a)],[-L+.052*cos(a),-.096,R+.052*sin(a)],.004,0x646768,.003,5)
+ }
+ for(const h of sides){
+   tube([[-L,.065*h,R],[-.386,.073*h,.58],[-.171,.058*h,.681]],.0045,0x535c62)
+   rod([-.358,.078*h,.607],[-.358,.086*h,.607],.012,steel,.011,6)
+   box([-.357,.082*h,.585],[.068,.008,.015],paint,.002)
+ }
+ box([-.386,0,.69],[.075,.111,.019],black,.007)
+ for(let j=0;j<7;j++)box([-.416+.01*j,0,.701],[.008,.093,.003],0x263843)
+ rod([-.157,0,.695],[-.157,.063,.695],.008,steel,.008,6)
+ box([-.154,.059,.697],[.045,.012,.015],black,.003)
+}
+export function forkDetail(k,reach,hb,base,w,depth,body){
+ const {rod,box,oval,tube}=k
+ for(const h of sides){
+   for(let j=0;j<18;j++){
+     const t=j/18
+     rod([reach+.028*(1-t),h*(.205+.116*t),hb],
+         [reach+.028*(1-t-.018),h*(.205+.116*(t+.018)),hb],.0228,0x343438,.023,12)
+   }
+   rod([reach+.033,.185*h,hb-.014],[reach+.033,.185*h,hb+.012],.009,steel,.009,6)
+   tube([[-.079,h*.033,.803],[.003,h*.069,base-.02],[.17,h*.121,base-.004]],.005,0x4a5155)
+   for(let j=0;j<8;j++){
+     const y=h*(.01+.016*j)
+     box([.074,y,base+.009],[.22,.004,.005],0x424446)
+   }
+   for(const x of [-.072,.221]){
+     rod([x,h*w,base+depth-.018],[x,h*w,base+depth+.003],.011,body,.011,9)
+   }
+ }
+ oval([reach+.035,.176,hb+.031],[.023,.023,.012],steel)
+ rod([reach+.026,.176,hb+.042],[reach+.026,.176,hb+.046],.005,black,.005,6)
 }

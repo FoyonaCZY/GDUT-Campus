@@ -17,6 +17,8 @@ FIXED=[
     'tools/verify_map.py','tools/bench_walk.py','docs/developer-map.md','game/Plan.png','data/locations.json',
     'data/native-detail.json','data/source-verification.json',
 ]
+FIXED+=['Unreal/Closeup.ps1','Unreal/GDUTWalk/Tools/Closeup.py','tools/closeup.mjs','tools/street_anchors.mjs',
+        ART+'/Closeup.glb',ART+'/street-anchors.json']
 FIXED+=['Unreal/CompileWalking.ps1','source/cycles.js','source/student.js','source/student_data.js','tools/fit_student.py','tools/bake_cycles.mjs','package.json','package-lock.json']
 FIXED+=['Unreal/GDUTWalk/Source/'+f for f in ('GDUTWalk.Target.cs','GDUTWalkEditor.Target.cs',
     'GDUTWalk/GDUTWalk.Build.cs','GDUTWalk/GDUTWalk.cpp','GDUTWalk/CampusCycle.cpp','GDUTWalk/CampusCycle.h')]

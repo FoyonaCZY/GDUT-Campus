@@ -27,6 +27,10 @@ def audit(name):
     objects=actors.get_all_level_actors()
     world=editor.get_editor_world()
     actual={};missing=[];checkpoints=[];sun=[];nanite=0;collisions=0;lamps=0;boundaries=0;assigned=0
+    street={}
+    hidden_proxies=0
+    detail_file=folder/'Saved'/'GDUT-closeup.json'
+    expected=json.loads(detail_file.read_bytes())['levels'].get(name) if detail_file.exists() else None
     glows=set()
     note={'map':name,'actors':len(objects),'missing_materials':missing,'spawn':checkpoints,'sun':sun}
     summary['native'].append(note)
@@ -51,11 +55,20 @@ def audit(name):
             if not mesh:continue
             match=re.search(r'CampusMesh_(\d+)',mesh.get_name())
             if not match:
+                if actor.get_actor_label().startswith('StreetDetail_'):
+                    key=actor.get_actor_label()[len('StreetDetail_'):]
+                    street[key]=comp.get_instance_count()
+                    if (not comp.is_visible() or str(comp.get_collision_profile_name())!='NoCollision'
+                            or not u.get_editor_subsystem(u.StaticMeshEditorSubsystem).get_nanite_settings(mesh).get_editor_property('enabled')):
+                        summary['errors'].append([name,'invalid street detail',key])
                 if isinstance(comp,u.InstancedStaticMeshComponent) and actor.get_actor_label()=='湖岸与地图边缘':
                     boundaries+=comp.get_instance_count()
                 continue
             idx=int(match[1])
             count=comp.get_instance_count() if isinstance(comp,u.InstancedStaticMeshComponent) else 1
+            if expected and source['meshes'][idx]['name'] in ('自行车','木长椅','分类垃圾箱'):
+                if comp.is_visible():summary['errors'].append([name,'visible collision proxy',idx])
+                hidden_proxies+=count
             if idx not in actual:
                 body=mesh.get_editor_property('body_setup')
                 if body and body.get_editor_property('collision_trace_flag')==u.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE:collisions+=1
@@ -80,6 +93,10 @@ def audit(name):
             actual[idx]=actual.get(idx,0)+count
             if mesh.get_name().startswith('CampusMesh_') and source['meshes'][idx]['layer'].startswith(('12 ','14 ','15 ','18 ','19 ','21 ')):
                 if str(comp.get_collision_profile_name())!='NoCollision':summary['errors'].append([name,'scenery must not block',idx])
+    if expected:
+        note.update(street_details=street,hidden_proxies=hidden_proxies)
+        if street!=expected or hidden_proxies!=sum(v for k,v in street.items() if k.startswith(('StreetCycle','StreetBench','StreetBins'))):
+            summary['errors'].append([name,'detail counts do not match',street,hidden_proxies])
     note.update(meshes=len(actual),placements=sum(actual.values()),nanite_meshes=nanite,complex_colliders=collisions,lamps=lamps)
     note.update(boundary_segments=boundaries,surface_slots=assigned)
     if assigned!=state['slots']:summary['errors'].append([name,'material slots',assigned,state['slots']])

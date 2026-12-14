@@ -7,7 +7,7 @@ mkdirSync(dir,{recursive:true})
 const person=rider(true)
 const frames=64
 for(let i=-1;i<bikes.length;i++){
- const bike=i<0?null:cycle(i,true)
+ const bike=i<0?null:cycle(i,true,true)
  const pieces=bike?bike.children:person.children
  const chunks=[]
  function put(...floats){chunks.push(Buffer.from(new Float32Array(floats).buffer))}

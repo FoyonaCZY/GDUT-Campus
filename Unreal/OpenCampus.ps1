@@ -66,6 +66,9 @@ if (-not (Test-Path -LiteralPath $map)) {
         $s=$s.Replace('GameDefaultMap=/Game/GDUT/Campus',"GameDefaultMap=/Game/GDUT/Campus`nGlobalDefaultGameMode=$mode")
     }
     [IO.File]::WriteAllText($ini,$s,$utf8)
+    if(Test-Path -LiteralPath "$root\SourceArt\Closeup.glb"){
+        & (Join-Path $PSScriptRoot 'Closeup.ps1') -EngineRoot $EngineRoot
+    }
 }
 if (-not $ImportOnly) {
     Start-Process -FilePath $editor -ArgumentList @(('"{0}"' -f $project),'/Game/GDUT/Campus',('-ZenDataPath="{0}"' -f (Join-Path $cache 'Zen'))) -WorkingDirectory $root

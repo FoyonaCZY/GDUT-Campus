@@ -4,6 +4,12 @@
 
 要继续开发虚幻项目，请下载同一个 Release 下的 `GDUT-Campus-UE5.9.zip`。包内已经有对应的模型库、纹理、每个实例的位置、材质绑定、碰撞与光照脚本。用这个压缩包就能生成关卡，无需再下载单独的 GLB，也不需要 Node.js、Blender、拍摄原片、点云或重新生成字形。
 
+## 虚幻近景
+
+含有 `SourceArt/Closeup.glb` 的版本会在首次导入后生成街景层，三张地图使用相同的安装点。旧车、长椅和垃圾箱保留原有碰撞，近景网格用 Nanite 和实例化渲染。灯座、散落的树叶、路边排水箅子以及西四柜台的小件是根据现有地图补的环境细节，位置和外观未经逐件测量。整校静态 GLB 只含基础场景，近景库和骑行动作随虚幻开发包分发。
+
+已导入的工程可在备份后用 `./Unreal/Closeup.ps1 -EngineRoot $ue` 重新铺设近景，再运行 VerifyWalking。该脚本会保存三张生成的地图，保留原来的行走碰撞。重新制作资源时，在根目录运行 `npm ci`、`node tools/bake_cycles.mjs`、`node tools/closeup.mjs` 和 `node tools/street_anchors.mjs`。最后一步会根据 Library.glb 对路面高度重新采样。
+
 ## 校验下载
 
 把文件解压到新的可写目录。保留原有目录层级，在含有 `MAP.json` 的根目录打开 PowerShell。使用 Python 3.11 或更新版本运行下列命令。校验只读取文件，不下载数据。

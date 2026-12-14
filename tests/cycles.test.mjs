@@ -18,12 +18,12 @@ test('baked rig order, wheel contacts and pedal linkage for all designs',()=>{
  assert.equal(bikes.length,12)
  const profiles=new Set()
  for(const i of bikes.keys()){
-   const bike=cycle(i,true)
+   const bike=cycle(i,true,true)
    const {L,R}=bike.userData
    assert.deepEqual(bike.children.map(x=>x.name),['rear','front','crank','pedalR','pedalL','fork','frame'])
    profiles.add(JSON.stringify(bikes[i].slice(3)))
    const count=bike.children.reduce((v,x)=>v+x.geometry.index.count/3,0)
-   assert.ok(count>60000&&count<110000)
+   assert.ok(count>120000&&count<155000)
    for(const tire of bike.children.slice(0,2)){
      tire.geometry.computeBoundingBox()
      assert.ok(Math.abs(tire.geometry.boundingBox.min.z+R)<.001)

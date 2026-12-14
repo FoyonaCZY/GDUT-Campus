@@ -40,6 +40,15 @@ def validate(root,model=None):
     expected=index['map']
     require(art_index['sha256']==expected['sha256'],'The scene and library are from different builds')
     require(art_index['common_sha256']==expected['base'],'Mismatched shared source')
+    if 'Unreal/GDUTWalk/SourceArt/Closeup.glb' in files:
+        extras=gltf(art/'Closeup.glb')['meshes']
+        names={obj['name'] for obj in extras}
+        require({'StreetCycle%02d'%i for i in range(12)}.issubset(names),'Missing close-up bicycle models')
+        require({'StreetBench','StreetBins','StreetGrate','WestFourFit','StreetFlange','PathFlange'}.issubset(names),
+                'Missing street details')
+        anchors=json.loads((art/'street-anchors.json').read_bytes())
+        require(anchors['sha256']==art_index['sha256'] and len(anchors['placements'])>100 and
+                all(place[0] in names and len(place)==5 for place in anchors['placements']), 'Mismatched street anchors')
     library=gltf(art/'Library.glb')
     meshes=art_index['meshes']
     require(len(meshes)==expected['meshes']==len(library['meshes'])-1,'Inconsistent mesh count')

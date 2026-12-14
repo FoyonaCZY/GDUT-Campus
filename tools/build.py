@@ -52,6 +52,8 @@ def main(target):
         shutil.copyfile('data/lamps.json',art/'lamps.json')
         py('native_starts')
         py('check_source')
+        run('node','tools/closeup.mjs')
+        run('node','tools/street_anchors.mjs')
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser()
