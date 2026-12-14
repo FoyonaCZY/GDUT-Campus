@@ -66,8 +66,10 @@ def east_two(sc):
     p.slab(0.,-.881,.014,2.55,1.243,'777a75',.012)
     p.letters('东二一楼食堂 ②号门',0,.89,3.19,5.13,.464,'fff4da')
     # Place handles against the actual upper doors, clear of the landing.
-    for yy in (-357.92,-356.32,-354.61):
-        d.box(-36.235,yy,6.33,.068,.087,.883,'d7dace')
+    import east_flight as flight
+    for s in (flight.TOTAL+.38,flight.TOTAL+1.67,flight.END-.38):
+        x,y=flight.xy(s,flight.SPEC['wallRadius']-flight.R-2.93)
+        d.pole(x,y,flight.TOP+1.04,.033,.883,'d7dace',12)
     sc.finish(m);sc.finish(d)
 
 def west_four(sc):

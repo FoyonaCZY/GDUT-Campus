@@ -1,6 +1,7 @@
 // The detail anchors share the surveyed bases in SourceArt. Local axes
 // are east, north, up. All dimensions are in metres.
 import * as T from 'three'
+import stair from '../source/east_flight.json' with {type:'json'}
 import {printMark,finish} from '../source/precision.js'
 const {cos,sin,PI}=Math
 const frame=0x282f35,glass=0x394d60,steel=0xadb7be,white=0xf1efe5,cream=0xd2c6ad
@@ -10,7 +11,8 @@ export const sites={
   CoffeeCorner:[-938.862,-394.873,1.696,0],
   EastArcade:[232.38,-529.92,0,0],
   EastTwoDoor:[-32.2,-345.54,0,0],
-  EastTwoFlight:[-19.15,-356.30,0,0],
+  EastTwoFlight:[stair.center[0]+stair.radius*cos(stair.footAngle),
+                 stair.center[1]+stair.radius*sin(stair.footAngle),0,0],
   EastMarket:[123.38,-516.34,0,0]
 }
 function block(k,p,d,c,yaw=0,r=0){
@@ -157,7 +159,6 @@ function second(k){
    for(let i=-61;i<123;i++){
      const a=i*.00568
      const p=point(a,34.079,z),q=point(a,r,z)
-     if(z<6&&q[1]>8.1&&q[1]<13.47)continue
      const a0=p[1]>-4.73&&p[1]<4.73?point(a,35.77,z):p
      strip(k,a0,q,.062,.086,i%17?0x8b9294:0x936b55)
      if(i%7===0)strip(k,[a0[0],a0[1],z-.051],[q[0],q[1],z-.051],.071,.017,white)
@@ -166,7 +167,7 @@ function second(k){
  // Keep the return behind the stair clear, including its headroom.
  for(let i=0;i<16;i++){
    const v=-6.9+i*1.397
-   if(v>8&&v<13.48)continue
+   if(v>14.2&&v<18.34)continue
    const a=along(v,34.189,5.315),b=along(v,34.189,10.57)
    rod(a,b,.033,frame,.033,10)
  }
@@ -196,23 +197,31 @@ function second(k){
 }
 
 function flight(k){
- const {rod,box}=k
- // Three runs with two level landings. The structural slab, ochre cheeks
- // and steel edge cap belong to the common scene, including collision.
- let x=0,z=.156
- const rise=(5.29-z)/32
- for(const n of [11,0,10,0,11]){
-   const run=n?.285:1.01
+ // Sketch the trim in the same radial coordinate system as the collision
+ // mesh. The placement is the centre of the first nosing; local Y is north.
+ const {radius,footAngle,halfWidth,tread,rest,foot,floor,flights}=stair
+ const at=(s,w,z)=>{
+   const a=footAngle-s/radius
+   return [(radius+w)*cos(a)-radius*cos(footAngle),radius*sin(footAngle)-(radius+w)*sin(a),z]
+ }
+ const rise=(floor-foot)/flights.reduce((a,b)=>a+b,0)
+ let s=0,z=foot
+ for(const [i,n] of flights.entries()){
+   if(i)s+=rest
    for(let j=0;j<n;j++){
      z+=rise
-     for(const d of [.068,.083])box([x-d,0,z+.002],[.007,4.505,.005],0x7f817e)
-     if(j===0||j===n-1)for(let i=-4;i<5;i++)box([x-.114,i*.472,z+.002],[.021,.057,.005],0xf2ca65)
-     x-=run
+     for(const d of [.068,.083]){
+       strip(k,at(s+d,-halfWidth+.085,z+.002),at(s+d,halfWidth-.085,z+.002),.008,.005,0x777d7a)
+     }
+     if(j===0||j===n-1)for(let l=-4;l<=4;l++){
+       strip(k,at(s+.114,l*.472-.029,z+.002),at(s+.114,l*.472+.029,z+.002),.021,.005,0xf2ca65)
+     }
+     s+=tread
    }
-   if(!n)x-=run
    for(const h of sides){
-     rod([x+.041,h*2.454,z+.887],[x+.041,h*2.465,z+.887],.033,steel,.029,8)
-     box([x+.042,h*2.46,z+.411],[.008,.008,.875],0xc58a14)
+     const w=h*(halfWidth+.121)
+     k.rod(at(s-.044,w,z+.887),at(s-.044,w+h*.009,z+.887),.033,steel,.029,8)
+     k.rod(at(s-.044,w,z),at(s-.044,w,z+.864),.005,0xb58c2b,.005,6)
    }
  }
 }

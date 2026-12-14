@@ -1,6 +1,7 @@
 // Fit non-colliding dressing to actual planar surfaces in the UE source.
 import * as T from 'three'
 import {MeshBVH} from 'three-mesh-bvh'
+import exterior from './exterior.cjs'
 import fs from 'node:fs'
 const dir='Unreal/GDUTWalk/SourceArt/'
 const read=f=>JSON.parse(fs.readFileSync(dir+f))
@@ -120,4 +121,7 @@ for(const rec of meta.meshes){
 }
 console.log('Added',seen.size,'facade profiles across',blocks.size,'source meshes')
 for(const type of ['StudioBay','DormBay','CurtainBay'])console.log(type,placements.filter(p=>p[0]===type).length)
-fs.writeFileSync(dir+'street-anchors.json',JSON.stringify({sha256:meta.sha256,placements}))
+const edges=exterior.exteriorDetails(gl,meta.meshes,material,array)
+for(const p of edges.placed)placements.push(p)
+console.log('Detailed',edges.blocks.length,'building meshes with',edges.placed.length,'profiles')
+fs.writeFileSync(dir+'street-anchors.json',JSON.stringify({sha256:meta.sha256,profileMeshes:edges.blocks,placements}))

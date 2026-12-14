@@ -1,5 +1,6 @@
 // Additive UE-only static library. Pivots and units match the original
 // campus GLB. UV0 carries the roughness/metal pair for the detail material.
+import {exteriorMeshes} from '../source/building_profiles.js'
 import * as T from 'three'
 import fs from 'node:fs'
 import {addFacades,sites} from './dining_forms.mjs'
@@ -497,6 +498,7 @@ make('WestVestibule',k=>{
  }
 })
 
+exteriorMeshes(make,true)
 addFacades(make)
 fs.writeFileSync('Unreal/GDUTWalk/SourceArt/dining-anchors.json',JSON.stringify(sites))
 model.buffers.push({byteLength:size})

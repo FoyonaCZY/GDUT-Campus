@@ -296,7 +296,8 @@ def ancillary(sc):
             sc.finish(m)
             if bid==18:
                 sc.poi(name,-35.3,-348.,4.,37.,1.04,.31,zone)
-                sc.landmarks[-1]['arrival']=[-16.63,-355.19,.156,-90.,13.]
+                from east_flight import start
+                sc.landmarks[-1]['arrival']=start()
             else:
                 sc.poi(name,-943.,-348.,4.,43.,-.35,.27,zone)
                 sc.landmarks[-1]['arrival']=[-931.73,-398.011,.858,-117.,18.]

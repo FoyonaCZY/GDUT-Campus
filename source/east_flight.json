@@ -1,0 +1,13 @@
+{
+  "center": [-66.775, -349.337],
+  "wallRadius": 34.70,
+  "radius": 39.20,
+  "halfWidth": 2.34,
+  "footAngle": -0.077,
+  "foot": 0.156,
+  "floor": 5.29,
+  "tread": 0.31,
+  "flights": [11, 10, 11],
+  "rest": 1.55,
+  "arrival": 3.34
+}

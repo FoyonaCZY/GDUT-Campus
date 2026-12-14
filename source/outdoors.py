@@ -114,12 +114,15 @@ def vehicles(sc):
                      (285,-311,24,0),(21,-366,31,0),(-574,-354,23,pi/2),(291,-365,22,0),(-113,-326,14,0),
                      (485,216,34,0),(494,299,29,0),(520,379,25,0),(655,380,19,0),(461,478,22,0),
                      (-350,-183,47,0),(-445,32,15,0),(-107,-50,17,pi/2),(27,-34,27,0)]:
+        # The curved stair follows the outer wall on the west side of
+        # the forecourt. Keep the two bike rows on the street side.
+        if x in (-24.4,-27.4) and -375<y<-347:x+=4.8
         u=(cos(d),sin(d));a0=(x,y);a1=offset(a0,u,n*.71)
         p=path([a0,a1],2.28)
         if p.intersects(land.roadway) or p.intersects(land.hard):continue
         # Two short banks flank the doorway; neither the paint nor
         # the parked-bike colliders should run straight across door 2.
-        east_two=x in (-24.4,-27.4) and -352<y<-350
+        east_two=-23<x<-19 and -352<y<-350 and abs(d-pi/2)<.001
         strips=[(a0,a1)] if not east_two else [
             ((x,-352.91),(x,-347.71)),((x,-343.36),(x,-343.36+(n-8)*.65))]
         for start,end in strips:

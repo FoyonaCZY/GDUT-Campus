@@ -198,18 +198,31 @@ class OpenSpaces(unittest.TestCase):
         top=(h==19629)&(x>=-565590)&(x<=-564140)&(y>-531000)&(y<-525000)
         self.assertGreaterEqual(np.count_nonzero(top),6)
 
-    def test_east_two_hollow_flights_and_level_landings(self):
-        for x,h in [(-22.72,1.921),(-26.57,3.525)]:
-            for xx in (x-.31,x,x+.31):
-                hs=self.heights(xx,-355.25,'东二食堂')
-                self.assertTrue(any(abs(k-h)<.002 for k in hs),hs)
-                self.assertTrue(any(abs(k-(h-.265))<.002 for k in hs),hs)
-        for y in (-355.25,-357.28):
-            # The top landing meets the balcony, without a canopy lip.
-            for x in (-30.44,-31.94,-34.81):
-                hs=self.heights(x,y,'东二食堂')
-                self.assertTrue(any(abs(k-5.29)<.002 for k in hs),hs)
-                self.assertFalse(any(5.31<k<7.22 for k in hs),hs)
+    def test_east_two_radial_stair_and_open_undercroft(self):
+        # Independent checks on the exported triangles. Both edges of
+        # each fan tread must be at the same level on the wall's radius.
+        def point(s,offset):
+            angle=-.077-s/39.2
+            return (-66.775+(39.2+offset)*np.cos(angle),-349.337+(39.2+offset)*np.sin(angle))
+        step=0
+        s=0.
+        for count in [11,0,10,0,11]:
+            for i in range(count or 1):
+                length=.31 if count else 1.55
+                if count:step+=1
+                top=.156+step*(5.29-.156)/32
+                for side in [-1.93,1.93]:
+                    for f in [.22,.78]:
+                        hs=self.heights(*point(s+f*length,side),'东二食堂')
+                        self.assertTrue(any(abs(h-top)<.002 for h in hs),(step,f,side,hs))
+                        if not count:self.assertTrue(any(abs(h-(top-.265))<.002 for h in hs),hs)
+                s+=length
+        self.assertAlmostEqual(s,13.02)
+        for d in (-1.2,1.2,-3.5,-6.):
+            hs=self.heights(*point(14.58,d),'东二食堂')
+            self.assertTrue(any(abs(h-5.29)<.002 for h in hs),hs)
+            self.assertFalse(any(5.31<h<7.22 for h in hs),hs)
+        self.assertFalse(any(.5<h<5 for h in self.heights(-25.19,-356.30,'东二食堂')))
         self.assertFalse(self.heights(-95.,-363.,'东二食堂'))
 
     def test_west_four_corner_recess_and_courtyard(self):

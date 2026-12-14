@@ -3,15 +3,15 @@ The two footprints retain their internal courts. Build the public sides
 explicitly so a generic window band cannot close a landing or shop entrance.
 """
 from architecture import *
-from frontage import Front, EAST, NORTH
+import east_flight as flight
 
 FRAME='414d51'
 CREAM='e2dcca'
 GREEN='375d51'
-EAST_FLOOR=5.29
+EAST_FLOOR=flight.TOP
 WEST_FLOOR=5.25
-CX,CY=-66.775,-349.337
-RADIUS=34.70
+CX,CY=flight.CX,flight.CY
+RADIUS=flight.SPEC['wallRadius']
 
 def circle_at(y,r):
     return CX+sqrt(r*r-(y-CY)**2)
@@ -72,51 +72,66 @@ def secondary(m,outline,omit,upper,roof):
         if length>6:
             rail(m,a,b,roof+.54,.96,'727d78')
 
-def concrete_flight(m,x,y,width,parts,z0,z1):
-    # Each flight is a folded section over a thin sloped waist, not a
-    # stack of blocks reaching down to the apron.
-    rise=(z1-z0)/sum(n for n,_ in parts)
-    z=z0
-    for n,length in parts:
-        end=x-length;high=z+rise*n
-        run=length/max(n,1)
-        count=max(n,1)
-        for j in range(count):
-            a,b=x-j*run,x-(j+1)*run
-            low=z+j*rise if n else z
-            h=low+rise if n else z
-            left,right=y-width/2,y+width/2
-            m.face([(a,left,h),(a,right,h),(b,right,h),(b,left,h)],'d5d2c8','plaza',
-                   [(0,0),(width/2.4,0),(width/2.4,run/2.4),(0,run/2.4)])
-            if n:
-                m.wall((a,left),(a,right),low,rise,'a39c90')
-                m.beam((a-.039,left),(a-.039,right),h+.001,.028,.003,'6c706c')
-            for s in (-1,1):
-                v=y+s*width/2
-                base=high-.265 if not n else low-.265
-                side=[(a,v,h),(b,v,h),(b,v,(h if n else z)-.265),(a,v,base)]
-                m.face(side[::s],'c0bbae')
-        m.face([(x,y-width/2,z-.265),(end,y-width/2,high-.265),
-                (end,y+width/2,high-.265),(x,y+width/2,z-.265)],'b6b3a6')
-        # Both parapets are closed and follow the treads and landings.
-        for s in (-1,1):
-            u=y+s*(width/2-.034);v=u+s*.152
-            for yy,direction in [(u,-s),(v,s)]:
-                side=[(x,yy,z-.245),(end,yy,high-.245),(end,yy,high+1.015),(x,yy,z+1.015)]
-                m.face(side[::direction],'efa314')
-            for dz in (-.245,1.015):
-                m.face([(x,u,z+dz),(x,v,z+dz),(end,v,high+dz),(end,u,high+dz)][::s if dz>0 else -s],
-                       '434444' if dz>0 else 'c4b9a2')
-            m.rod((x,(u+v)/2,z+1.039),(end,(u+v)/2,high+1.039),.044,'434446',10)
-            if x>-19.16 or end<-30.28:
-                xx,level=(x,z) if x>-19.16 else (end,high)
-                m.wall((xx,min(u,v)),(xx,max(u,v)),level-.245,1.26,'e9a01b')
-        for t in seq(0,1,max(1,round(length/1.3)))[:-1]:
-            m.pole(x-length*t,y,z+(high-z)*t,.029,1.03,'747b77',9)
-        for dh in (.54,1.013):
-            m.rod((x,y,z+dh),(end,y,high+dh),.033,'919b99',10)
-        x,z=end,high
-    return x
+def curved_flight(m):
+    """Radial risers, folded concrete waist and two continuous cheek walls."""
+    point=flight.xy
+    half=flight.HALF
+    yellow='efa314'
+    trim='414448'
+    def quad(a,b,c,d,col):
+        m.face([a,b,c,d],col)
+    def at(s,w,z):
+        return (*point(s,w),z)
+    # Each interval has a constant slope on the structural underside. Slice
+    # platforms too, so neither a parapet nor a tread cuts across a bend.
+    for start,end,low,high in flight.steps():
+        rise=high-low
+        n=max(1,math.ceil((end-start)/.32))
+        if rise>0:
+            m.wall(point(start,half),point(start,-half),low,rise,'a39c90')
+            m.beam(point(start+.04,-half),point(start+.04,half),high+.001,.028,.003,'6c706c')
+        for i in range(n):
+            a=start+(end-start)*i/n
+            b=start+(end-start)*(i+1)/n
+            za=low+rise*i/n
+            zb=low+rise*(i+1)/n
+            tread=[at(a,-half,high),at(b,-half,high),at(b,half,high),at(a,half,high)]
+            m.face(tread,'d5d2c8','plaza',[(a/2.4,0),(b/2.4,0),(b/2.4,half/1.2),(a/2.4,half/1.2)])
+            quad(at(a,-half,za-.265),at(a,half,za-.265),at(b,half,zb-.265),at(b,-half,zb-.265),'b6b3a6')
+            for side in (-1,1):
+                w=side*half
+                inside=side*(half-.034)
+                outside=side*(half+.118)
+                m.face([at(a,w,high),at(b,w,high),at(b,w,zb-.265),at(a,w,za-.265)][::side],'c0bbae')
+                for offset,orientation in [(inside,side),(outside,-side)]:
+                    m.face([at(a,offset,za-.245),at(b,offset,zb-.245),
+                            at(b,offset,zb+1.015),at(a,offset,za+1.015)][::orientation],yellow)
+                for dz in (-.245,1.015):
+                    m.face([at(a,inside,za+dz),at(b,inside,zb+dz),at(b,outside,zb+dz),
+                            at(a,outside,za+dz)][::side if dz>0 else -side],trim if dz>0 else 'c4b9a2')
+                cap=(inside+outside)/2
+                m.rod(at(a,cap,za+1.039),at(b,cap,zb+1.039),.044,trim,10)
+                for s,h in ((a,za),(b,zb)):
+                    if abs(s)<.00001 or abs(s-flight.TOTAL)<.00001:
+                        u,v=sorted([inside,outside])
+                        posts=[point(s,u),point(s,v)]
+                        m.wall(*posts[::-1 if s<1 else 1],h-.245,1.26,yellow)
+            for dh in (.54,1.013):
+                m.rod(at(a,0,za+dh),at(b,0,zb+dh),.033,'919b99',10)
+    # Centre posts follow the nosings and terminate at the last riser.
+    for i,(a,b,lo,hi) in enumerate(flight.steps()):
+        if i%4==0 or hi==lo:
+            m.pole(*point(a),lo,.029,1.037,'747b77',10)
+    m.pole(*point(flight.TOTAL),flight.TOP,.029,1.037,'747b77',10)
+    # A radial bent supports the top landing without filling the underpass.
+    s=flight.TOTAL+.44
+    for side in (-1,1):
+        m.column(*point(s,side*1.92),.14,.225,EAST_FLOOR-.62,'stucco',1.,20)
+    m.beam(point(s,-2.29),point(s,2.29),EAST_FLOOR-.796,.455,.317,'c8c3b9')
+
+def stair_sector(a,b,inside,outside):
+    return Polygon(flight.arc(a,b,inside)+flight.arc(b,a,outside))
+
 
 def east(m,g):
     register(g)
@@ -125,28 +140,33 @@ def east(m,g):
     upper=east_plan(g,RADIUS+2.01)
     cap=east_plan(g,RADIUS+2.78)
     assert outline.is_valid and upper.is_valid and cap.is_valid
-    # The stairwell is a real cut through the overhang. The edge of the
-    # landing can be crossed in both directions with no slab lip.
-    y=-356.30
-    cut=rect(-30.29,y-2.39,-15,y+2.39)
-    upper=union([upper,rect(-35.69,y-2.64,-30.29,y+2.64)])-cut
+    # A fan-shaped arrival connects the two walking lanes to the gallery.
+    # The board edge is outside the inner rail until the last riser.
+    foot,tip=flight.TOTAL,flight.END
+    edge=RADIUS+1.95-flight.R
+    outer=flight.HALF+.112
+    upper=union([upper,stair_sector(foot,tip,edge-.51,outer)])
     m.prism(upper,under,.48,CREAM,'d2ccbe',bottom=True)
-    # A continuous reveal around the soffit, including the service core.
-    band(m,arc_between(-353.714,-334.35,RADIUS+2.014),under+.063,.034,'b7af9b')
-    band(m,arc_between(-374.045,-358.901,RADIUS+2.014),under+.063,.034,'b7af9b')
+    ya=flight.xy(tip,edge)[1]
+    yb=flight.xy(foot,edge)[1]
+    for a,b in [(-374.11,ya),(yb,-334.30)]:
+        guard(m,arc_between(a,b,RADIUS+1.95),EAST_FLOOR)
+        band(m,arc_between(a,b,RADIUS+2.014),under+.063,.034,'b7af9b')
+    guard(m,flight.arc(foot,tip,outer-.046)+[flight.xy(tip,edge)],EAST_FLOOR)
     m.prism(cap,roof,.54,'e5ded0','c1bfba',bottom=True)
     def arc(a,b):
         return min(a[0],b[0])>-43.37 and abs(a[1]-b[1])>.12 and min(a[1],b[1])>=-374.12 and max(a[1],b[1])<=-334.29
     secondary(m,outline,arc,EAST_FLOOR,roof)
     for start,end in [(-374.11,-350.29),(-340.79,-334.3)]:
         drawn_glass(m,arc_between(start,end,RADIUS-.59),.159,under)
-    for start,end in [(-374.11,-358.38),(-354.22,-334.30)]:
+    # The upper vestibule is recessed into the same sector as the landing.
+    wall=RADIUS-.59-flight.R
+    left,right=flight.TOTAL-.71,flight.END+.71
+    for start,end in [(-374.11,flight.xy(right,wall)[1]),(flight.xy(left,wall)[1],-334.30)]:
         drawn_glass(m,arc_between(start,end,RADIUS-.59),EAST_FLOOR,roof,4)
-    # Set the upper doors far enough back to leave a usable landing.
-    for sy in [-358.38,-354.22]:
-        m.beam((-36.36,sy),(circle_at(sy,RADIUS-.59),sy),EAST_FLOOR,.128,roof-EAST_FLOOR,'c6bfaa')
-    m.wall((-36.36,-358.38),(-36.36,-354.22),EAST_FLOOR,roof-EAST_FLOOR,'8699a4','glazing',.26,.5)
-    for yy in seq(-358.38,-354.22,4):m.pole(-36.31,yy,EAST_FLOOR,.045,roof-EAST_FLOOR,FRAME)
+    for s in [left,right]:
+        m.beam(flight.xy(s,wall-2.42),flight.xy(s,wall),EAST_FLOOR,.128,roof-EAST_FLOOR,'c6bfaa')
+    drawn_glass(m,flight.arc(right,left,wall-2.42),EAST_FLOOR,roof,3)
     # Separate the entry reveal from the window returns. Leave the central
     # double doors open, with a floor behind them instead of a painted wall.
     sy=-345.54
@@ -162,12 +182,7 @@ def east(m,g):
     m.box(-31.772,sy,3.521,1.136,9.62,under-3.521,'5e4839')
     for i in range(3):
         m.box(-30.27-.38*i,sy,.102,.382,9.58,.208+.156*i,'949284','d1cbbf')
-    for start,end in [(-374.11,y-2.58),(y+2.58,-334.30)]:
-        guard(m,arc_between(start,end,RADIUS+1.95),EAST_FLOOR)
     guard(m,arc_between(-374.11,-334.3,RADIUS+2.71),roof+.54,'677577')
-    for yy in [-358.84,-353.76]:
-        x1=circle_at(yy,RADIUS+1.95)
-        if x1< -30.29:guard(m,[(x1,yy),(-30.29,yy)],EAST_FLOOR)
     for yy in [-367.5,-359.14,-353.49,-350.66,-340.32,-335.17]:
         xx=circle_at(yy,RADIUS+.27)
         m.column(xx,yy,.10,.315,under-.10,'stucco',.968,24)
@@ -178,16 +193,12 @@ def east(m,g):
         a=(circle_at(yy,RADIUS-.59),yy)
         outer=(circle_at(yy,RADIUS+2.73),yy)
         m.beam(a,outer,roof-.214,.224,.222,'ccc8bd')
-    end=concrete_flight(m,-19.15,y,4.68,[(11,3.135),(0,1.01),(10,2.85),(0,1.01),(11,3.135)],.156,EAST_FLOOR)
-    assert abs(end+30.29)<.0001
-    for sy2 in [y-2.035,y+2.035]:
-        m.box(-29.324,sy2,.13,.376,.377,4.298,'d1c5b5')
-    m.beam((-29.324,y-2.219),(-29.324,y+2.219),4.339,.364,.411,'c8c3b9')
+    curved_flight(m)
     fore=Polygon([(-45,-384),(-22,-384),(-19.6,-330),(-42,-327),(-54,-344)])
     fore=union([fore,rect(-28,-361.9,-17.71,-332.05)])
     paved(fore);reserve(fore)
-    m.surface(rect(-21.4,-359.41,-17.78,-353.21),.156,'plaza','d5cdc0')
-    m.surface(rect(-30.86,y-2.3,-19.06,y+2.3),.148,'plaza','cbc6bd')
+    m.surface(stair_sector(-2.,flight.END, -flight.HALF-.045,flight.HALF+.17),
+              .149,'plaza','cbc6bd')
     headhouse(m,outline,roof+.54,CREAM)
     return roof+.54
 

@@ -1,4 +1,5 @@
 import {architecturalFinish} from './finishes.js'
+import {exteriorLayer} from './exterior_layer.js'
 import {composeLocalView} from './photo_views.js'
 import {createStream} from './streaming.js'
 import {foliageDetail} from './foliage.js'
@@ -16,6 +17,7 @@ const eco=opts.has('eco')||(!opts.has('hd')&&(
    matchMedia('(pointer:coarse)').matches||navigator.connection?.saveData||navigator.deviceMemory<=4))
 document.body.dataset.quality=eco?'eco':'hd'
 const scene=new T.Scene()
+const exterior=exteriorLayer(scene,eco,typeof __CAMPUS_TRIM__==='string'?__CAMPUS_TRIM__:'')
 const crowns=foliageDetail(scene,eco)
 const camera=new T.PerspectiveCamera(40,innerWidth/innerHeight,.3,7700)
 const canvas=$('view')
@@ -195,6 +197,7 @@ function paint(){
   streamLayers(camera.position,control.target,range,Boolean(walker?.active))
   if(!walker?.active)reduceProps(d)
   crowns.update(camera.position,control.target,d,Boolean(walker?.active))
+  exterior(camera.position)
   trimByDistance()
   updateLake()
   const stats=output.render()

@@ -16,7 +16,8 @@ def starts():
         if name in origins:raise ValueError('Duplicate start '+name)
         origins[name]=catalog[subject]['arrival'] if subject else [-511.42,-214.23,.153,170.15,3.]
     # Append rather than renumber existing game URLs and launcher captures.
-    origins['东二外梯']=[-17.81,-355.25,.156,-90.,13.]
+    from east_flight import start
+    origins['东二外梯']=start()
     origins['东二②号门']=[-21.68,-345.54,.146,-90.,15.]
     origins['西四店门']=[-938.862,-397.64,1.239,180.,13.]
     return origins

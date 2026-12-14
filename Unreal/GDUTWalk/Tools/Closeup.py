@@ -15,7 +15,7 @@ prefix='StreetDetail_'
 report={'completed':False,'levels':{}}
 status=root/'Saved'/'GDUT-closeup.json'
 models=['StreetCycle%02d'%i for i in range(12)]
-facades=['DormBay','StudioBay','CurtainBay','ClassVent','DormVent','LobbyVent','SunBlade','RainElbow']
+facades=['RoofFold','SlabDrip','PierReturn','CondenserFace','DormBay','StudioBay','CurtainBay','ClassVent','DormVent','LobbyVent','SunBlade','RainElbow']
 terrace=['WestFourFit','WestVestibule','WestFourLights']
 dining=json.loads((root/'SourceArt'/'dining-anchors.json').read_bytes())
 names=facades+models+list(dining)+['WestVestibule','WestFourLights']+['StreetFlange','PathFlange','StreetBench','StreetBins','StreetGrate','WestFourFit']+['LeafDrift%d'%i for i in range(4)]
@@ -126,6 +126,8 @@ def add_group(name,rows,mesh,group):
     c.set_cull_distances(*ranges.get(re.sub(r'\d+$','',name),(3800,5900)))
     if name in facades:c.set_cull_distances(7100,11000)
     if name in ('RainElbow','ClassVent','DormVent','LobbyVent'):c.set_cull_distances(4200,6700)
+    if name=='CondenserFace':c.set_cull_distances(2350,3800)
+    if name in ('SlabDrip','PierReturn'):c.set_cull_distances(4700,7200)
     if name in dining:c.set_cull_distances(13500,18200)
     if name.startswith('Leaf') or name=='StreetGrate':c.set_cast_shadow(False)
     c.add_instances(rows,False,True,False)
@@ -183,7 +185,7 @@ def stage(level,meshes,group,records,ground):
         buckets[name].append(u.Transform(location=u.Vector(x*100,y*100,z*100),
             rotation=u.Rotator(roll=0,pitch=0,yaw=yaw)))
     for name,x,y,z,yaw,*scale in ground:
-        size=u.Vector(scale[0],1.,scale[1]) if scale else u.Vector(1.,1.,1.)
+        size=u.Vector(scale[0],scale[0] if name=='PierReturn' else 1.,scale[1]) if scale else u.Vector(1.,1.,1.)
         buckets[name].append(u.Transform(location=u.Vector(x,y,z),rotation=u.Rotator(roll=0,pitch=0,yaw=yaw),scale=size))
     if seen!=ref_count or not ground:raise RuntimeError('Incomplete anchors '+repr((seen,ref_count,len(ground))))
     for name,rows in buckets.items():add_group(name,rows,meshes[name],group)

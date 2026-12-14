@@ -49,6 +49,12 @@ def validate(root,model=None):
         if (art/'dining-anchors.json').is_file():
             dining=json.loads((art/'dining-anchors.json').read_bytes())
             require(set(dining)<=names and len(dining)==5,'Dining detail inventory mismatch')
+        if 'source/east_flight.json' in files:
+            import math
+            step=json.loads((root/'source/east_flight.json').read_bytes())
+            x,y=step['center']
+            xy=[x+step['radius']*math.cos(step['footAngle']),y+step['radius']*math.sin(step['footAngle'])]
+            require(math.dist(xy,dining['EastTwoFlight'][:2])<.001,'Stair trim and tread origin differ')
         anchors=json.loads((art/'street-anchors.json').read_bytes())
         require(anchors['sha256']==art_index['sha256'] and len(anchors['placements'])>100 and
                 all(place[0] in names and len(place) in (5,7) for place in anchors['placements']), 'Mismatched street anchors')

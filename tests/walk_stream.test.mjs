@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
 import {setTimeout as delay} from 'node:timers/promises'
 import {Vector3} from 'three'
+import exterior from '../tools/exterior.cjs'
 import {Ground} from '../source/walk.js'
 import {collisionTree} from '../source/ground_stream.js'
 const {manifest}=JSON.parse(readFileSync('.work/site-index.json'))
@@ -215,21 +216,61 @@ test('West 6 terrace joins the top tread and allows retreat from the tree',async
  g.clear()
 })
 
-test('Dining entrances, open stair undercroft and both walking lanes',async()=>{
+test('Roof perimeter omits internal diagonals, ground and thin slivers',()=>{
+ const records=[{id:0,layer:'01 校园地标',placements:[['roof',[12,0,34],[0,0,0,1],[1,1,1]]]}]
+ const gl={meshes:[{primitives:[{attributes:{POSITION:0},indices:1,material:0}]}]}
+ function sample(z,width){
+   const attrs=[[0,z,0,4,z,0,4,z,width,0,z,width],[2,1,0,3,2,0]]
+   return exterior.exteriorDetails(gl,records,[{title:'屋面板'}],i=>attrs[i]).placed
+ }
+ const items=sample(11,4)
+ assert.equal(items.length,4)
+ assert.deepEqual(items.map(a=>a.slice(1,4)).sort(),[[1200,3600,1100],[1400,3400,1100],[1400,3800,1100],[1600,3600,1100]])
+ assert.equal(sample(.1,4).length,0)
+ assert.equal(sample(11,.15).length,0)
+})
+
+test('East 2 stair follows the wall to the right in both lanes and directions',async()=>{
+ const g=await ground()
+ const point=(s,w)=>new Vector3(-66.775+(39.2+w)*Math.cos(-.077-s/39.2),0,
+    -349.337+(39.2+w)*Math.sin(-.077-s/39.2))
+ try{
+   await g.prepare(-26,-351)
+   for(const w of [-1.42,-.84,.84,1.42]){
+     const p=point(-1.2,w)
+     p.y=g.floor(p.x,.156,p.z)
+     for(const sign of [1,-1]){
+       let prev=point(sign>0?-1.2:14.8,w)
+       for(let j=1;j<=400;j++){
+         const q=point(sign===1?-1.2+j*.04:14.8-j*.04,w)
+         g.update(p);await flush(g)
+         g.step(p,q.x-prev.x,q.z-prev.z)
+         assert.ok(Math.hypot(p.x-q.x,p.z-q.z)<.02,'stuck at '+p.toArray())
+         prev=q
+       }
+       assert.ok(Math.abs(p.y-(sign>0?5.29:.149))<.02)
+     }
+   }
+   const p=point(14.58,1.15);p.y=5.29
+   const delta=point(14.58,-.04).sub(point(14.58,0))
+   for(let j=0;j<185;j++){g.update(p);await flush(g);g.step(p,delta.x,delta.z)}
+   assert.ok(p.distanceTo(point(14.58,-6.25).setY(5.29))<.02)
+ }finally{g.clear()}
+})
+
+test('Dining entrances and radial stair underpass',async()=>{
  const g=await ground()
  try{
    for(const [x,z,h,dx,dz,n,endHeight] of [
-     [-17.81,-355.25,.156,-.04,0,425,5.29],
-     [-17.81,-357.28,.156,-.04,0,425,5.29],
-     [-27,-360,.15,0,.04,165,.15],
+     [-32.60,-360.002,.15,.041,-.0128,200,.15],
      [-26,-345.54,.155,-.04,0,260,.622],
      [-938.86,-397.64,1.24,0,.04,124,1.697]
    ]){
      await g.prepare(x,z)
      const p=new Vector3(x,g.floor(x,h,z,.4,.32),z)
-     for(let j=0;j<n;j++)g.step(p,dx,dz)
+     for(let j=0;j<n;j++){g.update(p);await flush(g);g.step(p,dx,dz)}
      assert.ok(p.distanceTo(new Vector3(x+n*dx,endHeight,z+n*dz))<.08,p.toArray().join())
-     for(let j=0;j<n;j++)g.step(p,-dx,-dz)
+     for(let j=0;j<n;j++){g.update(p);await flush(g);g.step(p,-dx,-dz)}
      assert.ok(p.distanceTo(new Vector3(x,h,z))<.08,p.toArray().join())
    }
  }finally{g.clear()}
