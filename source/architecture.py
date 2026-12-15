@@ -299,6 +299,8 @@ def ancillary(sc):
             from entrances import east_one
             h=east_one(m,g)
             sc.finish(m)
+            import east_one_wing
+            for section in east_one_wing.build(g):sc.finish(section)
             sc.poi(name,185,-525,h*.4,81,-.423,.29,zone,'东一饭堂  东一食堂')
             sc.poi('东一一楼入口',208.48,-513.,3.61,22,-.52,.173,zone,'广工东一(1)楼食堂 东一正门')
             continue

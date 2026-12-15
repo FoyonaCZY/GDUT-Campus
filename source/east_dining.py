@@ -36,32 +36,42 @@ def wrap(m,x,y,i):
         m.tile([pt(a,1.509),pt(b,1.509),pt(b,4.02),pt(a,4.02)],'ffffff',key,-1/32,1,1.-k/32,0.)
 
 def seating(m,x,y):
+    from sections import sweep,tube,elbow_path
+    # The pan, waterfall edge and back are one bent sheet across each seat.
+    shape=[(.251,.991),(.249,1.035),(.205,1.062),(.045,1.023),(-.063,1.014),
+           (-.134,1.051),(-.189,1.148),(-.23,1.398),(-.263,1.452),(-.293,1.456),
+           (-.311,1.42),(-.258,1.116),(-.217,1.018),(-.139,.973),(.131,.967)]
     for i in range(5):
         u=x+i*.632
-        m.box(u,y,.963,.591,.478,.106,'ce5627')
-        m.box(u,y-.201,1.059,.59,.091,.39,'bd4f24')
-        m.box(u,y-.193,1.436,.59,.105,.046,'df773e')
-    for u in [x+.17,x+2.34]:
+        sweep(m,[(u-.268,y+d,h) for d,h in shape],(.536,0.,0.),'ce5627')
+        for s in (-1,1):
+            for d in (.039,.212):
+                m.pole(u+s*.203,y+d,.946,.014,.054,'676960',6)
+        if i%2==0:
+            pts=[(u-.281,y-.235,1.252),(u-.281,y-.14,1.162),
+                 (u-.281,y+.193,1.162),(u-.281,y+.193,.948)]
+            tube(m,elbow_path(pts,.036,3),.014,'777774',n=7)
+    for u in [x+.282,x+2.247]:
         m.box(u,y,.601,.107,.125,.344,'c6c2ba')
         m.box(u,y,.593,.154,.463,.054,'e3e1d6')
     m.box(x+1.265,y,.901,3.009,.16,.096,'776c60')
 
 def entrance(m):
     x=CENTRE
-    opening=rect(178.02,-516.78,232.43,-511.89)
+    opening=rect(178.02,-516.048,226.095,-511.89)
+    left=178.021;right=226.094;middle=(left+right)/2
     apron=rect(177.93,-517.47,233.12,-509.17)
     reserve(apron)
     paved(apron)
     m.prism(opening,.095,.518,'b6ad9f','e1d2b7',bottom=True)
     for i in range(3):
         y=-510.98-i*.376
-        m.box(205.23,y,.068,54.45,.389,.231+i*.155,'b9b4a6','d4cbbb')
-        m.box(205.23,y+.166,.28+i*.155,54.45,.047,.022,'aea799')
-    m.box(205.23,-510.52,.148,54.44,.266,.041,'676664')
-    for u in seq(179.,232.05,51):
+        m.box(middle,y,.068,right-left,.389,.231+i*.155,'b9b4a6','d4cbbb')
+        m.box(middle,y+.166,.28+i*.155,right-left,.047,.022,'aea799')
+    m.box(middle,-510.52,.148,right-left,.266,.041,'676664')
+    for u in seq(179.,225.84,46):
         for k in range(5):m.box(u+(k-2)*.067,-510.49,.19,.036,.201,.008,'302f2a')
     for z in (4.994,10.524):
-        m.prism(opening,z,.528,BAND if z<7 else 'e4dccb','d4cebf',bottom=True)
         for sx in seq(178.26,232.04,9):
             m.box(sx,-514.399,z-.351,.411,4.47,.411,'d9cfb9')
             m.box(sx+.53,-514.76,z-.154,.123,.221,.126,'fff9e1')
@@ -70,7 +80,9 @@ def entrance(m):
         for xx in seq(178.34,232.11,19):
             m.box(xx,LINE+.51,z+.497,.078,.072,1.164,RAIL if z<7 else '737c79')
     for i in range(-4,4):
-        xx=x+3.71+7.42*i
+        # The last street pier bears on the lower porch, not on the
+        # left-hand nosings of the higher access stair.
+        xx=225.481 if i==2 else x+3.71+7.42*i
         m.pole(xx,LINE,.535,.461,4.512,RUSSET,24)
         m.pole(xx,LINE,.605,.479,.095,'944139',24)
         m.pole(xx,LINE,5.49,.393,4.824,'be6b4e',20)
@@ -80,24 +92,13 @@ def entrance(m):
             t=k*2*pi/28
             m.pole(xx+.624*cos(t),LINE+.624*sin(t),10.094,.022,.382,'b5684a',5)
         if i in (-1,0):wrap(m,xx,LINE,0 if i==-1 else 1)
-        else:
+        elif xx<225.4:
             m.box(xx,WALL+.012,.54,.54,.48,4.53,RUSSET)
-    for a,b in [(178.34,x-4.14),(x+4.14,232.13)]:
-        m.wall((b,WALL),(a,WALL),.61,4.338,'c2c9c1','glazing',(b-a)/14,.501)
-        for sx in seq(a,b,round((b-a)/1.46)):
-            m.box(sx,WALL+.061,.616,.081,.116,4.36,'403d3c')
-        for z in (1.42,3.16,4.19):m.box((a+b)/2,WALL+.081,z,b-a,.083,.085,'433e3c')
-    m.box(x,WALL,.61,8.34,.495,4.3,'3a3331')
+    # The open recess, glass leaves and transoms are fitted by the south wing.
     for sx in (x-4.06,x+4.06):
         m.box(sx,WALL+.147,.614,.397,.612,4.446,'933326')
         m.box(sx,WALL+.491,1.637,.296,.052,.57,'d2c3a7')
-    for i in range(6):
-        xx=x+(i-2.5)*1.216
-        m.wall((xx+.566,WALL+.268),(xx-.566,WALL+.268),.711,2.672,'c3bfbb','glazing',.082,.32,.08*i,0)
-        m.box(xx,WALL+.305,2.61,1.18,.084,.059,'322e2b')
-        m.box(xx,WALL+.289,.963,1.17,.074,.108,'2d2925')
-    for side in (-1,1):
-        m.box(x+.151*side,WALL+.375,1.194,.037,.064,1.284,'b5b1a5')
+    # Preserve the small ceramic fascia above the clear door opening.
     m.box(x,WALL+.36,3.44,7.64,.165,1.14,'dfddce')
     sign(m,'eastgate','广工东一食堂',x,WALL+.453,3.72,3.176,.535,(-1,0),'ae3e35')
     # Continuous entrance soffit and fascia, with real wood battens.

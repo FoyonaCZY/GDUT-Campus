@@ -274,6 +274,11 @@ def build():
         f.write(struct.pack('<4sIII4s',b'glTF',2,28+len(js)+len(blob),len(js),b'JSON'))
         f.write(js);f.write(struct.pack('<I4s',len(blob),b'BIN\0'));f.write(blob)
     walk_cells(write)
+    import bay_web
+    # The optional desktop bay geometry has no new textures. Charge its
+    # decoded buffers and fixed instance pools to the shared geometry limit.
+    stats['openingBytes']=bay_web.build()
+    stats['bufferBytes']+=stats['openingBytes']*2+18*48*64
     (DEST/'catalog.json').write_text(json.dumps(stats,indent=2,ensure_ascii=False),encoding='utf8')
     print('Web layers',len(chunks),'detail cells',len(upgrades),'HD packs',len(nodes),'nodes')
     print('Model triangles',stats['sourceTriangles'],'base',stats['baseTriangles'],'detail',stats['nearTriangles'])

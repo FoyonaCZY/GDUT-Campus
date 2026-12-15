@@ -86,12 +86,14 @@ def audit(name):
                     if (settings.get_editor_property('fallback_target')!=u.NaniteFallbackTarget.PERCENT_TRIANGLES
                         or settings.get_editor_property('fallback_percent_triangles')<.9999):
                         summary['errors'].append([name,'incomplete walk geometry',idx])
-                if layer=='16' and enabled:
+                if layer=='23' and not enabled:
+                    summary['errors'].append([name,'missing joinery Nanite',idx])
+                if layer in ('16','24') and enabled:
                     summary['errors'].append([name,'unsupported translucent geometry',idx])
                 if layer=='18' and (not enabled or settings.get_editor_property('shape_preservation')!=u.NaniteShapePreservation.PRESERVE_AREA):
                     summary['errors'].append([name,'invalid crown settings',idx])
             actual[idx]=actual.get(idx,0)+count
-            if mesh.get_name().startswith('CampusMesh_') and source['meshes'][idx]['layer'].startswith(('12 ','14 ','15 ','18 ','19 ','21 ')):
+            if mesh.get_name().startswith('CampusMesh_') and source['meshes'][idx]['layer'].startswith(('12 ','14 ','15 ','18 ','19 ','21 ','23 ','24 ')):
                 if str(comp.get_collision_profile_name())!='NoCollision':summary['errors'].append([name,'scenery must not block',idx])
     if expected:
         note.update(street_details=street,hidden_proxies=hidden_proxies)
@@ -129,10 +131,23 @@ def audit(name):
         ('半岛游径',[265.9,.73,293.25],[265.9,.10,293.25],True),
         ('教六桥面',[131.7,9.33,-154],[131.7,8.01,-154],True),
         ('教六桥下净空',[153.,1.62,-154.],[121.,1.62,-154.],False),
+        ('宿舍真窗洞',[366.88,11.36,-325.719],[366.88,11.36,-327.51],False),
+        ('宿舍窗内侧屏墙',[366.88,11.36,-327.51],[366.88,11.36,-328.37],True),
+        ('宿舍两处洞口间墙垛',[367.71,11.345,-326.02],[367.71,11.345,-326.891],True),
+        ('教三真窗洞',[333.64,1.676,29.2],[333.64,1.676,27.702],False),
+        ('教三窗内侧屏墙',[333.64,1.676,27.71],[333.64,1.676,26.32],True),
+        ('东一食堂双重门厅',[208.48,1.774,-514.88],[208.48,1.774,-528.32],False),
+        ('东一弧廊左侧上行',[227.214,2.665,-508.61],[227.214,2.665,-515.36],False),
+        ('东一弧廊右侧上行',[230.881,2.665,-508.61],[230.881,2.665,-515.36],False),
+        ('东一食堂弧廊上平台',[228.982,1.984,-514.612],[228.982,.97,-514.612],True),
+        ('东一食堂弧廊中平台',[228.982,.963,-511.02],[228.982,.21,-511.02],True),
         ('东一食堂平台',[171.16,6.12,-534.3],[171.16,4.89,-534.3],True),
         ('临水连桥',[265,.95,526],[265,-.4,526],True),
-        ('图书馆北梯',[268,4.1,113.6],[268,2.3,113.6],True),
-        ('图书馆南梯',[268,4.1,172.1],[268,2.3,172.1],True),
+        ('图书馆北梯平台',[268,4.1,123.02],[268,2.3,123.02],True),
+        ('图书馆南梯平台',[268,4.1,161.77],[268,2.3,161.77],True),
+        ('图书馆北侧净空',[268,4.1,113.6],[268,2.3,113.6],False),
+        ('图书馆南侧净空',[268,4.1,172.1],[268,2.3,172.1],False),
+        ('图书馆主梯下穿行',[263.03,1.73,133.2],[263.03,1.73,152.51],False),
         ('文活北侧平台',[31,3,-116.25],[31,1.65,-116.25],True),
         ('文活南侧平台',[31,3,-76.25],[31,1.65,-76.25],True),
         ('东二首休息平台',[-27.103,2.24,-356.705],[-27.103,1.78,-356.705],True),

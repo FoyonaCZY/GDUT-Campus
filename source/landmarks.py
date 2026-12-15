@@ -14,203 +14,39 @@ def library(sc):
     atrium=rect(cx-12,cy-11,cx+12,cy+11)
     for i,(z,H,d) in enumerate([(0,5.5,7.2),(5.5,6.35,6.45),(11.85,24,4.55)]):
         inner=dil(area,-d)
-        for a,b,l,n in edges(inner):
-            if i==1 and n[0]>.99:
-                # Open east doors, with a transom above the central three leaves.
-                for s,t in ((a,(a[0],cy-3.066)),((a[0],cy+3.066),b)):
-                    m.wall(s,t,z,H,'c2ced1','reading',1.79,1.)
-                    column_grid(m,s,t,8,z,H,.105,'878d87',False)
-                m.wall((a[0],cy-3.066),(a[0],cy+3.066),9.285,2.656,'8f9d9f','reading',.57,.34)
-            else:
-                m.wall(a,b,z,H,'c2ced1' if i<2 else '858d91','reading',4.0,4. if i==2 else 1.)
+        if i==2:
+            for a,b,l,n in edges(inner):
+                m.wall(a,b,z,H,'858d91','reading',4.0,4.)
                 column_grid(m,a,b,18,z,H,.105,'878d87',False)
         m.prism(inner-atrium,z+H-.47,.47,ivory,'aeaeaa',bottom=True)
     from library_hall import public_hall
     public_hall(m,cx,cy,atrium)
-    first=rect(x+1.45,y+1.45,X-1.45,Y-1.45).difference(atrium)
-    # Chamfer several corners in the lower gallery.
-    first=first.intersection(Polygon([(x,y+9),(x+9,y),(X-8,y),(X,y+8),(X,Y-8),(X-8,Y),(x+10,Y),(x,Y-10)]))
-    m.prism(first,4.93,.62,'d9d6c9','d6d4c8',bottom=True)
-    for a,b,d,v in edges(first):
-        if 5<d<20:rail(m,a,b,5.55,1.07,white,True)
-    cuts=[
-        # east, south, west and north elevations, from low to high
-        [[2,4,7],[4],[2,4,6,8],[0,8]],  # From the east plaza, looking west
-        [[1,3,6,8],[3,5,7],[0,3,6],[0,4,5,7],[]],
-        [[1,4,6,8],[0,2,5],[0,3,4,7],[2,6],[2,6]],
-        [[1,3,6],[2,4,7],[3,5,8],[1,5,8],[]]
-    ]
-    # Rectifying the four corners of the photographed east elevation
-    # places the deep entrance head two metres above the generic floor band.
-    east_datums=(14.24,18.79,23.71,29.97,35.85)
-    palette=['de863b','dbbe53','329993','729948','d26c43','56a5c8']
-    # Nine structural spans with a slightly wider central entry.
-    spans=[0,8.25,16.5,24.75,33,47,55.25,63.5,71.75,80]
-    for side,(a,b) in enumerate([((X,y),(X,Y)),((X,Y),(x,Y)),((x,Y),(x,y)),((x,y),(X,y))]):
-        n=perp(a,b)
-        def pt(u,d=0):return offset(at(a,b,u/80),n,d)
-        for i,u in enumerate(spans[:-1]):
-            pos=pt(u,-.71)
-            if i==0:pos=pt(.72,-.71)
-            m.box(*pos,-.15,1.18,1.18,36.15,'eeeae0')
-            for z in [3,6,9,12]:
-                m.box(*pos,z,1.21,1.21,.045,'a59e90')
-        count=4 if side==0 else 5
-        pitch=24/count
-        if side==0:
-            # The north extremity of this elevation extends down over
-            # the right staircase. Reference 025, GDUT photo library.
-            for k in range(3):
-                u,v=spans[k:k+2]
-                m.prism(Polygon([pt(u,-6.7),pt(v,-6.7),pt(v,.53),pt(u,.53)]),9.052,.35,'dad9cf','b5b6ae',bottom=True)
-                if k==1:
-                    m.beam(pt(u,.85),pt(v,.85),8.954,.37,.709,'d8a05a')
-                    rail(m,pt(u,.85),pt(v,.85),9.65,.847,'dec8a0',True)
-                    m.wall(pt(u,-3.76),pt(v,-3.76),9.372,4.517,'738890','reading',.5,1.)
-                else:
-                    m.wall(pt(u,.60),pt(v,.60),9.001,4.867,'a6b6c2','screen',.5,.8333)
-                for d in (u,v):m.beam(pt(d,-6.5),pt(d,.37),9.28,.20,4.62,'8f958e')
-            m.wall(pt(0,.61),pt(0,-6.43),9.001,4.866,'a6b6c2','screen',.5,.8333)
-            m.wall(pt(24.75,-6.43),pt(24.75,.61),9.001,4.866,'a6b6c2','screen',.5,.8333)
-        for j in range(count):
-            if side==0:
-                z=east_datums[j]
-                pitch=east_datums[j+1]-z
-            else:z=11.85+pitch*j
-            for k,(u,v) in enumerate(zip(spans,spans[1:])):
-                if side==0 and j==3 and k==8:continue
-                opening=k in cuts[side][j]
-                deep=4.62
-                for e in (u,v):
-                    m.beam(pt(e,-deep),pt(e,-.4),z-.33,.42,.47,ivory)
-                nose=-1.33 if side==0 and k==4 and j in (1,2) else .41
-                slab=[pt(u,-deep),pt(v,-deep),pt(v,nose),pt(u,nose)]
-                m.prism(Polygon(slab),z-.37,.37,'e4e3da','b3b6af',bottom=True)
-                if opening:
-                    clr=palette[(j+k*2+side)%len(palette)]
-                    if side==0:
-                        clr={(0,4):'f6f4e9',(1,4):'cc763c',(2,4):'557845',(0,7):'d9ac60',
-                             (2,6):'9bb9c8',(0,2):'698548',(2,2):'d68c59',(2,8):'83ac4a',
-                             (3,8):'ebb673',(3,0):'b8c7ce'}[j,k]
-                    if side==0 and k==8:
-                        # The southwest corner is hollow up to the crown.
-                        m.beam(pt(u,.44),pt(v,.44),z-.44,.32,.43,'6d8570')
-                        rail(m,pt(u,.48),pt(v,.48),z,1.09,'708e7d',True)
-                        continue
-                    if side==0 and k in (2,6,7):
-                        # Deeply recessed ribbon openings have a dark upper reveal.
-                        gap={(2,2):4.483,(2,6):4.623,(0,7):4.13,(0,2):4.437}[j,k]
-                        m.wall(pt(u,.59),pt(v,.59),z+gap-.44,pitch-gap+.056,'c8d6ed','screen',(v-u)/18,(pitch-gap)/9.,u/18,(3-j)*.676)
-                        m.beam(pt(u,.6),pt(v,.6),z+gap-.52,.34,.16,'393f40')
-                        m.beam(pt(u,-1.96),pt(v,-1.96),z+gap-.47,4.89,.162,'bfb8a5')
-                        m.wall(pt(u,-2.781),pt(v,-2.781),z-.084,gap-.29,'9cb1c1','reading',.5,1.)
-                    recessed=side==0 and k==4 and j>0
-                    front=.90 if side==0 else .38
-                    if recessed:
-                        # Returns are dark screen panels, not wide painted posts.
-                        for s,t in [(u,u+1.865),(v-1.865,v)]:
-                            m.wall(pt(s,.59),pt(t,.59),z-.421,pitch+.029,'c1ced6','screen',
-                                   (t-s)/16.5,pitch/6.,s/16.5,(3-j)*.75)
-                        m.wall(pt(u+1.741,-3.98),pt(v-1.741,-3.98),z+.01,pitch-.222,
-                               '77848b','reading',.657,1.)
-                        for dx in seq(u+2.032,v-2.032,6):
-                            m.box(*pt(dx,-3.931),z+.01,.108,.051,pitch-.209,'485354')
-                        for s,t in [(u,u+2.0),(v-2.0,v)]:
-                            m.beam(pt(s,.321),pt(t,.321),z-.39,.29,.86,clr)
-                            m.beam(pt((s+t)*.5,.55),pt((s+t)*.5,-2),z-.43,t-s,.45,'a3a49a')
-                            rail(m,pt(s,.31),pt(t,.31),z+.52,.84,'9ba2a0',True)
-                        u+=2;v-=2;front=-1.28
-                        for t in (u,v):
-                            m.beam(pt(t,.55),pt(t,front),z-.4,.25,.92,clr)
-                            rail(m,pt(t,.55),pt(t,front),z+.52,.84,'9ba2a0',True)
-                    if side==0:
-                        m.beam(pt(u,front-.46),pt(v,front-.46),z-.4,1.14,.35,'d5d0c1')
-                    m.beam(pt(u,front),pt(v,front),z-.42,.32,1.,clr)
-                    rail(m,pt(u,front+.035),pt(v,front+.035),z+.57,.89,
-                         'ced0cb' if side==0 else 'aabaaf',True)
-                    if side==0:
-                        # Projecting metal flash, dark drip edge and steel end caps.
-                        m.beam(pt(u,front+.136),pt(v,front+.136),z+.521,.093,.046,'c6c7c4')
-                        m.beam(pt(u,front+.089),pt(v,front+.089),z-.443,.148,.059,'505455')
-                        for t in (u+.183,v-.183):
-                            m.box(*pt(t,front+.187),z-.29,.095,.057,.71,'72797a')
-                    if not (side==0 and k in (0,8)):
-                        for t in [u+.25,v-.25]:
-                            m.beam(pt(t,-4.65),pt(t,-.15),z,.23,pitch-.27,'acaa9f')
-                else:
-                    # Deep graphite sunscreen with a mullion grid and staggered windows
-                    c=['afaeb1','b7b6b4','adb3b7','b8b7b5','b3b8b9'][(j*7+k+side)%5]
-                    if side==0:c=['c4cbd2','c4ced4','c6cdd5','c3ccd7'][(k+j)%4]
-                    cols=round((v-u)/1.38)
-                    rows=round(pitch) if side==0 else 6
-                    m.wall(pt(u,.59),pt(v,.59),z-.39,pitch+.03,c,'screen',
-                           cols/12,rows/6,(k%2)*.5,0.)
-                    m.beam(pt(u,.61),pt(v,.61),z-.37,.09,.085,'2b3842')
-                    for t in seq(u,v,round((v-u)/1.38))[:-1]:
-                        m.box(*pt(t,.62),z-.36,.037,.037,pitch+.02,'344250')
-                    for v1 in seq(-.39,pitch-.36,rows)[1:-1]:
-                        m.beam(pt(u,.605),pt(v,.605),z+v1,.034,.023,'384858')
-                    if side and (k+side+2*j)%4==2:
-                        m.wall(pt(u+.57,.635),pt(u+3.24,.635),z+1.39,.85,'455c6a','glass')
-                        m.beam(pt(u+.54,.79),pt(u+3.27,.79),z+2.16,.5,.11,'3f515b')
-        for k in range(9):
-            u,v=spans[k:k+2]
-            # Perimeter screening around the roof terrace
-            # The upper terrace is open behind the horizontal aluminium louvres.
-            for z in seq(35.503,38.068,14):
-                m.beam(pt(u,.59),pt(v,.59),z,.149,.077,'b8bbb8')
-            for t in seq(u,v,round((v-u)/3.82))[:-1]:
-                m.box(*pt(t,.51),35.49,.089,.089,2.39,'d8d7cf')
-            m.beam(pt(u,.54),pt(v,.54),38.05,.106,.081,'e5e3da')
-
-        for e in ([1,4,7] if side in (0,2) else [2,4]):
-            s=(spans[e]+spans[e+1])/2
-            w=12.3 if e==4 else (8.31 if side==0 else 7.5)
-            if side==0 and e!=4:
-                stairs(m,pt(s,17),pt(s,8.64),w,.18,2.91,3)
-                m.beam(pt(s,8.64),pt(s,6.6),-.06,w,2.97,'c8c4ba')
-                for dt in (-w/2,0,w/2):
-                    for off in [.48,.78,1.05]:
-                        m.rod((*pt(s+dt,8.64),2.91+off),(*pt(s+dt,6.6),2.91+off),.051,'d9dfdf')
-                stairs(m,pt(s,6.6),pt(s,-1.88),w,2.91,5.55,3)
-                m.beam(pt(s,6.6),pt(s,-1.88),0,w,2.83,'a5a29c')
-            else:
-                stairs(m,pt(s,17),pt(s,-1.88),w,.18,5.55,4 if w>8 else 2)
-            # The landing line is flush with the stairs to keep a continuous ascent.
-        for i in (2,3,5,6):
-            if i in ([2] if side in (1,3) else []):continue
-            rail(m,pt(spans[i],-1.56),pt(spans[i+1],-1.56),5.52,1.1,'bdc4be')
+    # Exterior and inner stacks have independent topology. Leave the
+    # stair undercrofts and the double-storey corner loggias clear.
+    from library_sections import structure
+    from frontage import prepare
+    prepare()
+    outside,window_leaves=structure(p.bounds)
     # Roof terrace, four boxy mechanical pavilions and open pergolas
-    m.poly(area-atrium,35.86,'787672','roof',5)
-    m.poly(area-atrium,35.5,'b4b5b0',flip=True)
+    m.poly(rect(x+4.55,y+4.55,X-4.55,Y-4.55)-atrium,35.86,'787672','roof',5)
     for a,b,d,n in edges(atrium):
         rail(m,a,b,35.88,1.18,white,True)
     library_roof.roof(m,cx,cy)
     # Entrance and lettering on the elevation facing Innovation Avenue.
     for dy in (-3.6,0,3.6):
-        m.box(X+1.14,cy+dy,13.943,.126,.075,2.271,'9a8d71')
-    sign(m,'library','图书馆',X+1.235,cy+.055,13.859,10.05,3.275,(0,1),'513c21',kai=True)
-    sign(m,'library','图书馆',X+1.37,cy,13.925,10.05,3.275,(0,1),'d4a045',kai=True)
-    for i in (-3,-2,2,3):
-        m.box(X-6.34,cy+i*1.95,5.56,.25,1.81,3.83,'60818a')
-        m.box(X-6.17,cy+i*1.95,5.56,.13,.11,3.83,'bfced2')
-    # Recessed automatic doors and warm ceiling slats.
-    for j in range(7):
-        yy=cy+(j-3)*1.95
-        m.box(X-6.14,yy,8.84,.24,1.93,.245,'35444c')
-        if j in (2,3,4):continue
-        for d in (-.78,.78):
-            m.box(X-6.09,yy+d,6.14,.064,.045,1.39,'c7ccc4')
-        m.box(X-6.045,yy,6.82,.043,1.78,.093,'c0cdd0')
-    for side in (-1,1):
-        m.box(X-6.211,cy+side*2.97,5.548,.416,.150,3.481,'334548')
-        m.box(X-5.893,cy+side*2.973,6.853,.722,.241,.167,'92774e')
+        m.box(X+1.748,cy+dy,13.943,.126,.075,2.271,'9a8d71')
+    sign(m,'library','图书馆',X+1.833,cy+.055,13.859,10.05,3.275,(0,1),'513c21',kai=True)
+    sign(m,'library','图书馆',X+1.968,cy,13.925,10.05,3.275,(0,1),'d4a045',kai=True)
+    # Entrance glazing and automatic leaves share the actual opening cut
+    # in library_sections. Keep only the high suspended soffit here.
     for j in range(18):
         m.beam((X-6.29,cy-6.4+j*.752),(X-.15,cy-6.4+j*.752),13.691,.062,.085,'9f8262')
     for sy0 in [cy-7.14,cy+7.14]:
         m.box(X-3.9,sy0,5.55,.45,.45,2.6,'354c52')
         m.box(X-3.9,sy0,8.13,.46,.46,.085,'928b76')
     sc.finish(m)
+    sc.finish(outside)
+    sc.finish(window_leaves)
     sc.poi('图书馆',cx,cy,16,181,1.04,.31,'地标','工大魔方 校史馆 图书馆中庭 总服务台 GDUT Library')
     # Fan-shaped western forecourt and striped eastern forecourt.
     m=Mesh('01 校园地标','图书馆前坪与湖畔步道')

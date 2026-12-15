@@ -123,6 +123,18 @@ for(const rec of meta.meshes){
 }
 console.log('Added',seen.size,'facade profiles across',blocks.size,'source meshes')
 for(const type of ['StudioBay','DormBay','CurtainBay'])console.log(type,placements.filter(p=>p[0]===type).length)
+// The native compiler replaces whole strips, including their UVs. The
+// outer equipment is still indexed by the corresponding physical window.
+const hardware=new Set(['DormLouvre','ClothesLine','HangingLinen','WashBasin','GalleryTray'])
+for(const row of meta.meshes){
+ if(!row.layer.startsWith('23 '))continue
+ for(const [tag,[x,z,y],q,s] of row.placements){
+   const name=tag.split('|')[1]
+   if(!name)continue
+   if(!hardware.has(name))throw Error('Unrecognised gallery anchor '+name)
+   placements.push([name,100*x,100*y,100*z,-360*Math.atan2(q[1],q[3])/Math.PI,s[0],s[1]])
+ }
+}
 const edges=exterior.exteriorDetails(gl,meta.meshes,material,array)
 for(const p of edges.placed)placements.push(p)
 console.log('Detailed',edges.blocks.length,'building meshes with',edges.placed.length,'profiles')

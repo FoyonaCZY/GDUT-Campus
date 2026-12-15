@@ -235,12 +235,16 @@ def compile_native():
     sc=restore(SOURCE)
     before=sc.ntri
     stats={'sharedTriangles':before,'commonSHA256':sc.g['asset']['extras']['commonSHA256']}
+    from native_exchange import replace_landmarks
+    stats['sculpted']=replace_landmarks(sc)
     import native_bikes
     stats["bicycles"]=native_bikes.upgrade(sc)
     import native_letters
     stats['raisedSigns']=native_letters.make(sc,data)
     stats['rail']=upgrade_rails(sc)
     stats['greenery']=enrich_greenery(sc,folder)
+    import native_bays
+    stats['apertures']=native_bays.upgrade(sc,data)
     compact_nodes(sc)
     stats['nativeTriangles']=sc.ntri
     stats['nativePlacements']=sum('mesh'in n for n in sc.g['nodes'])

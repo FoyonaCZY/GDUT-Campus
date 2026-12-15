@@ -92,7 +92,7 @@ for i,r in enumerate(d['meshes']):
 assert len(placements)==sum('mesh' in n for n in g1['nodes'])
 if source=='GDUT-UE.glb':
     from native_starts import starts as expected_starts
-    assert starts==expected_starts() and len(starts)==36
+    assert starts==expected_starts() and len(starts)==40
 else:assert len(starts)==20
 assert len(limits)>200
 images=json.loads((root/'texture-files.json').read_bytes())

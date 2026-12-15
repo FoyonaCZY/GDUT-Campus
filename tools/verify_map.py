@@ -25,6 +25,22 @@ def gltf(file):
             'Resources outside GLB')
     return scene
 
+def validate_openings(meshes,bays):
+    """Match each pane, frame and shell, even if UE changed the mesh order."""
+    base=None
+    for layer in ('22 ','23 ','24 '):
+        locations=set()
+        for mesh in meshes:
+            if not mesh['layer'].startswith(layer):continue
+            for label,xyz,rotation,scale in mesh['placements']:
+                key=(label.split('|',1)[0],tuple(xyz),tuple(rotation),tuple(scale))
+                require(key not in locations,'Duplicate opening at '+label)
+                locations.add(key)
+        require(len(locations)==bays,'Incomplete opening layer '+layer)
+        if base is None:base=locations
+        else:require(locations==base,'Misaligned opening layer '+layer)
+
+
 def validate(root,model=None):
     index=json.loads((root/'MAP.json').read_bytes())
     files=index['files']
@@ -62,7 +78,18 @@ def validate(root,model=None):
             gallery={'DormRecess','DormLouvre','WashBasin','ClothesLine','HangingLinen',
                      'LabRecess','PleatedDrape','StudyCurtain','GalleryTray'}
             used={p[0] for p in anchors['placements']}
-            require(gallery<=names and gallery<=used,'Missing gallery components')
+            if 'source/native_bays.py' in files:
+                # Sealed wall cards and their surface appliqués are retired
+                # together. Equipment follows the new openings one to one.
+                equipment=gallery-{'DormRecess','LabRecess','PleatedDrape','StudyCurtain'}
+                require(equipment<=names and equipment<=used,'Missing exterior equipment')
+                stats=json.loads((root/'data/native-detail.json').read_bytes())['apertures']
+                require(stats['bays']>30000 and stats['bays']==sum(stats['buildings'].values()),
+                        'Incomplete building inventory')
+                validate_openings(art_index['meshes'],stats['bays'])
+                require({'图书馆 · 校史馆 · 外廊与楼梯','东一食堂 · 弧形南翼','东一食堂 · 弧形南翼 · 弧窗'}
+                        <={m['name'] for m in art_index['meshes']},'Missing geometry at landmarks')
+            else:require(gallery<=names and gallery<=used,'Missing gallery components')
             require('source/window_depth.hlsl' in files and 'tools/canteen_equipment.mjs' in files and
                     'tools/serving_trays.mjs' in files,
                     'Missing material or interior dependency')

@@ -124,14 +124,16 @@ async function run(){
     await p.waitForSelector('#walk-ui[hidden]',{state:'attached'})
     await p.locator('#light').click()
     await phase(0)
-    for(const [name,key] of [['求是科技楼A座','qiushi'],['东二食堂','dining'],['东区商业中心','market'],['西四店门','terrace'],['东二餐厅','hall'],['商业中心二楼','market-upper'],['文化活动中心','culture'],['教学六号楼','building6'],['勤奋广场','square'],['东一食堂','canteen1'],['团结湖','water']]){
+    for(const [name,key] of [['求是科技楼A座','qiushi'],['东二食堂','dining'],['东区商业中心','market'],['西四店门','terrace'],['东二餐厅','hall'],['商业中心二楼','market-upper'],
+        ['图书馆侧梯','lib-side'],['东一弧廊','east-return'],['教三走廊','class-cut'],['东一栋外廊','res-cut'],
+        ['文化活动中心','culture'],['教学六号楼','building6'],['勤奋广场','square'],['东一食堂','canteen1'],['团结湖','water']]){
       await p.locator('#query').fill(name)
       const result=p.locator('#results button').filter({hasText:name}).first()
       await result.click({timeout:software?120000:10000})
       await p.waitForTimeout(800)
       await shot(key)
       console.log('Photo target',name)
-      if(['culture','qiushi','water','market','terrace','dining','hall','market-upper'].includes(key)){
+      if(['culture','qiushi','water','market','terrace','dining','hall','market-upper','lib-side','east-return','class-cut','res-cut'].includes(key)){
         await p.getByRole('button',{name:'漫游',exact:true}).click()
         await p.waitForSelector('#walk-ui:not([hidden])')
         await shot(key+'-walk')

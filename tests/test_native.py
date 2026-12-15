@@ -13,6 +13,18 @@ from web_pack import remap_textures
 from verify_map import gltf, sha
 
 class Detail(unittest.TestCase):
+    def test_opening_pairing_catches_displaced_or_repeated_glazing(self):
+        from verify_map import validate_openings
+        def instance(x,accessory=''):
+            return ['楼栋'+accessory,[x,2,3],[0,0,0,1],[1,1,1]]
+        meshes=[{'layer':name+' test','placements':[instance(1),instance(2)]}for name in ['22','23','24']]
+        meshes[1]['placements']=[instance(2,'|WashBasin'),instance(1)]
+        validate_openings(meshes,2)
+        for x in [1,2.001]:
+            meshes[2]['placements']=[instance(1),instance(x)]
+            with self.assertRaises(ValueError):validate_openings(meshes,2)
+        with self.assertRaises(ValueError):validate_openings(meshes[:2],2)
+
     def test_metal_glyph_counters_and_islands(self):
         mask=np.zeros((82,82),dtype='u1')
         mask[3:-3,3:-3]=255
@@ -75,9 +87,10 @@ class Detail(unittest.TestCase):
         self.assertIn('饮品及冷柜包装',materials)
         self.assertIn('西三栋 · 天井双跑楼梯',{obj['name'] for obj in g['meshes']})
         cam=starts()
-        self.assertEqual(len(cam),36)
+        self.assertEqual(len(cam),40)
         self.assertEqual(list(cam)[30:33],['东二外梯','东二②号门','西四店门'])
-        self.assertEqual(list(cam)[33:],['东区商业中心','东二餐厅','商业中心二楼'])
+        self.assertEqual(list(cam)[33:36],['东区商业中心','东二餐厅','商业中心二楼'])
+        self.assertEqual(list(cam)[36:],['图书馆侧梯','东一弧廊','教三走廊','东一栋外廊'])
         self.assertAlmostEqual(cam['商业中心二楼'][2],4.50)
         self.assertAlmostEqual(cam['东二餐厅'][2],.622)
         grade=json.loads((ROOT/'source/west_street.json').read_bytes())

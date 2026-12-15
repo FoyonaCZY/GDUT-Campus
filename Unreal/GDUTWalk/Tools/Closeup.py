@@ -280,7 +280,7 @@ def stage(level,meshes,group,records,ground):
     dining_lights(level)
     actors.clear_actor_selection_set()
     if not levels.save_current_level():raise RuntimeError('Cannot save '+level)
-    report['levels'][level]={name:len(rows) for name,rows in buckets.items()}
+    report['levels'][level]={name:len(rows) for name,rows in buckets.items() if rows}
     save_report()
 try:
     if not (root/'Saved'/'GDUT-generated').is_file():raise RuntimeError('Expected generated GDUT project')

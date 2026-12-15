@@ -83,13 +83,12 @@ def east_one(m,g):
     # Clear the corner of the enclosed volume. Its double-height portico is
     # carried by two independent column rows around a translucent roof grid.
     corner=rect(155.18,-536.4,177.3,-516.34)
-    core=g-corner
+    from east_one_wing import cutoff
+    core=g-corner-cutoff()
     block(m,core,2,'glazing','f0eee2','e4e0ce',5.1)
     register(corner);reserve(corner.buffer(1.4))
     cream='ece3d0'
-    m.prism(dil(g,1.02),10.82,.53,cream,'c4c5be',bottom=True)
-    for a,b,d,n in edges(dil(g,1.02).simplify(.45)):
-        if d>4.6:rail(m,a,b,11.35,1.14,'6d777a',True)
+    # The full cap, its skylight and the curved front belong to east_one_wing.
     for xx in (156.96,166.48,175.70):
         for yy in (-517.84,-526.35,-535.16):
             if xx==166.48 and yy==-526.35:continue
@@ -116,12 +115,6 @@ def east_one(m,g):
     sign(m,'eastone2','东一食堂',164.12,-535.76,6.84,6.7,1.24,(-1,0),'f2d092')
     from east_dining import entrance
     entrance(m)
-    for a,b,d,n in edges(g.simplify(1.)):
-        if d>43 and n[1]>.88:continue
-        if d<12 or b[0]<=156 or a[0]<=156:continue
-        m.beam(offset(a,n,.43),offset(b,n,.43),4.85,1.29,.54,cream)
-        rail(m,offset(a,n,.97),offset(b,n,.97),5.39,1.1,'657273')
-        column_grid(m,offset(a,n,.33),offset(b,n,.33),round(d/8.8),.15,10.74,.415,cream)
     for sx in [160.74]:
         m.box(sx,-515.78,.18,7.9,1.73,.64,'bdb7a8','798453')
         for xx in seq(sx-3.4,sx+3.4,7):hedge(xx,-515.8,.85,.79)

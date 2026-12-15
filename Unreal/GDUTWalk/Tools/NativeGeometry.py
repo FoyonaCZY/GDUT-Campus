@@ -5,8 +5,8 @@ even when its relative-error field is zero. Select a target explicitly.
 """
 import unreal as u
 
-WALKABLE=('00','01','02','03','04','05','06','07','08','13','20')
-CLOSE=('15','16','19','21')
+WALKABLE=('00','01','02','03','04','05','06','07','08','13','20','22')
+CLOSE=('15','16','19','21','24')
 
 def glazing_collision(mesh):
     # The screen and the glass guard are single sheets. The material is
@@ -28,6 +28,13 @@ def settings(mesh,layer):
         opts.set_editor_property('fallback_target',u.NaniteFallbackTarget.PERCENT_TRIANGLES)
         opts.set_editor_property('fallback_percent_triangles',1.)
         opts.set_editor_property('fallback_relative_error',0.)
+        opts.set_editor_property('explicit_tangents',True)
+    elif layer=='23':
+        # The masonry and door leaves own collision. Detailed jambs and
+        # room contents are a separate, occlusion-culled Nanite layer.
+        opts.set_editor_property('enabled',True)
+        opts.set_editor_property('fallback_target',u.NaniteFallbackTarget.PERCENT_TRIANGLES)
+        opts.set_editor_property('fallback_percent_triangles',.09)
         opts.set_editor_property('explicit_tangents',True)
     elif layer in ('17','18'):
         opts.set_editor_property('enabled',True)

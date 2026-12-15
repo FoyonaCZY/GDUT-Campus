@@ -17,7 +17,10 @@ FIXED=[
     'tools/verify_map.py','tools/bench_walk.py','docs/developer-map.md','game/Plan.png','data/locations.json',
     'data/native-detail.json','data/source-verification.json',
 ]
+FIXED+=['source/sections.py','source/bay_joinery.py','source/bay_rooms.py','source/native_bays.py','source/library_steps.py',
+        'source/library_sections.py','source/library_entry.py','source/native_exchange.py','source/east_one_wing.py']
 FIXED+=['Unreal/Closeup.ps1','Unreal/GDUTWalk/Tools/Closeup.py','tools/closeup.mjs','tools/street_anchors.mjs',
+        'tools/section_review.cjs','source/section_view.html','source/section_view.js',
         'tools/gallery.cjs','source/profile_codec.cjs','source/gallery_profiles.js','source/close_views.json','source/dining-atlas.jpg','source/window_depth.hlsl',
         'tools/dining_forms.mjs','tools/canteen_equipment.mjs','tools/serving_trays.mjs','tools/exterior.cjs','source/building_profiles.js','source/east_flight.json','tools/product_views.py',ART+'/dining-anchors.json',ART+'/Closeup.glb',ART+'/street-anchors.json']
 FIXED+=['Unreal/CompileWalking.ps1','source/cycles.js','source/bike_shapes.js','source/meituan.js','source/precision.js','source/inscriptions.js','source/student.js','source/student_data.js','tools/fit_student.py','tools/bake_cycles.mjs','package.json','package-lock.json']

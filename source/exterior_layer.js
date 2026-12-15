@@ -37,8 +37,8 @@ export function exteriorLayer(scene,eco,encoded){
    groups[id]=instance;scene.add(instance)
  },false)
  const prev=new T.Vector3(0,1e6,0),m=new T.Matrix4()
- return eye=>{
-   if(prev.distanceToSquared(eye)<3.24)return
+ return (eye,covers,changed)=>{
+   if(!changed&&prev.distanceToSquared(eye)<3.24)return
    prev.copy(eye)
    const take=groups.map(()=>[])
    for(let a=cell(eye.x)-2;a<=cell(eye.x)+2;a++)for(let b=cell(eye.z)-2;b<=cell(eye.z)+2;b++){
@@ -48,7 +48,9 @@ export function exteriorLayer(scene,eco,encoded){
        const x=index.getInt32(i+1,true)*.001,z=index.getInt32(i+5,true)*.001
        const y=index.getUint16(i+9,true)*.002,id=data[i]
        const d=(eye.x-x)**2+(eye.y-y)**2+(eye.z-z)**2
-       if(d<ranges[id]**2)take[id].push({i,x,y,z,d})
+       if(d>=ranges[id]**2)continue
+       if(covers&&(id===6||id===11||id===12||id===13)&&covers(x,y,z))continue
+       take[id].push({i,x,y,z,d})
      }
    }
    for(const [id,mesh] of groups.entries()){

@@ -82,49 +82,25 @@ function coffee(k){
 }
 function eastOne(k,native=true){
  const {rod,box}=k
- const a=-1.523,b=.78,R=13.85
- // Continuous curved lintels, ribbon windows and rolled balcony returns.
- for(const [r,z,w,h,c] of [[R,1.113,.531,1.94,cream],[R+.45,5.19,2.1,.462,0xcf6950],
-    [R+.479,10.999,2.119,.578,cream],[R+.094,2.102,.619,.117,white]])arc(k,r,a,b,z,w,h,c)
- for(let j=0;j<22;j++){
-   const t=a+(b-a)*j/22,t2=a+(b-a)*(j+1)/22
-   const point=(t,z)=>[R*cos(t),R*sin(t),z]
-   for(const [z,h]of [[3.526,2.82],[8.068,5.11]]){
-     strip(k,point(t,z),point(t2,z),.054,h,glass)
-     rod(point(t,z-h/2),point(t,z+h/2),.044,frame)
-   }
-   if(j%4===0)col(k,(R+.488)*cos(t),(R+.488)*sin(t),.11,10.612,.304,0xaa3a27)
-   if(j%2===0)for(let d=0;d<2;d++){
-     const z=d?11.294:5.426,x=15.427*cos(t),y=15.427*sin(t)
-     rod([x,y,z],[x,y,z+1.074],.04,d?0x7a635e:mint)
-   }
- }
- for(const z of [2.971,4.055,6.91,8.137,9.412])arc(k,R+.037,a,b,z,.093,.079,frame)
- for(const z of [5.682,5.946,6.198,6.458,11.52,11.907,12.301])arc(k,15.431,a,b,z,.079,.073,z<7?mint:0x695e55)
- // Face towards the bend in the road, with lettering following the radius.
- arc(k,15.525,-1.154,-.458,5.194,.108,.513,0xf0bb51)
+ // The common south wing owns both curved glass lines, the full-depth
+ // cantilever, and the raised bed. This layer holds letters and planting.
  printMark(k,'广工东一（1）楼食堂',(u,v)=>{
    const t=-1.128+u*.641
-   return [15.607*cos(t),15.607*sin(t),5.016+v*.338]
+   return [18.221*cos(t),18.221*sin(t),5.061+v*.335]
  },0xb92825)
  const t=-1.216
- block(k,[15.786*cos(t),15.786*sin(t),5.27],[.292,1.416,1.71],white,t)
+ block(k,[18.294*cos(t),18.294*sin(t),5.27],[.292,1.416,1.71],white,t)
  for(const s of sides){
-   block(k,[15.936*cos(t)-s*.564*sin(t),15.936*sin(t)+s*.564*cos(t),5.72],[.018,.171,.678],0xc3282c,t)
+   block(k,[18.444*cos(t)-s*.564*sin(t),18.444*sin(t)+s*.564*cos(t),5.72],[.018,.171,.678],0xc3282c,t)
  }
- for(const z of [4.691,5.828])block(k,[15.632*cos(t),15.632*sin(t),z],[.363,1.184,.057],frame,t)
- printMark(k,'KFC',(u,v)=>[15.95*cos(t)-1.154*(u-.5)*sin(t),15.95*sin(t)+1.154*(u-.5)*cos(t),5.024+v*.491],0xc92b29)
- if(native)for(let j=0;j<19;j++)arc(k,R+.309,a,b,.266+j*.1,.021,.009,0xa29584)
- // A narrow curved planting trough, clear of the ground-floor entrance.
- arc(k,14.44,-1.39,-.24,1.026,.736,1.866,cream)
- arc(k,14.44,-1.39,-.24,1.988,.799,.093,white)
- arc(k,14.427,-1.39,-.24,2.04,.64,.042,0x54412e)
+ for(const z of [4.691,5.828])block(k,[18.125*cos(t),18.125*sin(t),z],[.363,1.184,.057],frame,t)
+ printMark(k,'KFC',(u,v)=>[18.459*cos(t)-1.154*(u-.5)*sin(t),18.459*sin(t)+1.154*(u-.5)*cos(t),5.024+v*.491],0xc92b29)
  if(native){
    // Carry the porcelain grid around the curved planter visible below KFC.
-   for(let i=0;i<10;i++)arc(k,14.813,-1.39,-.24,.218+.181*i,.014,.01,0x998e7e)
+   for(let i=0;i<10;i++)arc(k,14.799,-1.39,-.24,.218+.181*i,.014,.01,0x998e7e)
    for(let i=0;i<94;i++){
      const t=-1.39+i*1.15/94
-     rod([14.812*cos(t),14.812*sin(t),.124],[14.812*cos(t),14.812*sin(t),1.941],.005,0xa09786,.005,4)
+     rod([14.799*cos(t),14.799*sin(t),.124],[14.799*cos(t),14.799*sin(t),1.941],.005,0xa09786,.005,4)
    }
  }
  let state=897
@@ -151,10 +127,7 @@ function eastOne(k,native=true){
    g.setAttribute('uv',new T.Float32BufferAttribute(new Float32Array(points.length/3*2),2))
    g.setIndex(faces);g.computeVertexNormals();k.paint(g,col)
  }
- if(native)for(let j=0;j<156;j++){
-   const t=a+(b-a)*j/156
-   rod([(R+.304)*cos(t),(R+.304)*sin(t),.181],[(R+.304)*cos(t),(R+.304)*sin(t),1.997],.0045,0x968d81,.0045,4)
- }
+
 }
 function second(k){
  const {box,rod}=k

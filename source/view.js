@@ -1,5 +1,6 @@
 import {architecturalFinish} from './finishes.js'
 import {windowDepth} from './window_depth.js'
+import {windowBays} from './window_bays.js'
 import {exteriorLayer} from './exterior_layer.js'
 import {diningLayer} from './dining_layer.js'
 import closeViews from './close_views.json' with {type:'json'}
@@ -21,6 +22,7 @@ const eco=opts.has('eco')||(!opts.has('hd')&&(
 document.body.dataset.quality=eco?'eco':'hd'
 const scene=new T.Scene()
 const dining=diningLayer(scene,eco)
+const windows=windowBays(scene,eco,typeof __BAY_SOLIDS__==='string'?__BAY_SOLIDS__:'')
 const exterior=exteriorLayer(scene,eco,typeof __CAMPUS_TRIM__==='string'?__CAMPUS_TRIM__:'')
 const crowns=foliageDetail(scene,eco)
 const camera=new T.PerspectiveCamera(40,innerWidth/innerHeight,.3,7700)
@@ -208,7 +210,9 @@ function paint(){
   if(!walker?.active)reduceProps(d)
   crowns.update(camera.position,control.target,d,Boolean(walker?.active))
   if(dining(camera.position))renderer.shadowMap.needsUpdate=true
-  exterior(camera.position)
+  const change=windows?.update(camera.position)
+  if(change)renderer.shadowMap.needsUpdate=true
+  exterior(camera.position,windows?.covers,change)
   trimByDistance()
   updateLake()
   const stats=output.render()
@@ -282,6 +286,7 @@ async function start(){
  model.scene.traverse(o=>{
   if(!o.isMesh)return
   mats.add(o.material)
+  windows?.add(o)
   let level=o
   while(level.parent&&level.parent!==model.scene)level=level.parent
   if(level.name.startsWith('14_')||level.name.startsWith('14 ')){
@@ -340,9 +345,11 @@ async function start(){
   matrices.forEach((pose,i)=>ins.setMatrixAt(i,pose))
   ins.instanceMatrix.needsUpdate=true
   scene.add(ins)
+  if(windows?.register(label,ins,matrices))continue
   if(crowns.add(base,ins,matrices))continue
   groups.push([ins,matrices,...ranges(label,base.material.name)])
  }
+ windows?.bind(mats)
  scene.add(model.scene)
  streamLayers=createStream({provider,scene,materials:mats,eco,draw:shadowChanged=>{
     if(shadowChanged)renderer.shadowMap.needsUpdate=true

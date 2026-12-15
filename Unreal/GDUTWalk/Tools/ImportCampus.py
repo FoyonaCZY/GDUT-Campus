@@ -131,12 +131,17 @@ def populate(rec,mesh):
             comp=a.get_component_by_class(ue.HierarchicalInstancedStaticMeshComponent)
             if not comp:raise RuntimeError('Instanced static mesh component not found.')
             comp.set_static_mesh(mesh)
-            comp.set_collision_profile_name("NoCollision" if group.startswith(('09 灌木','12 ','14 ','15 ','18 ','19 ','21 ')) else 'BlockAll')
+            comp.set_collision_profile_name("NoCollision" if group.startswith(('09 灌木','12 ','14 ','15 ','18 ','19 ','21 ','23 ','24 ')) else 'BlockAll')
             # Distances are centimetres. The camera can see complete crowns
             # along the avenue while fine fittings leave the view much sooner.
             if group[:2] in ('15','19','20','21'):
                 distance={'15':(6120,8420),'19':(2600,4220),'20':(27100,36000),'21':(8450,12300)}
                 comp.set_cull_distances(*distance[group[:2]])
+            elif group.startswith('23 '):
+                comp.set_cull_distances(7700,10900)
+            elif group.startswith('24 '):
+                comp.set_cull_distances(5100,7900)
+                comp.set_cast_shadow(False)
             elif group.startswith('11 ') and name=='自行车':
                 comp.set_cull_distances(12400,18000)
             comp.add_instances([xform(place) for place in rows],False,True,False)
@@ -154,7 +159,7 @@ def populate(rec,mesh):
         a=A.spawn_actor_from_object(mesh,trans.translation)
         a.set_actor_transform(trans,False,True)
         comp=a.static_mesh_component
-        comp.set_collision_profile_name("NoCollision" if water or group.startswith(('09 灌木','12 ','14 ','15 ','18 ','19 ','21 ')) else "BlockAll")
+        comp.set_collision_profile_name("NoCollision" if water or group.startswith(('09 灌木','12 ','14 ','15 ','18 ','19 ','21 ','23 ','24 ')) else "BlockAll")
         mark(a,row[0],group)
         report['instances']+=1
 try:

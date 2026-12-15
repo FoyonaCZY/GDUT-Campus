@@ -32,7 +32,7 @@ for(const [key,file] of Object.entries(files)){
  }
 }
 const boot=fs.readFileSync('source/site-loader.js','utf8').replace('__MAP_MANIFEST__',JSON.stringify(manifest))
-const bundle=buildSync({entryPoints:['source/view.js'],loader:{'.hlsl':'text'},define:{__CAMPUS_TRIM__:JSON.stringify(require('../tools/exterior.cjs').browserDetails())},nodePaths:[path.resolve('node_modules')],bundle:true,minify:true,write:false,legalComments:'inline'}).outputFiles[0].text
+const bundle=buildSync({entryPoints:['source/view.js'],loader:{'.hlsl':'text'},define:{__BAY_SOLIDS__:JSON.stringify(fs.readFileSync('.work/browser/openings.bin').toString('base64')),__CAMPUS_TRIM__:JSON.stringify(require('../tools/exterior.cjs').browserDetails())},nodePaths:[path.resolve('node_modules')],bundle:true,minify:true,write:false,legalComments:'inline'}).outputFiles[0].text
 // Keep all executable data in a same-origin, content-addressed script.
 // No page-level inline script or CSP update is needed for future map revisions.
 const dataFor=name=>JSON.stringify(JSON.parse(fs.readFileSync('data/'+name+'.json','utf8')))
