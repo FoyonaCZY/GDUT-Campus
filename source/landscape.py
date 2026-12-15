@@ -112,6 +112,8 @@ def streets(sc):
     land.borders=sidewalk
     m.surface(asphalt,.061,'road')
     m.surface(walk,.088,'walk','ffede1')
+    for a,b,d,v in edges(walk):
+        if d>.048:m.wall(a,b,-.033,.121,'938f83')
     m.surface(sidewalk,.124,'walk')
     for a,b,d,v in edges(sidewalk):m.wall(a,b,-.035,.159,'aaa8a1')
     m.poly(cycle-red,.079,'269ed9','asphalt',4.5)

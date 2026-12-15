@@ -174,28 +174,9 @@ def south(sc):
         m.box(a,b-1.3,5.55,.77,.77,3.04,ivory)
     stairs(m,(370.98,357.52),(370.98,376.84),9.21,.142,5.55,3)
     sc.poi('南门共享平台',402.13,383.4,5.55,95,2.98,.57,'地标','棕榈庭院 共享平台')
-    # Main flight, side flights and three bands of sloping planted beds.
-    for x,w in [(376,20),(408,20),(440,20),(464.5,13)]:
-        stairs(m,(x,597.7),(x,571),w,.17,5.55,4 if w==20 else 2)
-    for x,w in [(392,12),(424,12),(454,8)]:
-        for i,col in enumerate(['b7c646','784556','536e32']):
-            t0=i/3;t1=(i+1)/3
-            y=571+t0*26.7;Y=571+t1*26.7
-            z=6-5.36*t0;Z=6-5.36*t1
-            m.tile([(x-w/2,y,z),(x+w/2,y,z),(x+w/2,Y,Z),(x-w/2,Y,Z)],col,'hedge',3,2)
-            for j in [-1,1]:
-                u=x+j*w/2
-                p=[(u,y,0),(u,Y,0),(u,Y,Z),(u,y,z)]
-                m.face(p if j==1 else p[::-1],col,'hedge')
-            if i==2:m.wall((x+w/2,Y),(x-w/2,Y),.13,Z-.13,col,'hedge',2,.3)
-    for sx in [384,432]:
-        for i,col in enumerate(['df5c4d','f4c953','389ebe','84bb60','de405a','fbad3f','2d7ab8']):
-            sy=537.5+3.05*i
-            m.pole(sx,sy,5.55,.74,1.05,'71797b',8,.45)
-            m.pole(sx,sy,6.27,.078,12.7,'eeeae2',8,.05)
-            for j in range(8):
-                def fp(t,z):return (sx+2.68*t,sy+.35*sin(i+7*t),z-.28*t+.12*sin(t*6))
-                m.face([fp(j/8,18.85),fp((j+1)/8,18.85),fp((j+1)/8,17.22),fp(j/8,17.22)],col,'fabric')
+    from south_gate import planted_stairs,banners
+    planted_stairs(m)
+    banners(m)
     m.box(408,557,5.55,3.7,3.7,.47,'9b968d')
     m.pole(408,557,5.95,.12,17.4,'ededdf',12,.08)
     m.face([(408,557,23.3),(411.8,557.5,23.09),(411.8,557.5,20.49),(408,557,20.8)],'ce3332','fabric')
@@ -257,11 +238,6 @@ def south(sc):
             if not plaza.contains(Point(x,y)) or abs(x-454)<5:continue
             m.box(x,y,.188,.61,.61,.07,'8d8b80')
             m.box(x,y,.259,.48,.48,.026,'c3bc9c')
-    for sx in (376,408,440,464.5):
-        for sy in seq(571.5,597,6):
-            z=5.55-(sy-571)*.201
-            for dx in (-9.82,9.82) if sx!=464.5 else (-6.31,6.31):
-                m.rod((sx+dx,sy,z+.07),(sx+dx,sy,z+.98),.054,'f0efe8')
     reserve(plaza);paved(plaza)
     sc.finish(m)
     sc.poi('南门',403,527,14,211,-.19,.19,'地标','广工正门 广东工业大学')

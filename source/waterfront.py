@@ -124,7 +124,7 @@ def promenade(sc):
                 if abs(c[0]-265.9)<5 and c[1]>285:continue
                 m.poly(disk(*c,1.,10)&near,.207,'978674')
                 tree(*c,'broad',rng.uniform(.44,.66),.182)
-            if i%11==6 and near.contains(Point(c)) and 168<c[1]<372 and not 285<c[1]<299:
+            if i%11==6 and i%9!=4 and near.contains(Point(c)) and 168<c[1]<372 and not 285<c[1]<299:
                 pos=offset(a,n,3.60)
                 if cross.distance(Point(pos))>2.8:stone_seat(m,pos,atan2(b[1]-a[1],b[0]-a[0]))
     for a,b,d,n in edges(water):

@@ -175,13 +175,36 @@ function split(p){
 // Fixed viewpoints from the two model exports and from the UE viewport.
 const more=[['east'],[],[],['landing','foyer'],['library','recess'],['edgeOne','eastRoof','wingEntry']]
 const night=[['res_night'],['class_night'],[],['foyer_night'],['corner_night'],['eastone_night','wingEntry_night']]
-function select(next,tab,other=0){
+const labels={
+ res:'窗边',sill:'窗扇与窗台',east:'设备与空调支架',class:'教室近景',lab:'窗后实验台',sideStair:'侧梯下方',
+ gateL:'主梯下方',landing:'主楼梯',foyer:'门轨与入口',corner:'图书馆转角',cliff:'转角双层挑空',library:'正立面',
+ recess:'幕墙拼接',drum:'栏杆与挑梁',eastone:'东一全景',edgeOne:'弧廊侧面',eastRoof:'屋面设备',wingEntry:'正门',
+ WestApproach:'停车区望东一',CurbCup:'外窗与花台',CanopyGarden:'弧形铺装',Lobby:'窗后取餐台',Mat:'东一入口小阶',
+ RideStand:'车架与停车线',Screen:'二层廊檐',SouthCanopy:'正门檐下',ReadingHall:'门厅全景',Returns:'自助还书',
+ Stacks:'图书陈列',BookWalk:'中庭与服务台',Counter:'借阅服务',Reader:'服务台近景',Eave:'格栅与吊顶',Stones:'花池收边',
+ ArcFront:'东一南翼',BikeCourt:'自行车停放处',CoffeeLamp:'弧窗吊灯',GroundPier:'柱脚与通道'}
+const street=[[],[],[],['ReadingHall','Returns','BookWalk','Counter','Reader','ReadingHall_night','Reader_night'],
+ ['Stacks','ReadingHall','Returns','BookWalk','Counter','Reader','ReadingHall_night','Reader_night'],
+ ['WestApproach','ArcFront','Mat','Eave','CurbCup','CanopyGarden','RideStand','Screen','SouthCanopy','Stones',
+ 'BikeCourt','CoffeeLamp','GroundPier','Lobby','ArcFront_night','WestApproach_night','CanopyGarden_night','Lobby_night']]
+function title(key){
+ const label=labels[key.replace('Craft_','').replace('_night','')]
+ return label+(key.endsWith('_night')?' · 夜':'')
+}
+function select(next,tab,other=0,against=false){
  const row=views[next]
  index=next;mode=tab
- const refs=[row.ref,row.alternate,...more[next],...(tab===2?night[next]:[])].filter(Boolean)
+ const refs=[row.ref,row.alternate,...more[next],...(tab===2?[...night[next],...street[next].map(v=>'Craft_'+v)]:[])].filter(Boolean)
  alt=other%refs.length
  const current=refs[alt]
- const show=mode===0,compare=mode===1
+ const show=mode===0
+ const craft=current.startsWith('Craft_'),pair=mode===2&&!craft
+ const proof=mode===2&&against&&pair,compare=mode===1||proof
+ $('pair').hidden=!pair
+ pressed('pair',proof)
+ $('angle').replaceChildren(...refs.map((v,i)=>new Option(title(v),i,false,i===alt)))
+ $('angle').hidden=refs.length<2
+ const real='views/UE5/Match_'+(craft?'':'Form_')+current+'.png'
  $('title').textContent=row.name
  $('place').textContent=row.description
  $('faces').textContent=row.total.toLocaleString('zh-CN')
@@ -190,21 +213,21 @@ function select(next,tab,other=0){
  $('note').hidden=!show;$('badge').hidden=!show
  $('stage').classList.toggle('flat',!show)
  $('compare').hidden=!compare
- $('shot').hidden=mode!==2
+ $('shot').hidden=mode!==2||proof
  $('proof').hidden=show
  $('alt').hidden=refs.length<2
  $('alt').textContent='换角度 '+(alt+1)+'/'+refs.length
  for(const id of ['left','right','half'])$(id).hidden=!compare
  $('second').hidden=!compare
  $('first').hidden=false
- $('first').textContent=show?'实体网格':compare?'v0.7.4':current.endsWith('_night')?'UE 5.9　夜景':'UE 5.9'
- $('second').textContent='v0.8.0'
+ $('first').textContent=show?'实体网格':proof?'v0.8.0':compare?'v0.7.4':current.endsWith('_night')?'UE 5.9　夜景':'UE 5.9'
+ $('second').textContent=proof?'v0.8.1':'v0.8 基础结构'
  if(compare){
-   $('before').src='views/形体复核/'+current+'-old.png'
-   $('after').src='views/形体复核/'+current+'-new.png'
+   $('before').src=proof?'views/形体复核/archive-'+current+'.png':'views/形体复核/'+current+'-old.png'
+   $('after').src=proof?real:'views/形体复核/'+current+'-new.png'
    split(41)
  }else if(!show){
-   $('shot').src='views/UE5/Match_Form_'+current+'.png'
+   $('shot').src=real
    $('open').href=$('shot').src
  }
  for(const [i,b] of modes.entries())b.setAttribute('aria-pressed',String(i===mode))
@@ -242,7 +265,9 @@ $('left').onclick=()=>split(100)
 $('right').onclick=()=>split(0)
 $('half').onclick=()=>split(50)
 $('alt').onclick=()=>select(index,mode,alt+1)
-const initial=location.hash.match(/^#([0-5])-([0-2])-([0-9])$/)
+$('angle').onchange=e=>select(index,mode,Number(e.target.value))
+$('pair').onclick=()=>select(index,mode,alt,$('pair').getAttribute('aria-pressed')!=='true')
+const initial=location.hash.match(/^#([0-5])-([0-2])-([0-9]{1,2})$/)
 try{
  setup()
  select(initial?+initial[1]:0,evidence&&initial?+initial[2]:0,Number(initial?.[3]||0))

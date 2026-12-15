@@ -6,6 +6,8 @@ import unreal as u
 folder=Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
 sys.path.insert(0,str(folder/'Tools'))
 import NativeGeometry
+import CollisionRuns
+import Precinct
 report=folder/'Saved'/'GDUT-validation.json'
 source=json.loads((folder/'SourceArt'/'placements.json').read_text(encoding='utf8'))
 state=json.loads((folder/'Saved'/'GDUT-import.json').read_text(encoding='utf8'))
@@ -30,7 +32,17 @@ def audit(name):
     street={}
     hidden_proxies=0
     detail_file=folder/'Saved'/'GDUT-closeup.json'
-    expected=json.loads(detail_file.read_bytes())['levels'].get(name) if detail_file.exists() else None
+    detail=json.loads(detail_file.read_bytes()) if detail_file.exists() else {}
+    expected=detail.get('levels',{}).get(name)
+    physics=detail.get('physics')
+    strips={}
+    scene=detail.get('precinct')
+    precinct={}
+    pieces={}
+    if scene:
+        manifest=json.loads((folder/'SourceArt'/'precinct.json').read_bytes())
+        if manifest['sha256']!=source['sha256']:raise ValueError('Outdated precinct positions')
+        pieces={m['name']:m for m in manifest['objects']}
     glows=set()
     note={'map':name,'actors':len(objects),'missing_materials':missing,'spawn':checkpoints,'sun':sun}
     summary['native'].append(note)
@@ -53,8 +65,36 @@ def audit(name):
         for comp in actor.get_components_by_class(u.StaticMeshComponent):
             mesh=comp.get_editor_property('static_mesh')
             if not mesh:continue
+            if actor.get_actor_label().startswith(Precinct.PREFIX):
+                key=actor.get_actor_label()[len(Precinct.PREFIX):]
+                if key not in pieces:raise ValueError('Unexpected precinct mesh '+key)
+                record=pieces[key]
+                precinct[key]=comp.get_instance_count()
+                expected_profile='BlockAll' if record['collision'] else 'NoCollision'
+                if record['finish']=='Source':
+                    idx=record['source']
+                    if (mesh.get_name()!='CampusMesh_%03d'%idx or not comp.is_visible()
+                            or str(comp.get_collision_profile_name())!=expected_profile
+                            or precinct[key]!=len(record['poses'])):
+                        summary['errors'].append([name,'invalid planting group',key])
+                    continue
+                surface='StreetDetail' if record['finish']=='Cycle' else Precinct.FINISHES[record['finish']]
+                if (mesh.get_name()!=key or not comp.is_visible()
+                        or str(comp.get_collision_profile_name())!=expected_profile
+                        or precinct[key]!=len(record['poses'])
+                        or comp.get_material(0).get_name()!='M_'+surface
+                        or not u.get_editor_subsystem(u.StaticMeshEditorSubsystem).get_nanite_settings(mesh).get_editor_property('enabled')):
+                    summary['errors'].append([name,'invalid precinct group',key])
+                continue
             match=re.search(r'CampusMesh_(\d+)',mesh.get_name())
             if not match:
+                if actor.get_actor_label().startswith(CollisionRuns.PREFIX):
+                    key=actor.get_actor_label()
+                    setup=mesh.get_editor_property('body_setup')
+                    if (mesh.get_name()!=key or comp.is_visible() or str(comp.get_collision_profile_name())!='BlockAll'
+                            or not setup or setup.get_editor_property('collision_trace_flag')!=u.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE):
+                        summary['errors'].append([name,'invalid static collision run',key])
+                    strips[key]=comp.get_instance_count()
                 if actor.get_actor_label().startswith('StreetDetail_'):
                     key=actor.get_actor_label()[len('StreetDetail_'):]
                     street[key]=comp.get_instance_count()
@@ -92,9 +132,27 @@ def audit(name):
                     summary['errors'].append([name,'unsupported translucent geometry',idx])
                 if layer=='18' and (not enabled or settings.get_editor_property('shape_preservation')!=u.NaniteShapePreservation.PRESERVE_AREA):
                     summary['errors'].append([name,'invalid crown settings',idx])
+            if scene and idx in scene.get('hidden',[]):
+                if comp.is_visible() or str(comp.get_collision_profile_name())!='NoCollision':
+                    summary['errors'].append([name,'unretired low tree',idx])
             actual[idx]=actual.get(idx,0)+count
             if mesh.get_name().startswith('CampusMesh_') and source['meshes'][idx]['layer'].startswith(('12 ','14 ','15 ','18 ','19 ','21 ','23 ','24 ')):
                 if str(comp.get_collision_profile_name())!='NoCollision':summary['errors'].append([name,'scenery must not block',idx])
+            if physics and source['meshes'][idx]['layer'][:2] in CollisionRuns.LAYERS:
+                if not comp.is_visible() or str(comp.get_collision_profile_name())!='NoCollision':
+                    summary['errors'].append([name,'duplicated physical module',idx])
+    if scene:
+        if precinct!=scene['levels'][name] or set(precinct)!=set(pieces):
+            summary['errors'].append([name,'missing street assemblies'])
+        note['precinct']={k:precinct[k] for k in sorted(precinct)}
+    if physics:
+        note['collision_runs']=sum(strips.values())
+        if strips!={key:rec[2] for key,rec in physics['members'].items()}:
+            summary['errors'].append([name,'incomplete static collision runs'])
+        for layer in CollisionRuns.LAYERS:
+            total=sum(c*w for k,w,c in physics['members'].values() if k==layer)
+            source_count=sum(len(m['placements'])for m in source['meshes'] if m['layer'][:2]==layer)
+            if total!=source_count:summary['errors'].append([name,'lost collision coverage',layer])
     if expected:
         note.update(street_details=street,hidden_proxies=hidden_proxies)
         if street!=expected or hidden_proxies!=sum(v for k,v in street.items() if k.startswith(('StreetCycle','StreetBench','StreetBins'))):
@@ -120,9 +178,27 @@ def audit(name):
     fail=[c['id']for c in checkpoints if not c['floor']]
     if fail:summary['errors'].append([name,'floor',fail])
     hit_tests=[]
-    for label,a,b,block in [
+    extra=[
+        ('图书馆服务台上方',[244.936,7.503,144.205],[244.936,7.503,146.282],False),
+        ('图书馆运书车搁板',[241.108,6.723,144.922],[241.108,6.036,144.922],True),
+        ('东一红柱基脚',[234.461,.361,-512.023],[234.461,.361,-512.671],True),
+        ('还书机箱体',[255.32,7.10,137.354],[253.56,7.10,137.354],True),
+        ('图书馆东门外走道',[256.94,7.14,133.41],[256.94,7.14,141.72],False),
+        ('东一外花池',[246.069,1.12,-515.624],[246.069,.266,-515.624],True),
+        ('东一花池前净空',[243.39,1.214,-516.982],[246.161,1.214,-520.56],False),
+    ] if scene else []
+    for label,a,b,block in extra+[
+        ('南门第一处平台',[433.49,1.184,593.57],[433.49,.89,593.57],True),
+        ('南门第二处平台',[433.49,2.774,585.03],[433.49,2.439,585.03],True),
+        ('南门第三处平台',[433.49,4.37,576.98],[433.49,4.019,576.98],True),
+        ('南门平台一净空',[433.49,1.266,595.39],[433.49,1.266,591.71],False),
+        ('南门平台二净空',[433.49,2.87,587.07],[433.49,2.87,583.49],False),
+        ('南门平台三净空',[433.49,4.241,578.77],[433.49,4.241,575.18],False),
         ('南门地坪',[447,1.68,628],[447,-.05,628],True),
         ('正门平台',[435,6.4,565],[435,4.2,565],True),
+        ('图书馆门外铺装',[254.76,5.932,142.395],[254.76,5.391,142.395],True),
+        ('图书馆门外通道',[258.03,6.815,140.77],[250.137,6.815,140.77],False),
+        ('图书馆门外另一侧',[258.12,6.815,144.127],[250.137,6.815,144.127],False),
         ('图书馆平台',[256,6.3,140],[256,5.15,140],True),
         ('图书馆外墙',[277,1.6,126],[247,1.6,126],True),
         ('湖岸',[360,1.5,328],[325,1.5,328],True),
@@ -131,6 +207,8 @@ def audit(name):
         ('半岛游径',[265.9,.73,293.25],[265.9,.10,293.25],True),
         ('教六桥面',[131.7,9.33,-154],[131.7,8.01,-154],True),
         ('教六桥下净空',[153.,1.62,-154.],[121.,1.62,-154.],False),
+        ('室内栏杆圆管',[207.31,6.6034,140.19],[207.69,6.6034,140.19],True),
+        ('室内栏杆间隙',[207.31,6.462,140.19],[207.69,6.462,140.19],False),
         ('宿舍真窗洞',[366.88,11.36,-325.719],[366.88,11.36,-327.51],False),
         ('宿舍窗内侧屏墙',[366.88,11.36,-327.51],[366.88,11.36,-328.37],True),
         ('宿舍两处洞口间墙垛',[367.71,11.345,-326.02],[367.71,11.345,-326.891],True),

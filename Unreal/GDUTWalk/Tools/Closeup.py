@@ -297,6 +297,10 @@ try:
     ground=anchors['placements']
     for level in ['Campus','CampusEvening','CampusNight']:
         stage(level,meshes,group,records,ground)
+    import CollisionRuns
+    report['physics']=CollisionRuns.install(root,records)
+    import Precinct
+    report['precinct']=Precinct.install(root,anchors['sha256'])
     report['completed']=True
     save_report()
 except Exception:

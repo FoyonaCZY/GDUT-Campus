@@ -54,6 +54,8 @@ a{color:var(--dark);text-decoration-thickness:1px;text-underline-offset:4px}
  .tag{top:8px;left:8px;font-size:11px;padding:3px 8px}#second{right:8px}#note{bottom:10px;left:10px;font-size:11px}
  #badge{right:10px;top:9px}footer{gap:8px}header strong{font-size:14px}.spec p:last-child{display:none}
 }
+#angle{color:var(--dark);background:white;border:1px solid #c6d1cc;max-width:180px;font:14px "Microsoft YaHei UI",sans-serif;border-radius:6px;height:37px;padding:4px 7px}
+.tools{flex-wrap:wrap}
 </style></head>
 <body><main>
 <header><strong><svg viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"><path d="M3 30V10L17 3l16 7v19l-15 4-15-3ZM3 10l15 6 15-6M18 16v17M10 13v15l8 2M25 27V13M10 22l8 3"/></svg>大学城漫游　/　建筑剖面</strong><small id="revision"></small></header>
@@ -65,7 +67,7 @@ a{color:var(--dark);text-decoration-thickness:1px;text-underline-offset:4px}
 <figure>
 <div id="stage">
 <canvas id="model" aria-label="三维查看器，可拖动旋转、滚轮缩放"></canvas>
-<div id="compare" hidden><img id="after" alt="新版灰模"><img id="before" alt="旧版灰模"><div id="line"><i>↔</i></div><input type="range" id="slider" min="0" max="100" value="40" aria-label="左右对比"></div>
+<div id="compare" hidden><img id="after" alt="新版"><img id="before" alt="旧版"><div id="line"><i>↔</i></div><input type="range" id="slider" min="0" max="100" value="40" aria-label="左右对比"></div>
 <img id="shot" alt="虚幻引擎实机" hidden>
 <span id="first" class="tag"></span><span id="second" class="tag" hidden></span>
 <span id="badge"></span><span id="note">拖动旋转　滚轮缩放</span><span id="warning" hidden></span>
@@ -75,7 +77,7 @@ a{color:var(--dark);text-decoration-thickness:1px;text-underline-offset:4px}
 <label>剖切深度<input type="range" id="cross" aria-label="剖切深度" value="0" min="0" max="100"><output id="depth">0%</output></label>
 </section>
 <section id="proof" hidden>
-<div class="tools"><button id="alt">换个角度</button><button id="left">旧版</button><button id="half">各半</button><button id="right">新版</button></div>
+<div class="tools"><select id="angle" aria-label="机位"></select><button id="pair">实机对照</button><button id="alt">换个角度</button><button id="left">旧版</button><button id="half">各半</button><button id="right">新版</button></div>
 <a id="open" target="_blank" rel="noopener">查看原图 ↗</a>
 </section>
 </figure></div>

@@ -12,7 +12,8 @@ const evidence=process.argv.includes('--evidence')
 const read=name=>JSON.parse(fs.readFileSync(path.join(art,name),'utf8'))
 const meta=read('placements.json'),manifest=read('materials.json')
 if(meta.source_model!=='GDUT-UE.glb')throw Error('Build the native source kit first')
-const fd=fs.openSync(path.join(art,'Library.glb'),'r')
+function library(file){
+const fd=fs.openSync(path.join(art,file),'r')
 function bytes(offset,size){
  const out=Buffer.alloc(size)
  if(fs.readSync(fd,out,0,size,offset)!==size)throw Error('Short asset read')
@@ -27,13 +28,18 @@ function attr(k){
  const b=bytes(28+size+(v.byteOffset||0)+(a.byteOffset||0),a.count*(a.type==='VEC3'?3:1)*Type.BYTES_PER_ELEMENT)
  return new Type(b.buffer,b.byteOffset,b.length/Type.BYTES_PER_ELEMENT)
 }
+return {doc,attr,close:()=>fs.closeSync(fd)}
+}
+const main=library('Library.glb'),trim=library('Precinct.glb'),addition=read('precinct.json')
+if(addition.sha256!==meta.sha256)throw Error('Different campus revisions')
 const views=[]
 function build(name,ref,alternate,description,objects,view,keep){
  const bins=[[],[]]
  let total=0
- for(const [id,xf] of objects){
+ for(const [id,xf,src=main] of objects){
+   const {doc,attr}=src
    for(const p of doc.meshes[id].primitives){
-     const plate=manifest[p.material].title==='沿街清玻璃'
+     const plate=src===main&&manifest[p.material].title==='沿街清玻璃'
      const pos=attr(p.attributes.POSITION),idx=attr(p.indices),tri=[],vert=[]
      const seen=new Map()
      for(let i=0;i<idx.length;i+=3){
@@ -95,6 +101,18 @@ const outer=(title,transform)=>meta.meshes.filter(m=>m.name.startsWith(title)).m
  const [a,b,c]=m.placements[0][1]
  return [m.id,(x,y,z)=>transform(x+a,y+b,z+c)]
 })
+// Use physical returns and paving. Background foliage and parked bikes are
+// omitted here to keep the wall and suspended components visible in section.
+function detail(names,xf){
+ return names.map(name=>{
+   const id=trim.doc.meshes.findIndex(m=>m.name===name)
+   const record=addition.objects.find(o=>o.name===name)
+   if(id<0||!record||record.poses.length!==1||record.poses[0].length!==3)throw Error('Expected one fixed part '+name)
+   const [a,b,c]=record.poses[0]
+   return [id,(x,h,y)=>xf(x+a,h+c,y+b),trim]
+ })
+}
+const libraryAxis=(x,h,y)=>[142.395-y,h,x-219.5],eastAxis=(x,h,y)=>[x-210,h,y+530]
 const lib='图书馆 · 校史馆 · 外廊与楼梯'
 build('图书馆侧梯','sideStair','gateL','东立面 · 南侧梯段',
  outer(lib,(x,h,y)=>[161.77-y,h,x-267.91]),
@@ -106,12 +124,12 @@ build('图书馆侧梯','sideStair','gateL','东立面 · 南侧梯段',
   return true
  })
 build('图书馆外廊','corner','cliff','四面外廊 · 转角挑空',
- outer(lib,(x,h,y)=>[142.395-y,h,x-219.5]),
+ [...outer(lib,libraryAxis),...detail(['BookReturn','ReadingSoffit','ReadingFloor'],libraryAxis)],
  {eye:[-102,49,116],at:[0,17,0]})
 build('东一弧廊','drum','eastone','东一食堂 · 南翼',
- outer('东一食堂 · 弧形南翼',(x,h,y)=>[x-210,h,y+530]),
+ [...outer('东一食堂 · 弧形南翼',eastAxis),...detail(['EastCurb','EastPaving','CopperLeader','DiningRoom','LandingRack'],eastAxis)],
  {eye:[61,21,52],at:[6,5,1]})
-fs.closeSync(fd)
+main.close();trim.close()
 const runtime=buildSync({entryPoints:[path.join(ROOT,'source/section_view.js')],bundle:true,
  minify:true,legalComments:'inline',write:false}).outputFiles[0].text
 const markup=fs.readFileSync(path.join(ROOT,'source/section_view.html'),'utf8')

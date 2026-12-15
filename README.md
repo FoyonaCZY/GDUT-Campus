@@ -4,6 +4,8 @@
 
 **[下载完整高精度地图和虚幻开发包](https://github.com/FoyonaCZY/GDUT-Campus/releases/latest)**　[导入与校验说明](docs/developer-map.md)
 
+- [南门](https://gdut.czy.ee/#view=南门&walk)的四座楼梯有独立的休息平台，步道与环湖石凳也已更新。虚幻版为室外场景单独制作了分段路缘、树池、排水槽、广场铺石和水边植物，常绿树沿用原树位并换用扫描树种。
+- 想先转动模型看结构，可以从发布页单独下载文件名以 `-sections.html` 结尾的查看器，保存后在桌面浏览器里打开。图书馆服务台、东一餐区和宿舍外廊的完整近景随虚幻开发包提供，网页版及静态整校 GLB 有简化。
 - 从近期版本下载增量包并解压。在新目录用 Python 3.11 以上运行 `python restore_map.py kit --download` 生成完整 UE 5.9 工程，或 `python restore_map.py scene --download` 生成整校 GLB。已有 v0.7.0 基础文件可离线复用，见[导入与校验说明](docs/developer-map.md)。
 - 从[图书馆侧梯](https://gdut.czy.ee/#view=图书馆侧梯&walk)和[东一弧廊](https://gdut.czy.ee/#view=东一弧廊&walk)看台阶高差、挑空与弧形幕墙。[教三走廊](https://gdut.czy.ee/#view=教三走廊&walk)和[东一栋外廊](https://gdut.czy.ee/#view=东一栋外廊&walk)可以近看窗洞和室内陈设。开发包提供[可旋转的建筑剖面](docs/developer-map.md#实体窗墙与建筑剖面)。
 - 东二外梯、东二②号门和西四店门可从虚幻启动器的近景页直达。网页可从[东二食堂](https://gdut.czy.ee/#view=东二食堂&walk)和[西四食堂](https://gdut.czy.ee/#view=西四食堂&walk)进入。

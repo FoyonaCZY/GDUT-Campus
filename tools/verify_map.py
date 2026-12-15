@@ -98,6 +98,43 @@ def validate(root,model=None):
                     'Unknown building used as anchor')
             required={'东二食堂','东二 · 玻璃门与弧廊','东区服务中心','东区商业中心 · 檐廊与店招'}
             require(required<={m['name'] for m in art_index['meshes']},'Missing public rooms')
+    if 'Unreal/GDUTWalk/Tools/Precinct.py' in files:
+        import math
+        require('Unreal/GDUTWalk/Tools/CollisionRuns.py' in files,'Missing physics compiler')
+        extra=gltf(art/'Precinct.glb')
+        manifest=json.loads((art/'precinct.json').read_bytes())
+        require(manifest['sha256']==art_index['sha256'],'Precinct placements are for another campus')
+        require(not extra.get('images'),'Unexpected image in geometry pass')
+        catalog={m['name']:m for m in manifest['objects']}
+        require(len(catalog)==len(manifest['objects']),'Duplicate precinct key')
+        geometry={m['name']:m for m in extra['meshes']}
+        require(set(geometry)=={n for n,rec in catalog.items() if rec['finish'] not in ('Cycle','Source')},
+                'Missing precinct mesh or placement')
+        require({'Camellia','EastCurb','EastPaving','BookReturn','ReaderService','CorridorLight',
+                 'LandingRack','DiningRoom','ReadingFloor'}<=set(geometry),'Incomplete street geometry')
+        for name,piece in catalog.items():
+            require(piece['poses'] and all(len(row) in (3,4,7) and all(math.isfinite(v) for v in row)
+                   for row in piece['poses']),'Invalid local placement for '+name)
+            if piece['finish']=='Source':
+                require(0<=piece['source']<len(art_index['meshes']),'Missing landscape asset')
+                continue
+            if piece['finish']=='Cycle':
+                require(name in names,'Missing local cycle mesh')
+                continue
+            triangles=sum(extra['accessors'][p['indices']]['count']//3 for p in geometry[name]['primitives'])
+            require(triangles==piece['triangles'] and triangles>0,'Triangle count differs for '+name)
+        require({k for k,piece in catalog.items() if piece['collision'] and piece['finish']!='Source'}
+                =={'BookReturn','ReaderService','LandingRack','EastCurb'},'Unexpected blocking objects')
+        if 'hidden' in manifest:
+            retired=[art_index['meshes'][i] for i in manifest['hidden']]
+            roots=[tuple(v[1])for a in retired if a['name'].startswith('乔木原型')for v in a['placements']]
+            original=sorted((x,y,z)for x,z,y in roots)
+            trunks=sorted(tuple(row[:3])for name,m in catalog.items()if name.startswith('Trunk')for row in m['poses'])
+            require(original==trunks,'Tree roots changed during the canopy replacement')
+            for i in range(3):
+                require(catalog['Trunk'+str(i)]['poses']==catalog['Crown'+str(i)]['poses'],'Detached tree crown')
+            require(len(catalog['StairLip']['poses'])==136 and len(catalog['GateTreeBase']['poses'])==4,
+                    'Missing plaza hardware')
     library=gltf(art/'Library.glb')
     meshes=art_index['meshes']
     require(len(meshes)==expected['meshes']==len(library['meshes'])-1,'Inconsistent mesh count')

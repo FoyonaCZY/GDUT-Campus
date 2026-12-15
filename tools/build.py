@@ -54,6 +54,8 @@ def main(target):
         py('check_source')
         run('node','tools/closeup.mjs')
         run('node','tools/street_anchors.mjs')
+        run(sys.executable,'tools/precinct/surface_runs.py')
+        run('node','tools/precinct/build.mjs')
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser()
