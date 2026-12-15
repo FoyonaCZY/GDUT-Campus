@@ -108,7 +108,8 @@ def dining_lights(level):
         for k,v in [('source_width',width*100.),('source_height',height*100.),
                     ('attenuation_radius',radius*100.),('cast_shadows',False),
                     ('max_draw_distance',4600.),('max_distance_fade_range',1150.),
-                    ('specular_scale',.125)]:
+                    ('specular_scale',.087),('volumetric_scattering_intensity',0.),
+                    ('indirect_lighting_intensity',.55)]:
             c.set_editor_property(k,v)
         c.set_intensity(power*scale)
     for i,depth in enumerate([1.48,5.26,8.96,12.6,16.23]):
@@ -142,8 +143,9 @@ def terrace_lights(level):
         c=actor.get_component_by_class(u.RectLightComponent)
         c.set_mobility(u.ComponentMobility.MOVABLE)
         c.set_light_color(u.LinearColor(*tint,1.))
-        c.set_intensity(power*(.044 if level.endswith('Evening') else .073))
-        for field,value in [('source_width',float(size)),('source_height',32.),('attenuation_radius',532.),('cast_shadows',False)]:
+        c.set_intensity(power*(.036 if level.endswith('Evening') else .059))
+        for field,value in [('max_draw_distance',3800.),('max_distance_fade_range',990.),
+                            ('volumetric_scattering_intensity',0.),('source_width',float(size)),('source_height',32.),('attenuation_radius',532.),('cast_shadows',False)]:
             c.set_editor_property(field,value)
 
 
@@ -190,6 +192,14 @@ def add_group(name,rows,mesh,group):
     a=actors.spawn_actor_from_class(group,u.Vector(0,0,0))
     a.set_actor_label(prefix+name)
     a.set_folder_path('GDUT/22 Street details')
+    # The solid walls, slabs and full-size building shells already contribute
+    # to the global distance field. Skip their duplicate thin trim in Lumen
+    # while preserving raster coverage, specular response and cast shadows.
+    if name in facades or name.startswith(('LeafDrift','StreetFlange','PathFlange','StreetGrate')):
+        a.get_component_by_class(u.HierarchicalInstancedStaticMeshComponent).set_editor_property(
+            'affect_distance_field_lighting',False)
+    # A property edit on BP_Grove can recreate its component. Reacquire
+    # the live component before applying the mesh, transforms and distances.
     c=a.get_component_by_class(u.HierarchicalInstancedStaticMeshComponent)
     c.set_static_mesh(mesh)
     c.set_collision_profile_name('NoCollision')
@@ -202,7 +212,9 @@ def add_group(name,rows,mesh,group):
         c.set_cast_shadow(False)
     if name in ('ClothesLine','HangingLinen','GalleryTray','WashBasin'):c.set_cull_distances(3500,5500)
     if name=='CondenserFace':c.set_cull_distances(2350,3800)
-    if name in ('SlabDrip','PierReturn'):c.set_cull_distances(4700,7200)
+    if name in ('SlabDrip','PierReturn'):c.set_cull_distances(4300,6700)
+    if name in ('ClassVent','DormVent','RainElbow','GalleryTray'):
+        c.set_cull_distances(3250,5100)
     if name in dining:c.set_cull_distances(13500,18200)
     if name.startswith('Leaf') or name=='StreetGrate':c.set_cast_shadow(False)
     c.add_instances(rows,False,True,False)

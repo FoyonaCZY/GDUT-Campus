@@ -2,6 +2,7 @@
 // structure. No private footage or extracted product textures are required.
 import * as T from 'three'
 import {finish} from '../source/precision.js'
+import {servingTrays} from './serving_trays.mjs'
 
 const {sin,cos,PI}=Math
 const steel=0xadb7be,graphite=0x30363a,dark=0x131c20,frost=0xeae6db
@@ -118,8 +119,7 @@ function counter(k){
      }
    }
  }
- let seed=240916
- const random=()=>{seed=48271*seed%2147483647;return seed/2147483647}
+ servingTrays(k)
  for(let j=0;j<3;j++){
    const y=(j-1)*5.41
    softPanel(k,[-18.059,y,2.728],[.158,5.162,.021],0xffdfab,2.06)
@@ -132,18 +132,6 @@ function counter(k){
      for(const s of [-1,1]){
        rod([x-.194,v+.222*s,z],[x+.194,v+.222*s,z],.011,steel,.011,7)
        rod([x+.194*s,v-.222,z],[x+.194*s,v+.222,z],.011,steel,.011,7)
-     }
-     const palette=[[0xc98e4c,0xd59b57,0x834b23],[0x456725,0x8fbc41,0x6c8129],
-       [0xe9dcbe,0xded5c5,0xf7ebde],[0xa34519,0xc44615,0x73291c]][(j+i)%4]
-     for(let q=0;q<38;q++){
-       const u=random()-.5,w=random()-.5
-       const g=new T.IcosahedronGeometry(1,0)
-       const r=.032+.027*random()
-       g.scale(r,.044,.017+.042*random())
-       g.rotateZ(random()*PI)
-       g.setAttribute('uv',new T.Float32BufferAttribute(new Float32Array(g.attributes.position.count*2),2))
-       k.paint(g,palette[q%3],[x+u*.276,v+w*.353,z+.012+(.051-.147*(u*u+w*w))])
-       finish(g,.38,.014)
      }
      rod([x+.016,v-.062,z+.049],[x-.26,v+.124,z+.189],.009,steel,.015,9)
      lathe(k,x+.016,v-.062,z+.029,[[.0,.0],[.045,.016],[.066,.046],[.069,.048],[.065,.05],[.036,.025],[.0,.012]],steel,.24,.831,18)

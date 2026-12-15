@@ -4,6 +4,7 @@ import {Scene,Vector3} from 'three'
 import {kit} from '../source/cycles.js'
 import {galleryMeshes,galleryKinds} from '../source/gallery_profiles.js'
 import {diningLayer} from '../source/dining_layer.js'
+import {servingTrays} from '../tools/serving_trays.mjs'
 import {sites} from '../tools/dining_forms.mjs'
 import gallery from '../tools/gallery.cjs'
 import codec from '../source/profile_codec.cjs'
@@ -108,4 +109,38 @@ test('Dining details are local and cached, with no mobile allocation or global v
  update(eye.set(100,160,200))
  assert.equal(scene.children.filter(m=>m.visible).length,0)
  for(const m of scene.children){m.geometry.dispose();m.material.dispose()}
+})
+
+test('Native meals fit all 27 serving pans and the four dining tables in one indexed draw',()=>{
+ const k=kit(true)
+ servingTrays(k)
+ k.finish('trays')
+ assert.equal(k.parts.children.length,1)
+ const m=k.parts.children[0],geometry=m.geometry
+ for(const a of Object.values(geometry.attributes))assert.ok(a.array.every(Number.isFinite))
+ const pos=geometry.attributes.position,covered=new Map()
+ const tables=[[2.62,3.25],[2.62,14.09],[-2.62,8.67],[-5.86,11.38]]
+ const populated=new Set()
+ for(let i=0;i<pos.count;i++){
+   const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i)
+   if(x< -18){
+     const station=Math.round(y/5.41),column=Math.round((y-station*5.41+2.097)/.514)
+     assert.ok(Math.abs(x+18.57)<.195&&Math.abs(y-5.41*station+2.097-column*.514)<.221)
+     // Rounded ingredients may dip into the pan by the radius of the
+     // rolled rim. Reject floating servings or anything below that lip.
+     assert.ok(z>1.686-.011&&z<1.828)
+     const key=station+'/'+column,[low,high]=covered.get(key)??[Infinity,-Infinity]
+     covered.set(key,[Math.min(low,z),Math.max(high,z)])
+   }else{
+     const t=tables.findIndex(([u,v])=>Math.abs(x-(.319-v))<.155&&Math.abs(y-(u-.302))<.205)
+     assert.ok(t>=0&&z>1.438&&z<1.58)
+     populated.add(t)
+   }
+ }
+ assert.equal(covered.size,27)
+ for(const [low,high] of covered.values())assert.ok(low<=1.697&&high>1.71)
+ assert.equal(populated.size,4)
+ assert.ok(geometry.index.count/3<250000)
+ geometry.dispose()
+ m.material.dispose()
 })

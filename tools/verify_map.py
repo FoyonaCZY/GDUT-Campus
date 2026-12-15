@@ -63,7 +63,8 @@ def validate(root,model=None):
                      'LabRecess','PleatedDrape','StudyCurtain','GalleryTray'}
             used={p[0] for p in anchors['placements']}
             require(gallery<=names and gallery<=used,'Missing gallery components')
-            require('source/window_depth.hlsl' in files and 'tools/canteen_equipment.mjs' in files,
+            require('source/window_depth.hlsl' in files and 'tools/canteen_equipment.mjs' in files and
+                    'tools/serving_trays.mjs' in files,
                     'Missing material or interior dependency')
             require(len(anchors['profileMeshes'])==len(set(anchors['profileMeshes'])),'Duplicated building id')
             require(all(i in range(len(art_index['meshes'])) for i in anchors['profileMeshes']),
