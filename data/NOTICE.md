@@ -11,3 +11,7 @@ Surrounding scenery contains modified data from [OpenStreetMap contributors](htt
 ## 人物来源
 
 面部、手和四肢的基础几何来自 [MakeHuman Community HM08](https://github.com/makehumancommunity/makehuman/tree/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data)，皮肤色彩采样自 [MakeHuman 系统素材包](https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html)。两者按 [CC0](https://github.com/makehumancommunity/makehuman/blob/master/LICENSE.ASSETS.md) 适配。发型、花饰、校服、步行与骑行姿态在项目中生成。没有使用真人照片做皮肤贴图。
+
+## 餐饮和建筑细节
+
+饮品与餐食展示使用本项目生成的九宫格商品图和独立的矢量文字。店铺名称用于标示参照地点。餐厅深处、商业中心内部、室内陈设及部分窗景按校园环境补建。菜单、档口布置和营业状况不代表现场信息。原始实拍、个人信息和可扫描的支付码均未随项目分发。

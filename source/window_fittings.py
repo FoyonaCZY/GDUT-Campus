@@ -1,5 +1,8 @@
 """Near window profiles in metres. Horizontal scaling follows each CAD bay."""
 
+from functools import lru_cache
+from math import sin, cos, pi
+
 SASH='788384'
 GASKET='4a5659'
 CAP='d7d3c5'
@@ -105,3 +108,30 @@ def drain_head(m):
     m.rod((0,0,.22),(0,.081,.114),.069,'969c92',7)
     m.rod((0,.079,.117),(0,.231,.072),.069,'a9aca4',7)
     m.rod((0,.23,.072),(0,.24,.069),.052,'3f4c48',7)
+
+
+# A shared prototype per dyed fabric. The softened edge closes under the rod
+# and both suspension straps connect to the new underside of the slab.
+@lru_cache
+def linen(colour):
+    def build(m):
+        for x in (-.408,.408):
+            m.pole(x,0.,2.389,.009,.561,'7d8585',7)
+            m.pole(x,0.,2.90,.037,.044,'848985',10)
+        m.rod((-.436,0.,2.411),(.436,0.,2.411),.016,'9b9a96',10)
+        for x in (-.271,.256):
+            m.rod((x,-.02,2.372),(x,.031,2.469),.009,'9e8660',7)
+        def point(i,j):
+            t=i/27
+            f=j/12
+            d=abs(2*f-1)
+            x=(t-.5)*(.671+.027*d)
+            y=.024*cos(f*pi)+d*(.029*sin(25*t+f)+.012*sin(45*t))
+            z=2.438-d*((.832 if f<.5 else .604)+.027*sin(6*t)+.014*cos(15*t))
+            return (x,y,z)
+        for i in range(27):
+            for j in range(12):
+                face=[point(i,j),point(i+1,j),point(i+1,j+1),point(i,j+1)]
+                m.face(face,colour if j not in (0,11) else 'd0cebf','fabric')
+    build.__name__='linen_'+colour
+    return build

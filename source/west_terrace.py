@@ -27,7 +27,7 @@ def north_drinks(m,d,z):
     f.block(0,-3.114,.061,4.48,.717,.862,'a33931',True)
     f.block(0,-3.11,.923,4.52,.781,.078,'e0dbca',mat='ceramic')
     for j in range(4):
-        f.poster(-1.707+j*1.134,-3.519,1.334,1.081,.588,'display','fff5e2',.242,j*.246)
+        f.menu(-1.707+j*1.134,-3.519,1.334,1.081,.588,(2,1,5,4)[j],border=False)
     for s in (-1,1):
         f.block(s*2.697,-1.788,.018,.092,3.641,2.872,'a8927b',True)
         m.wall(f.p(.904*s,.075),f.p(.745*s,.923),z+.534,2.104,'a4c1c6','shop_glass')
@@ -40,7 +40,15 @@ def north_drinks(m,d,z):
     f.block(0,-1.568,2.267,5.626,3.484,.199,'c3b8a1',True)
     f.block(0,.306,2.292,5.561,.284,.828,'c51826',True,mat='暖红墙')
     label(f,'蜜雪冰城',.331,2.442,3.538,.533,'f9f8eb',.493)
-    f.rod((-1.943,.445,2.716),(-1.943,.503,2.716),.268,'fff2db',22)
+    # Printed winter emblem on the face, and on the two-sided blade.
+    from menu_boards import snow,lettering
+    snow(f,-1.943,.497,2.699,.583)
+    f.block(2.615,.389,1.576,.129,.449,.444,'f2ebe0')
+    f.block(2.615,.39,1.589,.141,.43,.419,'bd1927')
+    for x,side in [(2.537,EAST),(2.693,WEST)]:
+        blade=Front(m,d,*f.p(x,.392),side,f.h)
+        snow(blade,0.,.006,1.85,.258)
+        lettering(blade,'蜜雪冰城',0.,.015,1.628,.319,.066,'fff8eb')
     for x1 in (-2.737,-1.825,-.904,.904,1.825,2.737):
         f.block(x1,.025,.049,.058,.108,2.223,'746963',mat='extrusion')
     f.pane(-1.787,.026,.082,1.712,2.16)
@@ -51,11 +59,21 @@ def north_drinks(m,d,z):
         f.block(x1,-.539,.857,1.649,.697,.079,'dbcaba',mat='ceramic')
         f.fit(fittings.payment,x1+.278,-.473,.938)
         for i in range(3):f.fit(fittings.tea,x1-.491+i*.132,-.424,.94)
-        f.poster(x1,-1.009,1.356,1.417,.606,'display','faebcf',.483)
+        for j in range(3):
+            f.menu(x1+(j-1)*.494,-.926,1.346,.465,.638,((3,1,2) if x1<0 else (4,0,5))[j])
+        # The base of the glazed counter carries a wide backlit strip.
+        f.menu(x1,-.201,.23,1.439,.534,3 if x1<0 else 1)
+        for j in range(4):
+            f.block(x1+(j-1.5)*.494,-.938,1.324,.013,.018,.682,'534338')
         f.glow(x1,.071,2.218,1.243,.074,.047,False)
     f.block(0,.066,2.184,5.541,.079,.051,'6a615e')
     f.block(2.373,.252,.079,.671,.451,.055,'515451')
-    f.info(2.373,.381,.116,.612,1.139,'b74436','dfd294')
+    f.block(2.373,.367,.116,.651,.057,1.18,'312e2b')
+    f.menu(2.373,.401,.139,.612,1.139,4)
+    f.block(-2.17,.195,.057,.678,.105,1.395,'212528')
+    f.menu(-2.17,.265,.082,.633,1.337,1)
+    for s in (-1,1):
+        f.rod((-2.17+s*.252,-.027,.012),(-2.17+s*.252,.195,1.26),.017,'333939',10)
     # Paired glass return and illuminated entrance menu pole.
     f=Front(m,d,-935.944,-392.517,EAST,z)
     f.block(0,-.217,.137,4.693,.313,3.145,'41484b',True)
@@ -67,7 +85,8 @@ def north_drinks(m,d,z):
         f.block(.024,.03,z1,4.601,.053,.074,'3c484b',mat='extrusion')
     f.fixture(1.51,.674,3.066,False)
     f.block(-1.732,.244,.083,.46,.546,.081,'5a534d')
-    f.info(-1.733,.264,.19,.536,1.112,'a4463c','cda54e')
+    f.block(-1.733,.248,.179,.581,.053,1.147,'2d3332')
+    f.menu(-1.733,.283,.19,.536,1.112,0)
 
 # Longitudinal grade from the three bollards up to the glass shop.
 EAST_FOOT=-924.243

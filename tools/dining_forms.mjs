@@ -74,17 +74,13 @@ function coffee(k){
    for(let j=0;j<5;j++)box([-3.439-j*1.375,-.347,z],[1.358,.035,.043],frame)
  }
 
- // Pavement board at the pillar, on the landing rather than the steps.
- box([2.17,.201,.738],[.665,.098,1.367],frame,.014)
- box([2.17,.258,.746],[.626,.038,1.312],0x1570b7,.004)
- for(let j=0;j<3;j++){
-   const x=1.971+j*.19
-   rod([x,.289,.372],[x,.289,.665],.071,[0x5c2c1e,0xf6e5c1,0xf0bc41][j],.085,15)
-   rod([x,.289,.665],[x,.289,.68],.091,white)
+ // Mitred return and rubber feet of the pavement display.
+ for(const s of sides){
+   box([2.17+s*.333,.218,.751],[.018,.107,1.394],frame,.004)
+   rod([2.17+s*.243,.184,.061],[2.17+s*.243,.297,.019],.014,steel,.015,10)
  }
- for(const [z,w] of [[1.252,.51],[1.124,.381],[1,.442],[.857,.486]])box([2.18,.282,z],[w,.007,.051],white)
 }
-function eastOne(k){
+function eastOne(k,native=true){
  const {rod,box}=k
  const a=-1.523,b=.78,R=13.85
  // Continuous curved lintels, ribbon windows and rolled balcony returns.
@@ -113,25 +109,37 @@ function eastOne(k){
  },0xb92825)
  const t=-1.216
  block(k,[15.786*cos(t),15.786*sin(t),5.27],[.292,1.416,1.71],white,t)
+ for(const s of sides){
+   block(k,[15.936*cos(t)-s*.564*sin(t),15.936*sin(t)+s*.564*cos(t),5.72],[.018,.171,.678],0xc3282c,t)
+ }
+ for(const z of [4.691,5.828])block(k,[15.632*cos(t),15.632*sin(t),z],[.363,1.184,.057],frame,t)
  printMark(k,'KFC',(u,v)=>[15.95*cos(t)-1.154*(u-.5)*sin(t),15.95*sin(t)+1.154*(u-.5)*cos(t),5.024+v*.491],0xc92b29)
- for(let j=0;j<19;j++)arc(k,R+.309,a,b,.266+j*.1,.021,.009,0xa29584)
+ if(native)for(let j=0;j<19;j++)arc(k,R+.309,a,b,.266+j*.1,.021,.009,0xa29584)
  // A narrow curved planting trough, clear of the ground-floor entrance.
  arc(k,14.44,-1.39,-.24,1.026,.736,1.866,cream)
  arc(k,14.44,-1.39,-.24,1.988,.799,.093,white)
  arc(k,14.427,-1.39,-.24,2.04,.64,.042,0x54412e)
+ if(native){
+   // Carry the porcelain grid around the curved planter visible below KFC.
+   for(let i=0;i<10;i++)arc(k,14.813,-1.39,-.24,.218+.181*i,.014,.01,0x998e7e)
+   for(let i=0;i<94;i++){
+     const t=-1.39+i*1.15/94
+     rod([14.812*cos(t),14.812*sin(t),.124],[14.812*cos(t),14.812*sin(t),1.941],.005,0xa09786,.005,4)
+   }
+ }
  let state=897
  const rand=()=>{state=state*16807%2147483647;return state/2147483647}
  for(const col of [0x456721,0x658440,0x374f26,0x858e2d]){
    const points=[],faces=[]
-   for(let i=0;i<490;i++){
+   for(let i=0;i<(native?490:39);i++){
      const a=-1.38+1.132*rand(),r=14.416+.41*(rand()-.5)
      const height=(.18+.359*(.5+.5*cos(a*43)))*(.55+.47*rand())
      const x=r*cos(a),y=r*sin(a),slope=.18*(rand()-.5)
-     rod([x,y,2.04],[x+slope,y,2.04+height],.006,0x46522a,.002,4)
+     if(native)rod([x,y,2.04],[x+slope,y,2.04+height],.006,0x46522a,.002,4)
      for(let j=0;j<9;j++){
        const u=rand()*6.283,c=cos(u),s=sin(u),f=.07+j*.11
        const X=x+slope*f,Y=y,Z=2.04+height*f
-       const l=.063+.084*rand(),w=.015+.031*rand(),p=points.length/3
+       const l=(.063+.084*rand())*(native?1:1.93),w=(.015+.031*rand())*(native?1:2.38),p=points.length/3
        points.push(X,Y,Z,X+c*l*.5-s*w,Y+s*l*.5+c*w,Z+.041,
          X+c*l*.54,Y+s*l*.54,Z+.032,X+c*l*.5+s*w,Y+s*l*.5-c*w,Z+.042,
          X+c*l,Y+s*l,Z+.062-l*.27)
@@ -143,7 +151,7 @@ function eastOne(k){
    g.setAttribute('uv',new T.Float32BufferAttribute(new Float32Array(points.length/3*2),2))
    g.setIndex(faces);g.computeVertexNormals();k.paint(g,col)
  }
- for(let j=0;j<156;j++){
+ if(native)for(let j=0;j<156;j++){
    const t=a+(b-a)*j/156
    rod([(R+.304)*cos(t),(R+.304)*sin(t),.181],[(R+.304)*cos(t),(R+.304)*sin(t),1.997],.0045,0x968d81,.0045,4)
  }
@@ -185,12 +193,10 @@ function second(k){
    }
    for(let j=0;j<2;j++){
      const y=s*(5.38+j*.807)
-     box([.574,y,1.306],[.109,.751,2.144],frame,.042)
-     box([.644,y,1.364],[.031,.69,1.901],j?0xe7cfaa:0xa43735,.008)
-     for(let r=0;r<5;r++)box([.667,y,2.115-r*.103],[.011,.515-r*.027,.023],j?red:white)
-     rod([.665,y,1.08],[.683,y,1.08],.293,white,.29,34)
-     rod([.683,y,1.08],[.694,y,1.08],.262,0xaf6131,.26,32)
-     for(const h of sides)box([.572,y+h*.322,.214],[.577,.066,.089],frame,.006)
+     for(const d of [-1,1]){
+       box([.673,y+d*.353,1.338],[.035,.019,1.938],steel,.005)
+       rod([.654,y+d*.352,.181],[.654,y+d*.352,.425],.017,steel,.017,10)
+     }
    }
  }
  for(const w of [9.31,7.741])box([1.138,0,3.539],[.053,w,.052],0xefbd8d,.01)
@@ -227,68 +233,33 @@ function flight(k){
 }
 
 function market(k){
- const {box,rod}=k
- // The measured centre projects roughly a metre beyond the two wings.
- for(const h of sides){
-   const x=h*11.525
-   for(const z of [2.206,6.252]){
-     box([x,.787,z],[12.799,.121,3.897],0xc2beb0)
-     box([x,.688,z],[7.219,.111,1.73],frame)
-     for(let i=0;i<5;i++)block(k,[x+(i-2)*1.397,.614,z],[1.348,.078,1.623],
-       z>4&&h>0?0x857547:glass,0,.328)
-     for(let i=0;i<57;i++)box([x-6.216+i*.222,.719,z+1.492],[.008,.009,.894],0x999689)
-   }
-   for(const z of [4.241,8.473]){
-     box([x,-.253,z],[12.987,2.957,.543],cream)
-     for(const r of [.44,.711,1.017])trim(k,[x-6.458,-1.651],[x+6.458,-1.651],z+r,white)
-     for(let j=0;j<7;j++)rod([x-6.41+j*2.139,-1.651,z+.231],[x-6.41+j*2.139,-1.651,z+1.056],.043,white)
-   }
-   const y=-1.946
-   box([4.726*h,y,2.037],[.686,.735,3.877],0xcd8b13,.029)
-   rod([h*6.03,.34,.189],[h*6.03,.34,7.94],.071,0x9e4235)
-   rod([h*15.82,.46,.189],[h*15.82,.46,8.104],.086,white)
-   for(const z of [.45,2.82,5.1,7.497])rod([h*6.03,.34,z],[h*6.03,.34,z+.113],.087,0x853835)
- }
- // Existing shell remains the backdrop. Nothing obstructs the actual path.
+ // The shared mesh owns the stair, balcony, commercial signs and posts.
+ // These are the curved pipe returns, grilles and vending machine hardware.
+ const {box,rod,tube}=k
  for(const side of sides){
-   for(const z of [4.577,4.853,5.162])trim(k,[side*4.982,-2.318],[side*4.982,-1.612],z,white)
-   box([side*4.94,-.917,2.027],[.172,2.159,3.866],0x947346)
+   const x=side*6.07
+   for(const z of [1.123,4.847]){
+     tube([[x,.85,z+.175],[x,.85,z+.043],[x-side*.061,.85,z],[x-side*.487,.85,z],
+        [x-side*.559,.932,z],[x-side*.559,1.102,z]],.04,0x9c4842,19,10)
+     for(const h of [.092,.429])
+       rod([x-h*side,.85,z],[x-(h+.053)*side,.85,z],.052,steel,.052,10)
+   }
+   for(let j=0;j<79;j++){
+     const a=side*(5.24+j*.157)
+     for(const h of [.695,3.377,5.087,7.55])
+       box([a,1.017,h],[.012,.021,.597],0xa9a799)
+   }
+   for(const z of [4.54,8.755]){
+     for(let n=0;n<8;n++){
+       const a=side*(5.141+12.656*n/7)
+       rod([a,-1.632,z-.032],[a,-1.632,z+.023],.076,0xaea894,.058,12)
+     }
+   }
  }
- box([0,-.794,4.169],[10.19,3.216,.511],cream)
- box([0,-2.429,3.862],[10.155,.211,1.113],0xd19419,.041)
- sign(k,'东区商业中心',0,-2.557,3.848,8.15,.755,white,true)
- // A dogleg flight within the central recess. Each tread bears on the
- // inclined stringer. The upper return disappears behind the fascia.
- box([0,-.23,1.892],[8.937,.08,3.574],0x716964)
- box([-.553,-.295,2.117],[5.981,.072,3.576],0x45423e)
- box([-.53,-.48,1.915],[5.907,.753,.154],0x999792,.016)
- const post=(x,y,z)=>rod([x,y,z],[x,y,z+.897],.018,steel,.018,9)
- for(let i=0;i<10;i++){
-   const y=-2.74+.208*i,z=.305+.184*i
-   box([1.061,y,z-.069],[2.586,.22,.138],0x827e78,.005)
-   box([1.061,y-.09,z+.001],[2.578,.033,.009],0xb4b1a9)
-   box([1.061,y+.098,z-.194],[2.578,.039,.118],0x706c65)
-   if(i%2===0)for(const h of [-.203,2.326])post(h,y,z)
- }
- for(const x of [-.202,2.326]){
-   for(const d of [.34,.62,.914])
-     rod([x,-2.775,.289+d],[x,-.774,2.044+d],d>.8?.026:.011,steel)
-   rod([x,-2.74,.15],[x,-.844,1.784],.09,0x8e8980)
- }
- for(let i=0;i<10;i++){
-   const x=-.269-i*.258,z=2.052+i*.184
-   box([x,-.548,z-.067],[.271,.554,.134],0x958e84,.007)
-   box([x+.118,-.548,z-.094],[.034,.55,.211],0x87817b)
-   if(i%2===0)post(x,-.831,z)
- }
- for(const dz of [.313,.593,.909])rod([-.182,-.83,1.998+dz],[-2.691,-.83,3.817+dz],.016,steel)
- box([-3.554,-.324,1.381],[1.027,.173,2.505],frame,.014)
- box([-3.557,-.418,1.396],[.898,.028,2.385],0x4d5555)
- box([-3.887,-.462,1.348],[.036,.044,.426],steel,.008)
- box([3.508,-.536,1.165],[1.181,.619,2.059],0x912939,.034)
- for(let i=0;i<4;i++){
-   box([3.507,-.85,1.801-.327*i],[.887,.027,.186],0xb96d5e)
-   for(let j=0;j<5;j++)box([3.21+j*.147,-.872,1.8-.327*i],[.066,.008,.144],white)
+ box([3.56,.072,.477],[.692,.026,.034],0x272c2e,.004)
+ for(let j=0;j<6;j++){
+   const x=3.18+j*.154
+   rod([x,.092,.519],[x,.059,.519],.019,steel,.019,12)
  }
  // Painted concrete stops immediately in front of the commercial centre.
  for(const x of [-15.6,-10.7,-5.2,5.2,10.6,15.7]){
@@ -300,18 +271,8 @@ function market(k){
    }
  }
 
- for(const z of [4.725,5.015,5.304,8.956,9.261,9.52])trim(k,[-5.073,-2.305],[5.073,-2.305],z,white)
- for(let j=0;j<=5;j++)rod([-5.05+2.021*j,-2.305,4.476],[-5.05+2.021*j,-2.305,5.342],.044,white)
- box([0,-.684,8.518],[10.163,3.263,.421],cream)
- const shops=[[-10.32,5.933,'飞达眼镜  101 快印',0x1e608b],[-5.308,3.921,'图文广告',0xa54848],[-1.295,3.891,'布克造型',0x2d6393],
-   [2.824,4.07,'电脑手机维修中心',0xa52a32],[11.391,12.857,'SUNSHINE  西亚兴安生活超市',0xb77d42]]
- for(const [x,w,name,c] of shops){
-   const y=Math.abs(x)>6?-1.866:-2.423
-   box([x,y,8.159],[w,.263,.971],white,.018)
-   box([x,y-.132,8.159],[w-.076,.038,.874],c)
-   sign(k,name,x,y-.17,8.164,w*.897,.521,white,true)
- }
 }
-export function addFacades(make){
- for(const [name,build] of Object.entries({CoffeeCorner:coffee,EastArcade:eastOne,EastTwoDoor:second,EastTwoFlight:flight,EastMarket:market}))make(name,build)
+export function addFacades(make,native=true){
+ const parts={CoffeeCorner:coffee,EastArcade:k=>eastOne(k,native),EastTwoDoor:second,EastTwoFlight:flight,EastMarket:market}
+ for(const [name,build] of Object.entries(parts))make(name,build)
 }

@@ -134,6 +134,8 @@ def stair_sector(a,b,inside,outside):
 
 
 def east(m,g):
+    from frontage import prepare
+    prepare()
     register(g)
     under,roof=EAST_FLOOR-.48,10.64
     outline=east_plan(g,RADIUS-.59)
@@ -170,15 +172,17 @@ def east(m,g):
     # Separate the entry reveal from the window returns. Leave the central
     # double doors open, with a floor behind them instead of a painted wall.
     sy=-345.54
-    m.prism(rect(-38.42,sy-4.89,-31.22,sy+4.89),.056,.566,'938d81','d2ccc3')
+    from dining_room import envelope
+    from street_surfaces import prepare as prepare_floor
+    prepare_floor()
+    envelope(m,sy)
     for s in (-1,1):
         yy=sy+s*4.75
         m.beam((-38.45,yy),(circle_at(yy,RADIUS-.59),yy),.17,.162,under-.17,CREAM)
         m.beam((circle_at(yy,RADIUS-.59),yy),(-31.25,yy),.16,.121,under-.16,'938b7d')
-        m.wall((-32.04,sy+min(s*1.63,s*4.75)),(-32.04,sy+max(s*1.63,s*4.75)),.622,2.88,'9caeb2','glazing',.21,.5)
+        m.wall((-32.04,sy+min(s*1.63,s*4.75)),(-32.04,sy+max(s*1.63,s*4.75)),.622,2.88,'a2b7b8','shop_glass')
         for delta in [1.63,2.92,4.64]:
             m.box(-32.005,sy+s*delta,.622,.126,.089,2.923,FRAME)
-    m.wall((-38.42,sy-4.8),(-38.42,sy+4.8),.622,under-.622,'d5cbbb','clad',3,1)
     m.box(-31.772,sy,3.521,1.136,9.62,under-3.521,'5e4839')
     for i in range(3):
         m.box(-30.27-.38*i,sy,.102,.382,9.58,.208+.156*i,'949284','d1cbbf')

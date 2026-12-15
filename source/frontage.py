@@ -47,28 +47,10 @@ def prepare():
             d.rectangle((v,y+81,v+28,y+87),'#f6e2ad')
             d.rectangle((v+1,y+81,v+8,y+86),'#b75238')
     stock.save(folder/'retail.jpg',quality=92)
-    card=Image.new('RGB',(1024,512),'#ded9bd')
-    d=ImageDraw.Draw(card)
-    for i in range(4):
-        x=i*256
-        bg=['#344f51','#904433','#e0cba3','#6b8b7d'][i]
-        d.rectangle((x,0,x+255,511),bg)
-        fg='#fff5d6' if i!=2 else '#634928'
-        d.rectangle((x+18,24,x+193,39),fg)
-        d.line((x+16,63,x+232,63),fg,2)
-        for n in range(2):
-            cx=x+85+77*n
-            d.ellipse((cx-46,255,cx+45,282),'#5a483b')
-            d.polygon([(cx-45,111+n*29),(cx+44,111+n*29),(cx+32,267),(cx-33,267)],fill=rng.choice(['#c79552','#f5ddac','#c37c53']))
-            d.rounded_rectangle((cx-46,101+n*29,cx+46,114+n*29),radius=6,fill='#f6e8cb')
-            d.ellipse((cx-20,161+n*14,cx+20,203+n*14),'#792e24')
-            d.line((cx-5,110+n*32,cx+11,83+n*16),fg,5)
-        for j in range(6):
-            v=314+j*24
-            d.rectangle((x+26,v,x+rng.randrange(105,164),v+6),fg)
-            d.rectangle((x+192,v,x+228,v+6),fg)
-        d.line((x+20,489,x+232,489),fg,3)
-    card.save(folder/'display.jpg',quality=90)
+    # Keep the same material slot and atlas path in every tier. This is
+    # original game art, separate from the real campus reference images.
+    from shutil import copyfile
+    copyfile(Path(__file__).with_name('dining-atlas.jpg'),folder/'display.jpg')
     # Scaled porcelain joints and mineral streaks towards the foot of the wall.
     a=np.full((512,512,3),(221.,217.,203.),np.float32)
     a[::24,:,:]*=.677;a[:,::48,:]*=.686
@@ -95,6 +77,9 @@ class Front:
         self.d.rod(self.point(*a),self.point(*b),r,c,n)
     def poster(self,u,v,z,w,h,key,col='ffffff',repeat=1.,start=0.):
         self.d.wall(self.p(u+w*.5,v),self.p(u-w*.5,v),self.h+z,h,col,key,-repeat,1,start+repeat,0)
+    def menu(self,u,v,z,w,h,item,**opts):
+        from menu_boards import board
+        board(self,u,v,z,w,h,item,**opts)
     def pane(self,u,v,z,w,h,solid=True):
         # One thin uninterrupted sheet, with its reflective edge held in the frame.
         mesh=self.m if solid else self.d

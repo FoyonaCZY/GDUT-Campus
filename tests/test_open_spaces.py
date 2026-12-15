@@ -225,6 +225,26 @@ class OpenSpaces(unittest.TestCase):
         self.assertFalse(any(.5<h<5 for h in self.heights(-25.19,-356.30,'东二食堂')))
         self.assertFalse(self.heights(-95.,-363.,'东二食堂'))
 
+    def test_dining_room_and_market_landing(self):
+        for x in np.linspace(-31.81,-50.02,21):
+            for y in (-346.26,-345.54,-344.82):
+                hs=self.heights(x,y,'东二')
+                self.assertIn(.622,hs)
+                self.assertFalse(any(.668<h<2.55 for h in hs),hs)
+        self.assertIn(1.527,self.heights(-50.89,-345.54,'东二'))
+        for x in (122.16,124.59):
+            hs=self.heights(x,-520.06,'东区服务中心')
+            self.assertTrue(any(abs(q-2.33)<.003 for q in hs),hs)
+            self.assertFalse(any(3.96<h<4.7 for h in hs),hs)
+        self.assertIn(4.5,self.heights(123.36,-514.554,'东区服务中心'))
+
+    def test_gallery_undersides_below_each_deck(self):
+        for name,x,y in [('东区1栋',324.84,-344.57),('西区5栋',-648.7,-343.91)]:
+            hs=self.heights(x,y,name)
+            for j in range(1,7):
+                self.assertTrue(any(abs(h-(j*3.26-.32))<.003 for h in hs),(name,j,hs))
+                self.assertTrue(any(abs(h-(j*3.26+.069))<.003 for h in hs),(name,j,hs))
+
     def test_west_four_corner_recess_and_courtyard(self):
         # The upper cafe and its adjoining balcony share one datum. On
         # the other side of the return there is only the high roof.

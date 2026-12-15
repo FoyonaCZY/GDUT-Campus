@@ -38,7 +38,7 @@ const lookout={
  '湖西足球场':[-103.13,154.87,79.22,16.84,153.74,.18]
 }
 export function composeLocalView(view){
- const position=lookout[view.name]
+ const position=view.look||lookout[view.name]
  if(!position)return false
  const [x,z,y,a,b,h]=position
  const r=Math.hypot(x-a,z-b,y-h)

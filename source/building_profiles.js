@@ -2,8 +2,9 @@
 // Profiles are swept along faces in the source mesh. Only the native and
 // close browser views need the folded returns, fins and expansion joints.
 import * as T from 'three'
+import {galleryMeshes,galleryKinds} from './gallery_profiles.js'
 const steel=0xadb7be,clip=0x6e7977,concrete=0xcac5b6
-export const skinKinds=['RoofFold','SlabDrip','PierReturn','CondenserFace']
+export const skinKinds=['RoofFold','SlabDrip','PierReturn','CondenserFace',...galleryKinds]
 
 function section(k,profile,span,c){
  const path=new T.Shape()
@@ -19,6 +20,7 @@ function section(k,profile,span,c){
 }
 
 export function exteriorMeshes(make,native){
+ galleryMeshes(make,native)
  make('RoofFold',k=>{
    // A folded cap, undercut at the fascia. Water sheds away from the wall.
    section(k,[[-.126,.002],[-.115,.048],[.156,.032],[.185,.03,.185,.009],

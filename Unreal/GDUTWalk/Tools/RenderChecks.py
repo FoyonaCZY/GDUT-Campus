@@ -28,7 +28,7 @@ if os.environ.get('GDUT_COMPARE'):
             k,fields=line.split('~')
             survey[k]=list(map(float,fields.split(',')))
     queue=queue[:5]+[('Campus',k,'Match_'+k) for k in survey]+queue[5:]
-    for k in ('westGate','westExit','diner','front','high','shop','westroad','arch','portal',
+    for k in ('eastEntry','diningRoom','riceCounter','photoFourDoor','detailDorm','detailStudio','westGate','westExit','diner','front','high','shop','westroad','arch','portal',
               'west3Run','west3Well','west3Turn','west3Hall','west3Exit',
               'coolerRow','eastDoor','flower','libFront','fitness','lobby','path','north','shelf','hall','counter','junction','l2','maker',
               'foodCorner','counterBar','westGallery','westPrint','westMarket','west6End','westPaving',

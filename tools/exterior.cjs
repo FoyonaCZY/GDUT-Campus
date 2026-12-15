@@ -2,6 +2,7 @@
 // All dimensions below are metres. Keep the native and browser attachments
 // in the same world basis, regardless of how many objects an importer merges.
 const fs=require('node:fs')
+const gallery=require('./gallery.cjs')
 
 function exteriorDetails(gl,records,material,read){
  const placed=[],blocks=new Set(),keys=new Set()
@@ -23,7 +24,8 @@ function exteriorDetails(gl,records,material,read){
    const edgeKey=(a,b)=>a<b?a+'/'+b:b+'/'+a
    for(const p of gl.meshes[rec.id].primitives){
      const mat=material[p.material].title
-     if(!['屋面板','立面与构件','柱廊饰面','浅石材挂板','清水混凝土','室外机百叶','混凝土人行砖','花岗岩铺地'].includes(mat))continue
+     gallery.bays(rec,mat,p,read,point,add)
+     if(!['屋面板','立面与构件','柱廊饰面','浅石材挂板','清水混凝土','门廊细面砖','室外机百叶','混凝土人行砖','花岗岩铺地'].includes(mat))continue
      const v=read(p.attributes.POSITION),idx=read(p.indices)
      // Extract the actual front of each condenser, not the printed
      // appliance on the repeating dormitory wall texture.
@@ -119,7 +121,7 @@ function exteriorDetails(gl,records,material,read){
  return {placed,blocks:[...blocks]}
 }
 
-const kinds=['RoofFold','SlabDrip','PierReturn','CondenserFace']
+const kinds=['RoofFold','SlabDrip','PierReturn','CondenserFace',...gallery.names]
 function browserDetails(file='model/GDUT.glb'){
  const buf=fs.readFileSync(file),n=buf.readUInt32LE(12),gl=JSON.parse(buf.subarray(20,20+n).toString())
  const records=[]
@@ -135,19 +137,26 @@ function browserDetails(file='model/GDUT.glb'){
  }
  function read(id){
    const a=gl.accessors[id],v=gl.bufferViews[a.bufferView],T=({5123:Uint16Array,5125:Uint32Array,5126:Float32Array})[a.componentType]
-   return new T(buf.buffer,buf.byteOffset+28+n+(v.byteOffset||0)+(a.byteOffset||0),a.count*(a.type==='VEC3'?3:1))
+   return new T(buf.buffer,buf.byteOffset+28+n+(v.byteOffset||0)+(a.byteOffset||0),a.count*(a.type==='VEC3'?3:a.type==='VEC2'?2:1))
  }
  // Not all common-model normals are precomputed. Use the same face winding
  // for exterior appliance grilles in both exports.
  const {placed,blocks}=exteriorDetails(gl,records,gl.materials.map(m=>({title:m.name})),read)
+ // Group like spans, then walk along and up the building. Delta encoding
+ // avoids transmitting a full world transform for every repeated bay.
+ const grid=placed.map(([name,x,y,z,yaw,s,h])=>[kinds.indexOf(name),Math.round(10*x),Math.round(10*y),
+   Math.round(z*5),Math.round(yaw*100),Math.round(s*10000),Math.round(h*10000)])
+ grid.sort((a,b)=>a[0]-b[0]||a[4]-b[4]||a[6]-b[6]||a[5]-b[5]||a[2]-b[2]||a[1]-b[1]||a[3]-b[3])
  const out=Buffer.alloc(placed.length*17)
  for(let i=0;i<placed.length;i++){
-   const [name,x,y,z,yaw,s,h]=placed[i],o=i*17
-   out[o]=kinds.indexOf(name)
-   out.writeInt32LE(Math.round(x*10),o+1);out.writeInt32LE(Math.round(y*10),o+5)
-   out.writeUInt16LE(Math.round(z*5),o+9);out.writeInt16LE(Math.round(yaw*100),o+11)
-   out.writeUInt16LE(Math.round(s*10000),o+13);out.writeUInt16LE(Math.round(h*10000),o+15)
+   const [id,x,y,z,yaw,s,h]=grid[i],o=i*17
+   if(id<0||z<0||z>65535||s<=0||h<=0||s>65535||h>65535)throw Error('Invalid exterior attachment '+grid[i])
+   out[o]=id
+   out.writeInt32LE(x,o+1);out.writeInt32LE(y,o+5)
+   out.writeUInt16LE(z,o+9);out.writeInt16LE(yaw,o+11)
+   out.writeUInt16LE(s,o+13);out.writeUInt16LE(h,o+15)
  }
+ require('../source/profile_codec.cjs').differences(out,false)
  console.log('Exterior profiles',blocks.length,'meshes',kinds.map(k=>[k,placed.filter(r=>r[0]===k).length]))
  return require('node:zlib').deflateSync(out,{level:9}).toString('base64')
 }

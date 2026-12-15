@@ -194,7 +194,29 @@ class Surface:
             raise RuntimeError('Save failed: '+self.m.get_name())
         return self.m
 
-def build_master(row,textures,style,by_title):
+def inset(s,style,base):
+    # A camera-dependent interior within the existing atlas masks. One
+    # inexpensive analytic intersection per close glass pixel, no scene
+    # capture, full-screen pass or additional texture residency.
+    script=Path(__file__).resolve().parents[3]/'source'/'window_depth.hlsl'
+    sources={'BayUV':s.make('TextureCoordinate'),
+             'Viewer':s.make('CameraVectorWS'),'PaneNormal':s.make('PixelNormalWS'),
+             'Tint':base,'Style':s.make('Constant',r=float(style)),
+             'Metres':s.times(s.make('PixelDepth'),s.make('Constant',r=.01))}
+    ports=[]
+    for name in sources:
+        port=u.CustomInput()
+        port.set_editor_property('input_name',name)
+        ports.append(port)
+    node=s.make('Custom',code=script.read_text(encoding='utf8'),inputs=ports,
+                output_type=u.CustomMaterialOutputType.CMOT_FLOAT4)
+    for name,v in sources.items():s.pipe(v,node,name)
+    diffuse=s.make('ComponentMask',r=True,g=True,b=True,a=False)
+    transmission=s.make('ComponentMask',r=False,g=False,b=False,a=True)
+    for ch in [diffuse,transmission]:s.pipe(node,ch,'')
+    return diffuse,transmission
+
+def build_master(row,textures,style,by_title,rooms=False):
     key=KINDS.get(row['title'],-1)
     surf=Surface(style,row['two_sided'],row['mask'])
     if row.get('opacity') is not None:
@@ -295,6 +317,9 @@ def build_master(row,textures,style,by_title):
             surf.link(grain,'ROUGHNESS')
         else:surf.link(orm,'ROUGHNESS','G')
     else:surf.link(surf.scalar('Roughness',rough),'ROUGHNESS')
+    transmission=None
+    if rooms and key in (0,12,29):
+        base,transmission=inset(surf,{0:0,12:1,29:2}[key],base)
     surf.link(surf.times(base,surf.scalar('AlbedoScale',gain)),'BASE_COLOR')
     if row['orm'] is not None and key in (0,4,12,29):
         surf.link(orm,'METALLIC','B')
@@ -304,6 +329,8 @@ def build_master(row,textures,style,by_title):
         if row.get('ground_radiance'):
             surf.pipe(surf.make('TextureCoordinate',coordinate_index=1),source,'UVs')
             source=surf.times(base,source)
+        if transmission is not None:
+            source=surf.times(source,transmission)
         power=surf.scalar('WindowGlow',GLOW[row['title']][1])
         surf.link(surf.times(source,power),'EMISSIVE_COLOR')
     return surf.save()

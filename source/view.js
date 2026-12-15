@@ -1,5 +1,8 @@
 import {architecturalFinish} from './finishes.js'
+import {windowDepth} from './window_depth.js'
 import {exteriorLayer} from './exterior_layer.js'
+import {diningLayer} from './dining_layer.js'
+import closeViews from './close_views.json' with {type:'json'}
 import {composeLocalView} from './photo_views.js'
 import {createStream} from './streaming.js'
 import {foliageDetail} from './foliage.js'
@@ -17,6 +20,7 @@ const eco=opts.has('eco')||(!opts.has('hd')&&(
    matchMedia('(pointer:coarse)').matches||navigator.connection?.saveData||navigator.deviceMemory<=4))
 document.body.dataset.quality=eco?'eco':'hd'
 const scene=new T.Scene()
+const dining=diningLayer(scene,eco)
 const exterior=exteriorLayer(scene,eco,typeof __CAMPUS_TRIM__==='string'?__CAMPUS_TRIM__:'')
 const crowns=foliageDetail(scene,eco)
 const camera=new T.PerspectiveCamera(40,innerWidth/innerHeight,.3,7700)
@@ -57,6 +61,12 @@ const presets=[
  ['生活东区',108,-453,9,612,.1,.84],['生活西区',-716,-376,8,639,.18,.81],
  ['体育区',-408,-32,3,720,-.27,.87]]
 const views=presets.map(([name,x,y,h,r,az,el])=>({name,x,y,h,r,az,el,cat:'全景'})).concat(locations)
+// Search-only stops use the same floor, heading and eye height as the
+// launcher. They don't add overlapping pins on a single building.
+for(const view of closeViews){
+ const base=locations.find(p=>p.name===view.at)
+ if(base)views.push({...base,...view})
+}
 const find=n=>views.find(p=>p.name===n)
 const nav=['全校','南门','图书馆','团结湖','教学区','体育区','生活东区','生活西区']
 function aim(v){
@@ -197,6 +207,7 @@ function paint(){
   streamLayers(camera.position,control.target,range,Boolean(walker?.active))
   if(!walker?.active)reduceProps(d)
   crowns.update(camera.position,control.target,d,Boolean(walker?.active))
+  if(dining(camera.position))renderer.shadowMap.needsUpdate=true
   exterior(camera.position)
   trimByDistance()
   updateLake()
@@ -312,7 +323,10 @@ async function start(){
   if(!batches.has(key))batches.set(key,[])
   batches.get(key).push(o)
  })
- for(const m of mats)if(m.name==='立面与构件')architecturalFinish(m,mats,eco)
+ for(const m of mats){
+   if(m.name==='立面与构件')architecturalFinish(m,mats,eco)
+   else windowDepth(m,eco)
+ }
  for(const group of batches.values()){
   const base=group[0]
   if(group.length<4&&!poses(base))continue

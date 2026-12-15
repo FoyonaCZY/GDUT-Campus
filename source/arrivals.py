@@ -120,6 +120,8 @@ def hall_rows(sc):
     # For each selected entrance the reference point is on the exposed face
     # closest to the pedestrian approach. Elevated thresholds match the deck.
     for code,name,x,y,side,width,style,tone,floor in ENTRIES:
+        # Plot 56 has a walkable double-return hall in market_hall.
+        if code=='服务中心':continue
         m=Mesh('08 道路桥梁',code+' · 入口构架')
         d=Mesh(TRIM_LAYER,code+' · 雨棚与门窗')
         f=Front(m,d,x,y,side,floor)

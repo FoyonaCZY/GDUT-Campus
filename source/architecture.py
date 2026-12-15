@@ -150,8 +150,13 @@ def block(m,g,n,style='office',tone='e4dfd2',trim='d3cbbb',fh=4.15,lift=0,top=Tr
         else:m.wall(a,b,bottom,h-bottom,tone,'clad',max(1,d/6),n)
     if n>=2:
         articulate(m,g,inner,n,bottom,fh,style,random.Random(int(abs(g.centroid.x)*412)))
-    # Floor plates and railings are visible from both the air and the ground.
+    # The same footprint, including every hole, carries the load-bearing
+    # plate and its soffit. A balcony must close on the underside even on
+    # intermediate storeys viewed from a street, not only at the pilotis.
+    from frontage import prepare as prepare_facade
+    prepare_facade()
     outer=list(edges(g))
+    slab=.32 if dom else .46
     for j in range(int(ground_level),n):
         z=lift+fh*j
         for a,b,d,norm in outer:
@@ -162,11 +167,19 @@ def block(m,g,n,style='office',tone='e4dfd2',trim='d3cbbb',fh=4.15,lift=0,top=Tr
                     rail(m,a,b,z+.08,1.05,'607766')
                 continue
             if not modern and d>4:
-                rail(m,offset(a,norm,-.06),offset(b,norm,-.06),z+.08,1.05,'a6afae' if dom else '929e9d')
-            m.wall(a,b,z-(.32 if dom else .46),(.46 if dom else .62),trim if j else ivory)
-        if j==int(ground_level):
-            m.poly(g,z-.31,'a1a19a',flip=True)
-        if not modern:
+                rail(m,offset(a,norm,-.06),offset(b,norm,-.06),z+.08,1.05,
+                     ('527970' if m.name.startswith('东区') else '97a2a1') if dom else '929e9d')
+            # A thin mosaic band wraps right into the cornice. Use the
+            # actual slab elevation at each end instead of a floating lip.
+            depth=slab+.069
+            if j and not modern:
+                m.wall(a,b,z-slab,depth,tint(trim,1.16),'entry_plaster',d/2.57,depth/2.57,
+                       (a[0]+a[1])*.17,1.-depth/2.57)
+            else:
+                m.wall(a,b,z-slab,depth,trim if j else ivory)
+        if z>=slab:
+            m.poly(g,z-slab,tint(tone,.867),flip=True)
+        if not modern or z>=slab:
             m.poly(g,z+.069,'aea99e')
     if not modern:
         # West 3 has measured piers at the court edge in west_stairs.
@@ -278,6 +291,10 @@ def ancillary(sc):
         if bid==0:zone='校园周边'
         m=Mesh('06 '+zone+'配套',name,cad=bid,floors=floors)
         fh=3.32 if kind=='dorm' else (5.1 if kind=='glazing' else 4.2)
+        if bid==56:
+            from market_hall import build as market
+            market(sc,m,g)
+            continue
         if bid==62:
             from entrances import east_one
             h=east_one(m,g)

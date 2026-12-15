@@ -8,7 +8,7 @@
   "scripts": {
     "build": "python tools/build.py web",
     "check": "python -m unittest discover -s tests",
-    "test": "npm run check && node --test tests/cycles.test.mjs tests/foliage.test.mjs tests/streaming.test.mjs tests/walk_stream.test.mjs && node source/check_walk.cjs --serve --recent",
+    "test": "npm run check && node --test tests/gallery.test.mjs tests/cycles.test.mjs tests/foliage.test.mjs tests/streaming.test.mjs tests/walk_stream.test.mjs && node source/check_walk.cjs --serve --recent",
     "measure": "node tools/measure.cjs",
     "check:colour": "node tools/check_colour.cjs site check --assert",
     "serve": "python tools/serve.py",

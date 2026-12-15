@@ -4,6 +4,7 @@ import {exteriorMeshes} from '../source/building_profiles.js'
 import * as T from 'three'
 import fs from 'node:fs'
 import {addFacades,sites} from './dining_forms.mjs'
+import {fixtures} from './canteen_equipment.mjs'
 import {cycle,pose,rider,kit,disposeRig,bikes} from '../source/cycles.js'
 const PI=Math.PI,{sin,cos}=Math,sides=[-1,1]
 const TAU=2*PI,whitePaint=0xe6e6df
@@ -397,11 +398,6 @@ make('WestFourFit',k=>{
  section(k,[[-.297,2.258],[.501,2.258],[.528,2.258,.528,2.27],
    [.528,2.293],[.504,2.293],[.504,2.281],[-.297,2.281]],5.64,0x787674,[-2.82,0,0])
  box([0,.469,3.128],[5.6,.061,.039],0xbd232a,.006)
- // An original raised cone pictogram on the round panel.
- const sign=1.943
- rod([sign,.495,2.716],[sign,.523,2.716],.248,0xb91825,.248,60)
- rod([sign, .536,2.542],[sign,.536,2.708],.007,0xffc875,.069,16)
- tube([[sign-.086,.54,2.703],[sign+.093,.54,2.727],[sign-.066,.54,2.777],[sign+.046,.54,2.814],[sign,.54,2.87]],.028,0xfff5da,28,10)
  // Timber reveals belong to the two displays. Keep the aisle open.
  for(const x of [-2.68,-1.13,1.135,2.682]){
    box([x,-1.003,1.329],[.038,.048,1.974],0x704535,.008)
@@ -420,30 +416,12 @@ make('WestFourFit',k=>{
 make('WestFourLights',k=>{
  const {box,rod,oval}=k
  box([0,.454,2.742],[5.521,.008,.737],0xf1112d)
- box([-2.615,.393,1.797],[.413,.245,.416],0xd81020,.022)
+
  for(const h of sides){
    const x=h>0?1.883:-1.808
-   box([x,-.966,1.667],[1.47,.026,.679],0xffefa5)
-   for(let j=0;j<3;j++){
-     const a=x-.495+j*.495
-     box([a,-.948,1.664],[.46,.012,.646],[0xf1be31,0xd63731,0x5dbda3][(j+(h>0?0:1))%3])
-     for(let b=0;b<4;b++)box([a,-.938,1.924-b*.031],[.328-.028*(b%2),.009,.013],0xfff5ca)
-     rod([a,-.92,1.41],[a,-.92,1.712],.073,0xffebc4,.112,16)
-     rod([a,-.92,1.72],[a,-.92,1.747],.116,0xfaf4ef,.116,16)
-     rod([a,-.922,1.74],[a+.038,-.922,1.833],.014,0xbf1f34)
-     oval([a,-.818,1.611],[.043,.011,.045],0xdc2039)
-   }
-   box([x,-.234,.499],[1.452,.016,.537],0xfee8a3)
-   for(let j=0;j<3;j++){
-     const a=x-.459+j*.459
-     box([a,-.221,.496],[.444,.013,.514],[0x51cbc7,0xf59d36,0xd13b44][(j+(h<0?1:0))%3])
-     for(let m=0;m<2;m++){
-       const b=a-.106+.16*m
-       rod([b,-.209,.304],[b,-.209,.559+.047*m],.052,0xfcd779,.082,16)
-       rod([b,-.209,.553+.047*m],[b,-.209,.581+.047*m],.085,0xfdf1d5,.085,16)
-     }
-     box([a,-.205,.681],[.313,.013,.03],0xfff5d3)
-   }
+   // Shared menu faces are offset in front of the opal diffusers.
+   box([x,-.965,1.667],[1.474,.027,.674],0xffeedb)
+   box([x,-.231,.499],[1.452,.017,.537],0xfff7e7)
    for(let j=0;j<2;j++)box([x,-.283-j*.361,2.22],[1.532,.052,.032],0xffeba8)
  }
  for(let j=0;j<6;j++){
@@ -475,7 +453,7 @@ make('WestVestibule',k=>{
  }
  // Wall brackets, perimeter trim and a return edge under the canopy.
  box([-2.611,.084,1.792],[.114,.472,.102],black,.009)
- box([-2.615,.393,1.797],[.442,.186,.443],black,.015)
+ box([-2.615,.104,1.796],[.11,.214,.122],black,.012)
  for(let j=0;j<9;j++)box([-3.361-j*.646,.132,2.666],[.642,1.398,.065],0xd1cebc)
  for(const x of [-2.76,2.76]){
    box([x,.466,2.712],[.028,.041,.821],0x931718,.006)
@@ -499,7 +477,7 @@ make('WestVestibule',k=>{
 })
 
 exteriorMeshes(make,true)
-addFacades(make)
+addFacades((name,build)=>make(name,k=>{build(k);fixtures(name,k)}))
 fs.writeFileSync('Unreal/GDUTWalk/SourceArt/dining-anchors.json',JSON.stringify(sites))
 model.buffers.push({byteLength:size})
 const raw=Buffer.from(JSON.stringify(model))

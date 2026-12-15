@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {unzlibSync} from 'three/addons/libs/fflate.module.js'
+import codec from './profile_codec.cjs'
 import {kit} from './cycles.js'
 import {exteriorMeshes,skinKinds} from './building_profiles.js'
 
@@ -7,8 +8,9 @@ import {exteriorMeshes,skinKinds} from './building_profiles.js'
 // the small hardware, and mobile keeps its lower geometry budget.
 export function exteriorLayer(scene,eco,encoded){
  if(eco||!encoded)return ()=>{}
- const data=unzlibSync(Uint8Array.from(atob(encoded),ch=>ch.charCodeAt(0)))
- const index=new DataView(data.buffer,data.byteOffset,data.byteLength)
+ const bytes=Uint8Array.fromBase64?Uint8Array.fromBase64(encoded):Uint8Array.from(atob(encoded),ch=>ch.charCodeAt(0))
+ const data=unzlibSync(bytes)
+ const index=codec.differences(data,true)
  const cells=new Map(),groups=[]
  const cell=x=>Math.floor(x/48)
  const key=(x,z)=>x*1024+z
@@ -18,7 +20,12 @@ export function exteriorLayer(scene,eco,encoded){
    if(!cells.has(id))cells.set(id,[])
    cells.get(id).push(i)
  }
- const ranges=[67,42,38,23],caps=[280,340,124,58]
+ // Limit these independently. The mobile and map tiers never draw the
+ // hardware. Dense glazed courtyards cannot evict nearer handrails.
+ const ranges=[67,42,38,23,33,33,34,46,23,31,31,35,42,42,31]
+ const caps=[280,340,124,58,103,103,116,66,16,24,24,99,54,54,75]
+ if(ranges.length!==skinKinds.length||caps.length!==skinKinds.length)
+   throw Error('Missing exterior profile budget')
  exteriorMeshes((name,build)=>{
    const id=skinKinds.indexOf(name),k=kit(false)
    build(k);k.finish(name)

@@ -6,6 +6,7 @@
 
 - 从近期版本下载增量包并解压。在新目录用 Python 3.11 以上运行 `python restore_map.py kit --download` 生成完整 UE 5.9 工程，或 `python restore_map.py scene --download` 生成整校 GLB。已有 v0.7.0 基础文件可离线复用，见[导入与校验说明](docs/developer-map.md)。
 - 东二外梯、东二②号门和西四店门可从虚幻启动器的近景页直达。网页可从[东二食堂](https://gdut.czy.ee/#view=东二食堂&walk)和[西四食堂](https://gdut.czy.ee/#view=西四食堂&walk)进入。
+- 从东二②号门穿过[东二餐厅](https://gdut.czy.ee/#view=东二餐厅&walk)能走到取餐台前。[东区商业中心](https://gdut.czy.ee/#view=东区商业中心&walk)可从门厅右侧上楼，到半层后折回二楼外廊。室内空间根据实拍和建筑轮廓补建，布局未经逐间测绘。
 - 网页按需加载较轻的场景。高精度树木、实体护栏和立体字由专用构建流程生成，不会加入网页首屏。
 
 从[西生活区东门](https://gdut.czy.ee/#view=生活西区东门&walk)往里走，左边是西三食堂。路口右转，过限高牌下的连廊，再向右进[西三宿舍](https://gdut.czy.ee/#view=西三宿舍&night&walk)旁的健身区。这个非官方项目在同一套校园空间数据上生成网页、Windows 轻量版与虚幻高精度场景。

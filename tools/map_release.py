@@ -18,7 +18,8 @@ FIXED=[
     'data/native-detail.json','data/source-verification.json',
 ]
 FIXED+=['Unreal/Closeup.ps1','Unreal/GDUTWalk/Tools/Closeup.py','tools/closeup.mjs','tools/street_anchors.mjs',
-        'tools/dining_forms.mjs','tools/exterior.cjs','source/building_profiles.js','source/east_flight.json','tools/product_views.py',ART+'/dining-anchors.json',ART+'/Closeup.glb',ART+'/street-anchors.json']
+        'tools/gallery.cjs','source/profile_codec.cjs','source/gallery_profiles.js','source/close_views.json','source/dining-atlas.jpg','source/window_depth.hlsl',
+        'tools/dining_forms.mjs','tools/canteen_equipment.mjs','tools/exterior.cjs','source/building_profiles.js','source/east_flight.json','tools/product_views.py',ART+'/dining-anchors.json',ART+'/Closeup.glb',ART+'/street-anchors.json']
 FIXED+=['Unreal/CompileWalking.ps1','source/cycles.js','source/bike_shapes.js','source/meituan.js','source/precision.js','source/inscriptions.js','source/student.js','source/student_data.js','tools/fit_student.py','tools/bake_cycles.mjs','package.json','package-lock.json']
 FIXED+=['Unreal/GDUTWalk/Source/'+f for f in ('GDUTWalk.Target.cs','GDUTWalkEditor.Target.cs',
     'GDUTWalk/GDUTWalk.Build.cs','GDUTWalk/GDUTWalk.cpp','GDUTWalk/CampusCycle.cpp','GDUTWalk/CampusCycle.h')]

@@ -112,7 +112,9 @@ for(const rec of meta.meshes){
        if(type==='StudioBay'&&variant%4!==0&&base>3.1&&variant%3===0)placements.push(['SunBlade',...transform])
        if(type==='DormBay'){
          placements.push(['RainElbow',...transform])
-         if(variant%5===0)placements.push(['DormVent',...transform])
+         const screened=rec.name.startsWith('东区')&&rec.layer.startsWith('05')&&
+            n>=4&&Math.abs(dx)>=.93*span&&j%3===1
+         if(!screened&&variant%5===0)placements.push(['DormVent',...transform])
        }
        if(curtain&&variant%5===0&&base>3.1)placements.push(['LobbyVent',...transform])
      }

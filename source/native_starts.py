@@ -18,8 +18,9 @@ def starts():
     # Append rather than renumber existing game URLs and launcher captures.
     from east_flight import start
     origins['东二外梯']=start()
-    origins['东二②号门']=[-21.68,-345.54,.146,-90.,15.]
-    origins['西四店门']=[-938.862,-397.64,1.239,180.,13.]
+    for view in json.loads(Path(__file__).with_name('close_views.json').read_bytes()):
+        if view['name'] in origins:raise ValueError('Duplicate stop '+view['name'])
+        origins[view['name']]=view.get('arrival') or catalog[view['at']]['arrival']
     return origins
 
 if __name__=='__main__':

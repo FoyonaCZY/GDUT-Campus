@@ -140,6 +140,9 @@ def build():
             upgrades[base].append((role,bytes(bits)))
             with Image.open(io.BytesIO(bits)) as sourceimage:dims[base].append(sourceimage.size)
             small,w,h=raster(bits,768 if role=='color' else (256 if role=='arm' else 384),role)
+        elif key=='display':
+            # All nine menu crops share one atlas, including the ground floor.
+            small,w,h=raster(bits,720,'color')
         elif key in ('arcade_panel','salt_granite','shelf_stock'):
             # Keep original close-range maps in the native asset library.
             side={'arcade_panel':512,'salt_granite':384,'shelf_stock':416}[key]

@@ -16,6 +16,9 @@ report={'completed':False,'levels':{}}
 status=root/'Saved'/'GDUT-closeup.json'
 models=['StreetCycle%02d'%i for i in range(12)]
 facades=['RoofFold','SlabDrip','PierReturn','CondenserFace','DormBay','StudioBay','CurtainBay','ClassVent','DormVent','LobbyVent','SunBlade','RainElbow']
+gallery=['DormRecess','DormLouvre','WashBasin','ClothesLine','HangingLinen',
+         'LabRecess','PleatedDrape','StudyCurtain','GalleryTray']
+facades+=gallery
 terrace=['WestFourFit','WestVestibule','WestFourLights']
 dining=json.loads((root/'SourceArt'/'dining-anchors.json').read_bytes())
 names=facades+models+list(dining)+['WestVestibule','WestFourLights']+['StreetFlange','PathFlange','StreetBench','StreetBins','StreetGrate','WestFourFit']+['LeafDrift%d'%i for i in range(4)]
@@ -24,13 +27,35 @@ ranges={'StreetCycle':(10300,16000),'StreetBench':(8300,11200),'StreetBins':(760
 def save_report():
     status.write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf8')
 
-def finish():
-    s=Surfaces.Surface('StreetDetail',True)
-    s.link(s.make('VertexColor'),'BASE_COLOR')
+def finish(interior=False,aggregate=None):
+    name='HallDetail' if interior else ('ExteriorTrim' if aggregate else 'StreetDetail')
+    s=Surfaces.Surface(name,True)
+    tint=s.make('VertexColor')
+    if aggregate:
+        # Project the same existing concrete survey in world space. The UV
+        # axes are oblique to all three building axes to avoid smeared caps.
+        # This costs a single sample only on mineral trim, never on the bikes.
+        position=s.make('WorldPosition')
+        def project(x,y,z):
+            v=s.make('Constant3Vector',constant=u.LinearColor(x,y,z,1.))
+            return s.op('DotProduct',position,v)
+        uv=s.op('AppendVector',project(.0034,.0039,0.),project(.0011,-.0017,.0044))
+        grain=s.sample('CementGrain',aggregate)
+        s.pipe(uv,grain,'UVs')
+        scale=s.op('Add',s.scalar('CementBase',.79),s.times(grain,s.scalar('CementVariation',1.12)))
+        tint=s.times(tint,scale)
+    s.link(tint,'BASE_COLOR')
     uv=s.make('TextureCoordinate')
     for out,mask in [('ROUGHNESS',True),('METALLIC',False)]:
         ch=s.make('ComponentMask',r=mask,g=not mask,b=False,a=False)
         s.pipe(uv,ch,'')
+        if interior and mask:
+            # Reserved negative U marks individual LED diffusers in the
+            # canteen. No material changes or extra work on the other meshes.
+            zero=s.make('Constant',r=0.)
+            light=s.op('Max',zero,s.op('Subtract',zero,ch))
+            s.link(s.times(tint,light),'EMISSIVE_COLOR')
+            ch=s.op('Max',ch,s.make('Constant',r=.18))
         s.link(ch,out)
     for field in ('used_with_nanite','used_with_instanced_static_meshes'):
         s.m.set_editor_property(field,True)
@@ -52,20 +77,58 @@ def architectural_finishes():
         rec=bytitle[title]
         style=Surfaces.NAMES.get(Surfaces.KINDS.get(title,-1),'Tile_%03d'%rec['id'])
         if title in Surfaces.GLOW:style=Surfaces.GLOW[title][0]
-        mat=Surfaces.build_master(rec,tex,style,bytitle)
+        mat=Surfaces.build_master(rec,tex,style,bytitle,rooms=True)
         if rec.get('opacity') is None:mat.set_editor_property('used_with_nanite',True)
         mat.set_editor_property('used_with_instanced_static_meshes',True)
         E.save_loaded_asset(mat,False)
         report['facade_materials'].append(title)
+    return tex[bytitle['柱廊饰面']['albedo']]
 
 def light_material():
     s=Surfaces.Surface('TerraceLight',True)
     tint=s.make('VertexColor')
     s.link(tint,'BASE_COLOR')
-    s.link(s.times(tint,s.scalar('PanelLuminance',.71)),'EMISSIVE_COLOR')
+    s.link(s.times(tint,s.scalar('PanelLuminance',.431)),'EMISSIVE_COLOR')
     s.link(s.scalar('Roughness',.43),'ROUGHNESS')
     for prop in ['used_with_nanite','used_with_instanced_static_meshes']:s.m.set_editor_property(prop,True)
     return s.save()
+
+def dining_lights(level):
+    # All area emitters face down or into the room. Limit overlap to the
+    # nearby furniture and never put a shadow map on a small interior light.
+    scale={'Campus':1.,'CampusEvening':.54,'CampusNight':.37}[level]
+    def panel(name,x,y,z,width,height,power,radius,tint=(1.,.802,.565),pitch=-90.,yaw=0.):
+        light=actors.spawn_actor_from_class(u.RectLight,u.Vector(x*100,y*100,z*100),
+            u.Rotator(roll=0.,pitch=pitch,yaw=yaw))
+        light.set_actor_label(prefix+name)
+        light.set_folder_path('GDUT/22 Street details')
+        c=light.get_component_by_class(u.RectLightComponent)
+        c.set_mobility(u.ComponentMobility.MOVABLE)
+        c.set_light_color(u.LinearColor(*tint,1.))
+        for k,v in [('source_width',width*100.),('source_height',height*100.),
+                    ('attenuation_radius',radius*100.),('cast_shadows',False),
+                    ('max_draw_distance',4600.),('max_distance_fade_range',1150.),
+                    ('specular_scale',.125)]:
+            c.set_editor_property(k,v)
+        c.set_intensity(power*scale)
+    for i,depth in enumerate([1.48,5.26,8.96,12.6,16.23]):
+        panel('HallCove%d'%i,-32.04-depth,-345.54,4.026,3.68,1.3,
+              [7.6,13.6,14.82,14.82,12.6][i],6.76,(1.,.857,.674))
+    for s in (-1,1):
+        for i,depth in enumerate([9.51,13.74]):
+            panel('HallWing%d_%d'%(s,i),-32.04-depth,-345.54+s*5.636,3.804,
+                  1.624,2.32,9.67,5.54)
+    for i in range(3):
+        panel('HotCounter%d'%i,-47.92,-345.54+(i-1)*5.41,3.83,4.42,.59,
+              9.47,4.56,(1.,.812,.577),-18.,180.)
+    panel('DoorHeader',-30.18,-345.54,4.315,6.72,.433,3.12,2.84,
+          (1.,.851,.635),-23.,180.)
+    panel('TerraceFascia',-938.862,-396.69,4.813,5.13,.51,3.56,2.21,
+          (1.,.928,.843),-19.,90.)
+    panel('TeaPrep',-938.862,-392.991,3.823,3.384,.443,2.18,2.827,
+          (1.,.836,.668),-68.,90.)
+    panel('MarketStair',124.58,-514.455,3.799,2.56,.53,5.94,4.37,
+          (1.,.91,.78),-64.,-90.)
 
 def terrace_lights(level):
     if level=='Campus':return
@@ -84,7 +147,7 @@ def terrace_lights(level):
             c.set_editor_property(field,value)
 
 
-def library():
+def library(aggregate):
     task=u.AssetImportTask()
     for key,value in [('filename',str(root/'SourceArt'/'Closeup.glb')),('destination_path',folder),
                       ('automated',True),('replace_existing',True),('save',True),('async_',False)]:
@@ -93,13 +156,20 @@ def library():
     task.get_objects()
     mat=finish()
     light=light_material()
+    hall=finish(True)
+    stone=finish(aggregate=aggregate)
     result={}
     for path in E.list_assets(folder,recursive=True,include_folder=False):
         mesh=E.load_asset(path)
         if not isinstance(mesh,u.StaticMesh):continue
         tag=next((name for name in names if name in mesh.get_name()),None)
         if not tag:continue
-        mesh.set_material(0,light if tag=="WestFourLights" else mat)
+        surface=mat
+        if tag=='WestFourLights':surface=light
+        elif tag=='EastTwoDoor':surface=hall
+        elif tag in ('RoofFold','SlabDrip','PierReturn','DormRecess','LabRecess','WashBasin'):
+            surface=stone
+        mesh.set_material(0,surface)
         opts=system.get_nanite_settings(mesh)
         opts.set_editor_property('enabled',True)
         opts.set_editor_property('fallback_target',u.NaniteFallbackTarget.PERCENT_TRIANGLES)
@@ -126,6 +196,11 @@ def add_group(name,rows,mesh,group):
     c.set_cull_distances(*ranges.get(re.sub(r'\d+$','',name),(3800,5900)))
     if name in facades:c.set_cull_distances(7100,11000)
     if name in ('RainElbow','ClassVent','DormVent','LobbyVent'):c.set_cull_distances(4200,6700)
+    if name in gallery:
+        c.set_cull_distances(4500,7200)
+    if name in ('PleatedDrape','StudyCurtain'):
+        c.set_cast_shadow(False)
+    if name in ('ClothesLine','HangingLinen','GalleryTray','WashBasin'):c.set_cull_distances(3500,5500)
     if name=='CondenserFace':c.set_cull_distances(2350,3800)
     if name in ('SlabDrip','PierReturn'):c.set_cull_distances(4700,7200)
     if name in dining:c.set_cull_distances(13500,18200)
@@ -190,6 +265,7 @@ def stage(level,meshes,group,records,ground):
     if seen!=ref_count or not ground:raise RuntimeError('Incomplete anchors '+repr((seen,ref_count,len(ground))))
     for name,rows in buckets.items():add_group(name,rows,meshes[name],group)
     terrace_lights(level)
+    dining_lights(level)
     actors.clear_actor_selection_set()
     if not levels.save_current_level():raise RuntimeError('Cannot save '+level)
     report['levels'][level]={name:len(rows) for name,rows in buckets.items()}
@@ -198,8 +274,7 @@ try:
     if not (root/'Saved'/'GDUT-generated').is_file():raise RuntimeError('Expected generated GDUT project')
     state=json.loads((root/'Saved'/'GDUT-import.json').read_bytes())
     if state['axes']!=[[0,1],[2,1],[1,1]]:raise RuntimeError('Unknown source basis')
-    architectural_finishes()
-    meshes=library()
+    meshes=library(architectural_finishes())
     report['templates']=len(meshes)
     save_report()
     records=json.loads((root/'SourceArt'/'placements.json').read_bytes())['meshes']

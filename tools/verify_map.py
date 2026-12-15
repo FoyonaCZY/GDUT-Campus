@@ -58,6 +58,18 @@ def validate(root,model=None):
         anchors=json.loads((art/'street-anchors.json').read_bytes())
         require(anchors['sha256']==art_index['sha256'] and len(anchors['placements'])>100 and
                 all(place[0] in names and len(place) in (5,7) for place in anchors['placements']), 'Mismatched street anchors')
+        if 'source/gallery_profiles.js' in files:
+            gallery={'DormRecess','DormLouvre','WashBasin','ClothesLine','HangingLinen',
+                     'LabRecess','PleatedDrape','StudyCurtain','GalleryTray'}
+            used={p[0] for p in anchors['placements']}
+            require(gallery<=names and gallery<=used,'Missing gallery components')
+            require('source/window_depth.hlsl' in files and 'tools/canteen_equipment.mjs' in files,
+                    'Missing material or interior dependency')
+            require(len(anchors['profileMeshes'])==len(set(anchors['profileMeshes'])),'Duplicated building id')
+            require(all(i in range(len(art_index['meshes'])) for i in anchors['profileMeshes']),
+                    'Unknown building used as anchor')
+            required={'东二食堂','东二 · 玻璃门与弧廊','东区服务中心','东区商业中心 · 檐廊与店招'}
+            require(required<={m['name'] for m in art_index['meshes']},'Missing public rooms')
     library=gltf(art/'Library.glb')
     meshes=art_index['meshes']
     require(len(meshes)==expected['meshes']==len(library['meshes'])-1,'Inconsistent mesh count')

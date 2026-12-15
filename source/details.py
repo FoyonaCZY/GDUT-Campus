@@ -68,7 +68,10 @@ def articulate(m,g,inner,n,base,fh,style,rng):
                     if j<2:m.fitting(fittings.condenser_rack,*pos(u,.441),z+.269,angle+pi)
                     if j<2 and rng.random()<.16:
                         cc=rng.choice(['b0c8cf','dcbea0','97b2c7','d9d3bf','c1b2c0','89a6a1'])
-                        m.wall(pos(u-.64/d,.65),pos(u+.22/d,.65),z+1.47,.87,cc,'fabric')
+                        # One complete, non-blocking fixture per supporting
+                        # pole, extruded cloth and clips. Keep the original
+                        # placement stream independent of the level of detail.
+                        m.fitting(fittings.linen(cc),*pos(u-.202/d,.62),z,angle+pi,1.,fh/3.26)
     for a,b,d,v in edges(g):
         if m.meta.get('cad')==115 and court_side(a,b):continue
         if d<11:continue

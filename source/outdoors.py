@@ -105,6 +105,8 @@ def vehicles(sc):
     parked(sc,park)
     from west_faculty import parking
     parking(sc,park,cycles)
+    from market_hall import bikes as market_bikes
+    market_bikes(sc,cycles)
     m=Mesh('11 单车与停车','单车泊位')
     for x,y,n,d in [(239,92,31,0),(177,95,25,0),(158,173,14,0),(317,99,22,0),(179,46,24,0),(276,46,35,0),
                      (540,37,39,0),(473,37,24,0),(-118,-414,18,0),(-89,-414,30,0),(-71,-271,20,0),

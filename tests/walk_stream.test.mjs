@@ -53,6 +53,9 @@ test('the corridor and stairs remain traversable across regions',async()=>{
    ['西区东门棚下',-494.5,-408.22,.061,90,13,.061],
    ['西区东门宽道',-481.5,-405.3,.061,-90,13,.061],
    ['西区东门',-470.6,-406.5,.07,-90,111,.08],
+   ['东二入口至取餐台',-29.69,-345.54,.146,-90,20,.622],
+   ['东二穿过餐厅出门',-49.14,-345.54,.622,90,20,.146],
+   ['东二餐厅横向通道',-47.8,-352.34,.622,180,13,.622],
    ['西四平台',-981.41,-396.36,.146,90.,31,1.239],
    ['西四石球入口',-922.42,-397.639,.16,-90,15,1.239],
    ['西四转角坡道',-920.8,-390.853,.146,-90.,12,1.204],
@@ -228,6 +231,28 @@ test('Roof perimeter omits internal diagonals, ground and thin slivers',()=>{
  assert.deepEqual(items.map(a=>a.slice(1,4)).sort(),[[1200,3600,1100],[1400,3400,1100],[1400,3800,1100],[1600,3600,1100]])
  assert.equal(sample(.1,4).length,0)
  assert.equal(sample(11,.15).length,0)
+})
+
+test('Both market flights, the shared landing and the upper gallery form one continuous route',async()=>{
+ const g=await ground()
+ try{
+  await g.prepare(124.605,-511.23)
+  const foot=new Vector3(124.605,.15,-511.23)
+  // Follow the return of the projecting centre. The two wing rails are
+  // set back 69 cm, so a straight chord would shave their corner posts.
+  const route=[[124.605,-519.989,2.33],[122.155,-519.989,2.33],
+              [122.155,-514.614,4.5],[127.03,-514.614,4.5],
+              [127.03,-515.371,4.5],[129.24,-515.371,4.5]]
+  const other=route.slice(3).map(([x,z,y])=>[2*123.38-x,z,y])
+  const trip=[...route,...route.slice(2,-1).reverse(),...other,...other.slice(0,-1).reverse(),
+              ...route.slice(0,3).reverse(),[124.605,-511.23,.15]]
+  for(const [x,z,y] of trip){
+    const dx=x-foot.x,dz=z-foot.z,n=Math.ceil(Math.hypot(dx,dz)/.044)
+    for(let j=0;j<n;j++)g.step(foot,dx/n,dz/n)
+    assert.ok(Math.hypot(foot.x-x,foot.z-z)<.104&&Math.abs(foot.y-y)<.105,
+      'Market obstruction at '+foot.toArray()+' en route to '+[x,y,z])
+  }
+ }finally{g.clear()}
 })
 
 test('East 2 stair follows the wall to the right in both lanes and directions',async()=>{

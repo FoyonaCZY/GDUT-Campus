@@ -1,6 +1,7 @@
 """Prevent credentials, private source photos and generated binaries in the public tree."""
 from pathlib import Path
 import re
+import hashlib
 import subprocess
 import sys
 
@@ -24,6 +25,10 @@ def audit(paths):
         blob=p.read_bytes()
         if SECRET.search(blob):bad.append(name);continue
         if ext in ('.ico','.webp','.png','.jpeg','.jpg'):
+            # Only the pinned, generated food texture may accompany source.
+            # Never allow real-world reference photos through this exception.
+            if p.as_posix()=='source/dining-atlas.jpg' and hashlib.sha256(blob).hexdigest()=='8034a1007f247077e30b7854792c130257b94f1539094b3103046b1aa3d1eb45':
+                continue
             if not (p.as_posix()=='source/campus.ico' or p.as_posix().startswith('docs/img/')):
                 bad.append(name)
         elif b'\x00' in blob:bad.append(name)
